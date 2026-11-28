@@ -33,7 +33,7 @@ local wallpaper = anim.layer({
 })
 
 function rofi.pick_wallpaper()
-    wallpaper.launch(home .. "/.config/hypr/sources/scripts/nextwall.sh")
+    wallpaper.launch(home .. "/.local/bin/constellia wallpaper pick")
 end
 
 return rofi

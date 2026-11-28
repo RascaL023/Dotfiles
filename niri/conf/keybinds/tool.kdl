@@ -17,7 +17,7 @@ binds {
     Mod+Escape      { spawn-sh "$HOME/.local/bin/constellia session menu"; }
     Mod+Space       { spawn-sh "$HOME/.local/bin/constellia launcher toggle"; }
     Mod+I           { spawn "~/.config/hypr/sources/scripts/idle-toggle.sh"; }
-    Mod+W           { spawn "~/.config/hypr/sources/scripts/nextwall.sh"; }
+    Mod+W           { spawn-sh "$HOME/.local/bin/constellia wallpaper pick"; }
     Mod+T           { spawn "~/.myenv/script/theme/theme-picker.sh"; }
 
     // tool calls

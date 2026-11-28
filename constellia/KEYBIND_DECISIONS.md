@@ -41,21 +41,25 @@ idle and lock internally and has no equivalent command; its closest surface is
 Recommendation: **A** for this PR; choose **C** if a keep-awake chord is wanted
 on both shells.
 
-## 3. Wallpaper picker side effects
+## 3. Wallpaper picker side effects — resolved
 
-Today `Mod+W` runs `nextwall.sh` on niri, which also calls `depth-ctl wallpaper`
-to sync the Eww depth clock, and `launcher.pick_wallpaper()` on hypr, which arms
-a layer-animation override before opening rofi. `constellia wallpaper pick`
-opens the atlanta gallery / noctalia wallpaper panel but does neither.
+The depth clock was never a picker concern: `atlanta/verbs/wallpaper.sh` calls
+`sync_depth()` inside `apply_wallpaper()`, so every atlanta `set`/`pick`/`next`
+already syncs it and keeps the wallpaper index. Hypr defaults to atlanta, so
+`constellia wallpaper pick` inherits both.
 
-- **A. Keep the scripts** — no migration; the picker stays provider-specific.
-- **B. Move the side effects behind atlanta** — put the depth-clock sync in
-  atlanta's `wallpaper pick`, keep the hypr animation override in the hypr
-  adapter, then migrate the binding to `constellia wallpaper pick`.
-- **C. Migrate as-is** — one entry point, depth clock and animation override
-  are lost.
+The real problem was niri: it runs Noctalia, but `Mod+W` still launched
+`nextwall.sh`, which starts `awww`. That is a second wallpaper engine next to
+the one Noctalia owns; the probe showed no awww daemon running and
+`depth-ctl status` reading its wallpaper from `[noctalia]`. Noctalia also has no
+depth-clock consumer here because Eww belongs to the atlanta stack.
 
-Recommendation: **B** if the depth clock matters, otherwise **C**.
+The layer animation stayed in the hypr adapter: `rofi.pick_wallpaper()` still
+arms it and now launches `constellia wallpaper pick`, so the rofi namespace
+keeps its fade instead of the base slide.
+
+Decision: both WMs bind `Mod+W` to `constellia wallpaper pick`; depth sync stays
+**only in** atlanta, and no Noctalia hook is added until the depth clock runs there.
 
 ## 4. Theme picker
 
