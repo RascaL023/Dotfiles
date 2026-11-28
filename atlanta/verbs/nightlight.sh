@@ -27,8 +27,8 @@ require_session 'nightlight' hyprland niri
 program=$(require_provider wlsunset) || exit $?
 temperature=${ATLANTA_NIGHTLIGHT_TEMP:-4000}
 
-# Without -l/-L, wlsunset resolves to polar night and holds -t, which is the
-# same static filter as `hyprsunset -t`.
+# Without -l/-L, wlsunset resolves to polar night and holds -t, so the filter
+# stays static instead of following the local sunset.
 case $verb in
     toggle)
         if tracked_pid nightlight wlsunset >/dev/null; then

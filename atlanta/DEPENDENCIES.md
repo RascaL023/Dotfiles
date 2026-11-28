@@ -136,8 +136,7 @@ for the implemented verbs.
 - **hyprpicker** — installed (0.4.7) but no `picker` verb exists yet.
 - **eww** — the `eww` bar provider, `bar.panel`, and `start`/`stop` (through `eww-ctl`) plus the optional depth-clock sync use it.
 - **light**, **swaylock**, **wl-copy** — not used.
-- **hypridle**, **hyprsunset** — replaced by `swayidle` and `wlsunset`; the old
-  Hyprland autostart scripts outside atlanta are not managed here.
+- **hypridle** — not used; `idle` runs `swayidle` instead.
 
 ## Checks
 

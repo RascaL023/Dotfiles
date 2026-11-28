@@ -4,7 +4,6 @@
 local kb  = require("config.input.keybinding.helpers")
 local mod = kb.mod
 local exec = kb.exec
-local script = kb.script
 local home = kb.home
 
 local launcher = require("config.capability.launcher")
@@ -24,4 +23,4 @@ hl.bind(mod .. " + W", function() launcher.pick_wallpaper() end)
 hl.bind(mod .. " + T", exec(home .. "/.myenv/script/theme/theme-picker.sh"))
 
 -- --------------------------------------------------------------- blue light --
-hl.bind(mod .. " + SHIFT + N", script("bluelight-toggle.sh"))
+hl.bind(mod .. " + SHIFT + N", kb.constellia("nightlight", "toggle"))

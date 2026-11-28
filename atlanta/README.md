@@ -171,7 +171,7 @@ in `/proc`. No `pgrep`, no `pkill`, no killing by process name.
 with a fixed event list: lock at 5 minutes, display off at 5.5 minutes, suspend
 at 10 minutes, and lock before sleep. `nightlight` runs `wlsunset -t 4000`;
 without coordinates it resolves to polar night and holds that static
-temperature, which matches the old `hyprsunset -t` filter.
+temperature instead of following the local sunset.
 
 Both toggles post one short state bubble (`Idle`, `Night light`) under their
 own sync id, so repeated presses replace that capability's message instead of

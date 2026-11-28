@@ -88,20 +88,16 @@ reloads the island in place, not the daemon, so there is no exact capability.
 Recommendation: **A**; revisit only if the daemon needs restarting from a
 binding.
 
-## 6. Nightlight backend
+## 6. Nightlight backend — resolved
 
-`Mod+Shift+N` runs a local script that toggles `hyprsunset`. Atlanta's
-`nightlight` capability uses `wlsunset`; noctalia uses
-`nightlight-force-toggle`. Migrating the chord would switch the atlanta path
-from `hyprsunset` to `wlsunset`.
+The chord now runs `constellia nightlight toggle`, which dispatches by shell:
+atlanta runs its tracked `wlsunset -t 4000`, noctalia sends
+`nightlight-force-toggle`. The old `bluelight-toggle.sh` wrapper is gone;
+no binding starts a second nightlight daemon.
 
-- **A. Keep `hyprsunset`** — no migration, two backends stay in the repo.
-- **B. Migrate to `constellia nightlight toggle`** — one entry point, but
-  atlanta's Hyprland path changes tool.
-- **C. Teach atlanta to choose** — `hyprsunset` under Hyprland, `wlsunset`
-  elsewhere, then migrate the binding.
-
-Recommendation: **C** for one entry point without changing today's behaviour.
+Atlanta keeps `wlsunset` on both Hyprland and Niri; there is no per-WM choice
+left in the code. `nightlight status` remains shell-specific: atlanta reads the
+tracked PID, while noctalia has no reader and reports unsupported.
 
 ## 7. PR closure
 

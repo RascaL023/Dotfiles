@@ -24,6 +24,9 @@ binds {
         spawn-sh "$HOME/.local/bin/constellia brightness down";
     }
 
+    // Night light
+    Mod+Shift+N { spawn-sh "$HOME/.local/bin/constellia nightlight toggle"; }
+
     // Screenshot
     Mod+S { spawn-sh "$HOME/.local/bin/constellia screenshot region"; }
     Mod+Ctrl+S { spawn-sh "$HOME/.local/bin/constellia screenshot window"; }
