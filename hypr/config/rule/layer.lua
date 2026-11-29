@@ -18,8 +18,9 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
-    name      = "waybar",
-    match     = { namespace = "waybar" },
-    animation = "slide up",
-    blur      = layer_blur,
+    name         = "waybar",
+    match        = { namespace = "waybar" },
+    animation    = "slide up",
+    blur         = layer_blur,
+    ignore_alpha = 0.5,
 })
