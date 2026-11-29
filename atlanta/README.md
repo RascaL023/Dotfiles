@@ -18,6 +18,7 @@ atlanta help | status | doctor
 | `bar.panel` | `toggle <panel>` | `eww-ctl` → `eww` |
 | `notifications` | `toggle`, `dnd`, `clear` | `swaync-client` |
 | `screenshot` | `region`, `screen`, `window` | `grim` + `slurp` |
+| `color` | `pick` | `hyprpicker` |
 | `session` | `menu`, `lock`, `dpms off`, `dpms on`, `logout`, `reboot`, `poweroff` | `wlogout`, `hyprlock`, `hyprctl`/`niri`, `loginctl` |
 | `idle` | `toggle`, `status` | `swayidle` |
 | `nightlight` | `toggle`, `status` | `wlsunset` |

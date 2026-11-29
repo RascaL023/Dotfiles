@@ -21,7 +21,7 @@ binds {
     Mod+Alt+S       { spawn-sh "$HOME/.local/bin/constellia shell select"; }
 
     // tool calls
-    Mod+Ctrl+P      { spawn "sh" "-c" "hyprpicker -a | wl-copy && notify-send \"Color picked!\" \"$(wl-paste)\""; }
+    Mod+Ctrl+P      { spawn-sh "$HOME/.local/bin/constellia color pick"; }
     Mod+Ctrl+L      { spawn-sh "$HOME/.local/bin/constellia session lock"; }
     Mod+N           { spawn-sh "$HOME/.local/bin/constellia notifications toggle"; }
 }

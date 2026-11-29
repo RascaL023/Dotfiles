@@ -27,6 +27,7 @@ the install checklist.
 | `screenshot region` | `grim`, `slurp` | wlroots screencopy | works on Hyprland and Niri |
 | `screenshot screen` | `grim`, `jq` + `hyprctl`/`niri` | any | focused output via compositor |
 | `screenshot window` | `grim`, `jq`, `hyprctl` | Hyprland only | exits `3` elsewhere |
+| `color pick` | `hyprpicker` (+ `wl-clipboard`, `notify-send`) | wlroots screencopy | `-a` copies, `-n` notifies |
 | `session menu` | `wlogout` | any | tracked by PID file |
 | `session lock` | `hyprlock` | Hyprland, Niri | exits `3` elsewhere |
 | `session logout` | `loginctl` | systemd-logind | `terminate-user` |

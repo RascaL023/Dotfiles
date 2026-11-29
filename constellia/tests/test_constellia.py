@@ -415,6 +415,12 @@ class ConstelliaTests(unittest.TestCase):
             with self.subTest(args=args):
                 self.assert_unsupported("atlanta", *args)
 
+    def test_color_pick_delegates_to_atlanta(self):
+        for shell in ("atlanta", "noctalia"):
+            with self.subTest(shell=shell):
+                self.assert_route(shell, "atlanta", ["color", "pick"],
+                                  "color", "pick")
+
     def test_screenshot_directory_is_forwarded_to_atlanta(self):
         self.set_shell("atlanta")
         self.reset()
