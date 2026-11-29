@@ -54,7 +54,16 @@ behavior_enabled() {
 }
 
 set_behavior() {
-    noctalia_msg config-set "idle.behavior.$1.enabled" "$2"
+    noctalia_msg config-set "idle.behavior.$1.enabled" "$2" >/dev/null
+}
+
+# Noctalia cannot report the change itself, so constellia sends the same
+# one-bubble state message atlanta's `notify_state` sends.
+notify_idle() {
+    local body='Timers disabled'
+    [[ $1 == true ]] && body='Timers enabled'
+    notify-send -h 'string:x-canonical-private-synchronous:constellia-idle' \
+        -t 2000 Idle "$body" 2>/dev/null || :
 }
 
 case $verb in
@@ -87,5 +96,6 @@ case $verb in
         for name in "${behaviors[@]}"; do
             set_behavior "$name" "$desired" || exit 1
         done
+        notify_idle "$desired"
         ;;
 esac

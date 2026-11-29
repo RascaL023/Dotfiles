@@ -124,7 +124,7 @@ sys.exit(0)
 '''
 
 PROVIDERS = ("atlanta", "rofi-ctl", "swaync-client", "noctalia",
-             "matugen-ctl", "noctalia-ctl")
+             "matugen-ctl", "noctalia-ctl", "notify-send")
 
 A_ROUTES = (
     (("screenshot", "region"), ["screenshot", "region"]),
@@ -422,6 +422,13 @@ class ConstelliaTests(unittest.TestCase):
                 ["msg", "config-set", "idle.behavior.lock.enabled", "true"],
                 ["msg", "config-set", "idle.behavior.screen-off.enabled", "true"],
                 ["msg", "config-set", "idle.behavior.suspend.enabled", "true"],
+            ],
+        )
+        self.assertEqual(
+            [row["argv"] for row in self.calls("notify-send")],
+            [
+                ["-h", "string:x-canonical-private-synchronous:constellia-idle",
+                 "-t", "2000", "Idle", "Timers enabled"],
             ],
         )
 
