@@ -12,16 +12,15 @@ binds {
     Mod+Shift+E         { spawn "kitty" "-e" "yazi"; }
 
     // script calls
-    Mod+C           { spawn "~/.config/hypr/sources/scripts/wifi-menu.sh"; }
     Mod+O           { spawn-sh "$HOME/.local/bin/constellia bar toggle"; }
     Mod+Escape      { spawn-sh "$HOME/.local/bin/constellia session menu"; }
     Mod+Space       { spawn-sh "$HOME/.local/bin/constellia launcher toggle"; }
-    Mod+I           { spawn "~/.config/hypr/sources/scripts/idle-toggle.sh"; }
     Mod+W           { spawn-sh "$HOME/.local/bin/constellia wallpaper pick"; }
     Mod+Alt+S       { spawn-sh "$HOME/.local/bin/constellia shell select"; }
 
     // tool calls
     Mod+Ctrl+P      { spawn-sh "$HOME/.local/bin/constellia color pick"; }
     Mod+Ctrl+L      { spawn-sh "$HOME/.local/bin/constellia session lock"; }
+    Mod+I           { spawn-sh "$HOME/.local/bin/constellia idle toggle"; }
     Mod+N           { spawn-sh "$HOME/.local/bin/constellia notifications toggle"; }
 }

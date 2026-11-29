@@ -23,22 +23,18 @@ stays atlanta-only.
 
 Decision: migrate the brightness bindings, add no new capability.
 
-## 2. Idle vs caffeine
+## 2. Idle — resolved
 
-`constellia idle toggle` is atlanta-only (swayidle/hypridle). Noctalia schedules
-idle and lock internally and has no equivalent command; its closest surface is
-`caffeine toggle`, which inhibits idle instead of disabling the idle daemon.
+`Mod+I` now runs `constellia idle toggle` on both WMs. atlanta starts and stops
+its tracked swayidle; noctalia runs its own idle manager, and because it has no
+idle-toggle IPC, constellia flips `enabled` on the three `idle.behavior.*`
+entries (lock 300 s, screen-off 330 s, suspend 600 s) with
+`noctalia msg config-set`, which persists to `settings.toml` and reloads
+immediately.
 
-- **A. No-op on noctalia** — migrate `Mod+I` to `constellia idle toggle`; it
-  exits 3 under noctalia and the chord does nothing there.
-- **B. Dispatch to caffeine** — make `constellia idle toggle` map to
-  `caffeine toggle` on noctalia. One chord, but "idle disabled" becomes
-  "idle inhibited".
-- **C. Separate chord** — keep `Mod+I` atlanta-only and add a distinct
-  `constellia caffeine toggle` binding for noctalia.
-
-Recommendation: **A** for this PR; choose **C** if a keep-awake chord is wanted
-on both shells.
+`caffeine` was dropped: an inhibitor does nothing while Noctalia's behaviors are
+disabled, and once they are enabled `idle toggle` already owns them. The
+noctalia switch is persistent across restarts; swayidle stays transient.
 
 ## 3. Wallpaper picker side effects — resolved
 
@@ -69,19 +65,10 @@ under `theme.bak/` just execs `nextwall.sh`. Constellia still has
 one is added. The MPD bindings (`Mod+Shift+M`/`Mod+Alt+P` on hyprland,
 `Mod+Shift+P`/`Mod+Alt+P` on niri) were removed in the same pass.
 
-## 5. Eww daemon restart
+## 5. Eww daemon restart — resolved
 
-`Mod+Ctrl+X` runs `eww-ctl daemon restart` directly. Constellia's `bar restart`
-reloads the island in place, not the daemon, so there is no exact capability.
-
-- **A. Leave it atlanta-only** — the chord only makes sense when eww owns the
-  bar.
-- **B. Add `bar daemon restart`** — a new atlanta/constellia capability.
-- **C. Map to `bar restart`** — closest existing verb, but does not restart the
-  daemon.
-
-Recommendation: **A**; revisit only if the daemon needs restarting from a
-binding.
+`Mod+Ctrl+X` was removed together with `Mod+X` and `Mod+D`: those panels only
+exist in the atlanta stack, and no `bar daemon restart` capability was added.
 
 ## 6. Nightlight backend — resolved
 

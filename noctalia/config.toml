@@ -256,6 +256,23 @@ input_borders = false
     show_caption = false
     show_count = false
 
+# Idle stays off by default; `constellia idle toggle` flips `enabled` here.
+# Timeouts mirror atlanta's swayidle events (lock 300s, DPMS 330s, suspend 600s).
+[idle.behavior.lock]
+timeout = 300
+action = "lock"
+enabled = false
+
+[idle.behavior.screen-off]
+timeout = 330
+action = "screen_off"
+enabled = false
+
+[idle.behavior.suspend]
+timeout = 600
+action = "lock_and_suspend"
+enabled = false
+
 [system.monitor]
 cpu_poll_seconds = 7
 disk_poll_seconds = 20

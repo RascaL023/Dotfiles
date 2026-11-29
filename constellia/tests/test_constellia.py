@@ -160,8 +160,6 @@ A_ROUTES = (
 
 UNSUPPORTED_ON_ATLANTA = (
     ("screenshot", "annotate"),
-    ("caffeine", "toggle"),
-    ("caffeine", "status"),
 )
 
 N_ROUTES = (
@@ -192,7 +190,6 @@ N_ROUTES = (
     (("session", "poweroff"), ["msg", "session", "shutdown"]),
     (("session", "dpms", "off"), ["msg", "dpms-off"]),
     (("session", "dpms", "on"), ["msg", "dpms-on"]),
-    (("caffeine", "toggle"), ["msg", "caffeine-toggle"]),
     (("nightlight", "toggle"), ["msg", "nightlight-force-toggle"]),
     (("volume", "up"), ["msg", "volume-up"]),
     (("volume", "down"), ["msg", "volume-down"]),
@@ -209,9 +206,6 @@ N_ROUTES = (
 )
 
 UNSUPPORTED_ON_NOCTALIA = (
-    ("idle", "toggle"),
-    ("idle", "status"),
-    ("caffeine", "status"),
     ("nightlight", "status"),
     ("bar", "use", "eww"),
     ("bar", "switch", "waybar"),
@@ -348,6 +342,7 @@ class ConstelliaTests(unittest.TestCase):
         self.assertIn("theme palette", result.stdout)
         self.assertIn("feel <profile>", result.stdout)
         self.assertIn("Exit: 0 ok", result.stdout)
+        self.assertNotIn("caffeine", result.stdout)
 
     def test_unknown_capability_is_usage(self):
         result = self.call("resize")
@@ -414,6 +409,63 @@ class ConstelliaTests(unittest.TestCase):
         for args in UNSUPPORTED_ON_ATLANTA:
             with self.subTest(args=args):
                 self.assert_unsupported("atlanta", *args)
+
+    def test_noctalia_idle_toggle_enables_every_behavior(self):
+        self.set_shell("noctalia")
+        self.reset()
+        result = self.call("idle", "toggle", MOCK_NOCTALIA_MSG_OUT="false")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            [row["argv"] for row in self.calls("noctalia")],
+            [
+                ["msg", "config-get", "idle.behavior.lock.enabled"],
+                ["msg", "config-set", "idle.behavior.lock.enabled", "true"],
+                ["msg", "config-set", "idle.behavior.screen-off.enabled", "true"],
+                ["msg", "config-set", "idle.behavior.suspend.enabled", "true"],
+            ],
+        )
+
+    def test_noctalia_idle_toggle_disables_every_behavior(self):
+        self.set_shell("noctalia")
+        self.reset()
+        result = self.call("idle", "toggle", MOCK_NOCTALIA_MSG_OUT="true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            [row["argv"] for row in self.calls("noctalia")],
+            [
+                ["msg", "config-get", "idle.behavior.lock.enabled"],
+                ["msg", "config-set", "idle.behavior.lock.enabled", "false"],
+                ["msg", "config-set", "idle.behavior.screen-off.enabled", "false"],
+                ["msg", "config-set", "idle.behavior.suspend.enabled", "false"],
+            ],
+        )
+
+    def test_noctalia_idle_status_reads_every_behavior(self):
+        self.set_shell("noctalia")
+        self.reset()
+        result = self.call("idle", "status", MOCK_NOCTALIA_MSG_OUT="false")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout,
+                         "lock=false\nscreen-off=false\nsuspend=false\n")
+        self.assertEqual(
+            [row["argv"] for row in self.calls("noctalia")],
+            [
+                ["msg", "config-get", "idle.behavior.lock.enabled"],
+                ["msg", "config-get", "idle.behavior.screen-off.enabled"],
+                ["msg", "config-get", "idle.behavior.suspend.enabled"],
+            ],
+        )
+
+    def test_noctalia_idle_dry_run_prints_the_plan(self):
+        self.set_shell("noctalia")
+        self.reset()
+        result = self.call("--dry-run", "idle", "toggle")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[dry] noctalia msg config-get idle.behavior.lock.enabled",
+                      result.stdout)
+        self.assertIn("[dry] noctalia msg config-set idle.behavior.screen-off.enabled",
+                      result.stdout)
+        self.assertEqual(self.calls(), [])
 
     def test_color_pick_delegates_to_atlanta(self):
         for shell in ("atlanta", "noctalia"):

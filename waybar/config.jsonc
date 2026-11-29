@@ -267,7 +267,7 @@
 		// "rotate":
 		"min-length": 3,
 		"max-length": 3,
-		"on-click": "~/.config/hypr/sources/scripts/idle-toggle.sh",
+		"on-click": "~/.local/bin/constellia idle toggle",
 		// "on-click-middle":
 		// "on-click-right":
 		// "on-scroll-up":

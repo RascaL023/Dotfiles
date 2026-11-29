@@ -50,8 +50,7 @@ constellia status | doctor | help
 | `color` | `pick` | `atlanta color` | same: `atlanta color` (neither shell owns a picker) |
 | `wallpaper` | `set`, `next`, `prev`, `random`, `pick`, `status` | `atlanta wallpaper` | `wallpaper-*`; `pick` opens `panel-toggle wallpaper` |
 | `session` | `lock`, `menu`, `logout`, `reboot`, `poweroff`, `dpms off\|on` | `atlanta session` | `session *`, `dpms-*`, `panel-toggle session` |
-| `idle` | `toggle`, `status` | `atlanta idle` | unsupported |
-| `caffeine` | `toggle`, `status` | unsupported | `caffeine-toggle`; `status` unsupported |
+| `idle` | `toggle`, `status` | `atlanta idle` (swayidle) | native `idle.behavior.*` via `config-set` |
 | `nightlight` | `toggle`, `status` | `atlanta nightlight` | `nightlight-force-toggle`; `status` unsupported |
 | `volume` | `up`, `down`, `mute` | `atlanta volume` | `volume-*` |
 | `mic` | `toggle` | `atlanta mic` | `mic-mute` |
@@ -188,6 +187,14 @@ the SwayNC OSD bubble. `CONSTELLIA_SCREENSHOT_DIR` is forwarded as
 The noctalia side calls `noctalia msg …` directly. Those commands need a
 running shell; a dead daemon fails with its own message and there is no silent
 fallback to atlanta.
+
+`idle` follows the active shell instead of delegating: atlanta starts and stops
+a tracked `swayidle`, while noctalia flips `enabled` on its own
+`idle.behavior.*` entries with `noctalia msg config-set` (Noctalia has no
+idle-toggle IPC). The noctalia switch is persisted in `settings.toml` and
+reloaded immediately, so it survives a restart, unlike the transient swayidle
+process. `idle status` prints `running`/`stopped` on atlanta and one
+`<behavior>=<true|false>` line per behavior on noctalia.
 
 Backend lookup: `$CONSTELLIA_BACKEND_DIR/<name>`, then this checkout
 (`../atlanta`, `../rofi`, `../noctalia`, `../matugen`), then `PATH`. `noctalia`
