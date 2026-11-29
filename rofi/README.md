@@ -133,9 +133,9 @@ menu daya tetap dimiliki Eww.
 
 Pemanggil yang sudah memakai wrapper:
 
-- `hypr/config/input/keybinding/applications.lua` (`SUPER + SPACE`) lewat
-  `hypr/config/capability/launcher.lua`, dan `niri/conf/keybinds/tool.kdl`
-  (`Mod+Space`): `rofi-ctl toggle apps`.
+- `hypr/config/input/keybinding/applications.lua` (`SUPER + SPACE`) dan
+  `niri/conf/keybinds/tool.kdl` (`Mod+Space`): `constellia launcher toggle`,
+  yang di atlanta menjadi `rofi-ctl toggle apps`.
 - `hypr/sources/scripts/nextwall.sh`: `rofi-ctl wallpaper -d`, lalu memasang
   wallpaper dan menyinkronkan depth clock.
 - `hypr/sources/scripts/wifi-menu.sh`: daftar Wi-Fi dan prompt password.

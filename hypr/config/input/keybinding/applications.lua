@@ -6,10 +6,8 @@ local mod  = kb.mod
 local exec = kb.exec
 local script = kb.script
 
-local launcher = require("config.capability.launcher")
-
 -- ----------------------------------------------------------------- launcher --
-hl.bind(mod .. " + SPACE",          launcher.toggle("apps"))
+hl.bind(mod .. " + SPACE",          kb.constellia("launcher", "toggle"))
 
 -- ----------------------------------------------------------------- browser --
 hl.bind(mod .. " + B",              exec("firefox"))
