@@ -1,9 +1,9 @@
 # Constellia keybinding decisions
 
-The first pass of the #13 keybinding migration is in place: hypr and niri now
-call `constellia` for bar, notifications, session, capture, volume, mic and
-brightness. The items below record changes to behaviour, not just the entry
-point; resolved entries state the decision, open ones list the options.
+The #13 keybinding migration is complete: hypr and niri call `constellia` for
+bar, notifications, session, capture, volume, mic, brightness, idle, color,
+nightlight, wallpaper and launcher. The items below record changes to
+behaviour, not just the entry point; all of them are resolved.
 
 Branch: `feat/constellia-keybinds`.
 
@@ -83,12 +83,16 @@ tracked PID, while noctalia has no reader and reports unsupported.
 
 ## 7. PR closure
 
-The keybinding PR should close #13 only if it lands after the lifecycle work
-(already merged via #36). The deferred items above can either stay out of that
-PR or be included once decided.
+All seven decisions above are resolved, and the lifecycle work already landed
+via #36. The keybinding PR therefore closes #13 (`Closes #13`); no item above is
+waiting for a follow-up decision.
 
-- **A. Close #13 with the current migration** — remaining decisions become
-  follow-up issues.
-- **B. Hold `Closes #13`** until every item above is decided and implemented.
+Follow-up work that is intentionally outside #13:
 
-Recommendation: **A**, with this document as the follow-up list.
+- the Waybar `custom/idle` indicator stays commented until the bar layout is
+  settled;
+- atlanta and noctalia still use different notification icons for the idle
+  state bubble;
+- `screenshot annotate`, `session dpms`, `bar.panel` and the report-only `osd`
+  verbs have no chord yet. They remain available through `constellia` but are
+  not part of the #13 binding set.

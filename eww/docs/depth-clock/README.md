@@ -181,9 +181,11 @@ dengan latar rata seperti Nyx.
 
 ## Ganti wallpaper
 
-`hypr/sources/scripts/nextwall.sh` memanggil
-`depth-ctl wallpaper "$CHOSEN"` setelah `awww img` selesai (dan juga pada mode
-`first`). Perilakunya:
+`atlanta/verbs/wallpaper.sh` memanggil `depth-ctl wallpaper "$path"` setelah
+`awww img` selesai (lewat `sync_depth`, untuk `set`, `next`, `prev`, `random`,
+dan `pick`). Binding `Mod+W` memakai `constellia wallpaper pick`, yang di
+atlanta berakhir di jalur ini; `hypr/sources/scripts/nextwall.sh` adalah skrip
+lama dan tidak lagi dipanggil binding. Perilakunya:
 
 - wallpaper punya masker → foreground dibangun/dipakai ulang, jam dibuka;
 - wallpaper tanpa masker → jam ditutup, jadi PNG lama tidak pernah tertinggal

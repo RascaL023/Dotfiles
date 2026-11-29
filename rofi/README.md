@@ -126,19 +126,21 @@ atau tidak ada ditolak dengan exit `2`; batal tetap `1` dengan stdout kosong.
 rofi-ctl wallpaper -d ~/Pictures/Wallpaper
 ```
 
-`hypr/sources/scripts/nextwall.sh` memanggil `rofi-ctl wallpaper -d
-~/Pictures/Wallpaper`, lalu memasang gambar yang dipilih dan menyinkronkan depth
-clock. Logika koneksi Wi-Fi tetap dimiliki `hypr/sources/scripts/wifi-menu.sh`;
-menu daya tetap dimiliki Eww.
+Binding `Mod+W` sekarang memakai `constellia wallpaper pick`; di atlanta jalur
+itu berakhir di `atlanta wallpaper pick` → `rofi-ctl wallpaper -d`, lalu
+memasang gambar dan menyinkronkan depth clock. `hypr/sources/scripts/nextwall.sh`
+adalah skrip lama dan tidak lagi dipanggil binding. Menu daya tetap dimiliki
+Eww; koneksi Wi-Fi dari bar sekarang lewat `nmtui`.
 
 Pemanggil yang sudah memakai wrapper:
 
 - `hypr/config/input/keybinding/applications.lua` (`SUPER + SPACE`) dan
   `niri/conf/keybinds/tool.kdl` (`Mod+Space`): `constellia launcher toggle`,
   yang di atlanta menjadi `rofi-ctl toggle apps`.
-- `hypr/sources/scripts/nextwall.sh`: `rofi-ctl wallpaper -d`, lalu memasang
-  wallpaper dan menyinkronkan depth clock.
-- `hypr/sources/scripts/wifi-menu.sh`: daftar Wi-Fi dan prompt password.
+- `atlanta/verbs/wallpaper.sh`: `rofi-ctl wallpaper -d` lewat `atlanta
+  wallpaper pick`, lalu memasang wallpaper dan menyinkronkan depth clock.
+- `hypr/sources/scripts/nextwall.sh` dan `wifi-menu.sh`: skrip lama; tidak ada
+  binding yang memanggilnya lagi.
 - `eww/bar/island/settings.json`: launcher aplikasi dan menu daya/konfirmasi.
 
 Skrip shell, Eww, dan Niri memanggil `rofi-ctl` langsung dari `PATH` (dipasang

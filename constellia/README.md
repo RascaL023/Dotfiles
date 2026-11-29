@@ -10,7 +10,7 @@ notification daemon, OSD, lock screen, wallpaper engine. `atlanta` and
 `noctalia` are the two shells. The choice is **per WM**: Hyprland can run
 noctalia while niri runs atlanta on the same machine.
 
-Design and contract: `docs/DESIGN.md`.
+Keybinding decisions and follow-ups: [`KEYBIND_DECISIONS.md`](KEYBIND_DECISIONS.md).
 
 ## Status
 
@@ -19,8 +19,9 @@ capability matrix, `theme palette`/`theme status`/`feel`, `status`, `doctor`,
 `--dry-run`, install and completions.
 
 Autostart in both WMs now goes through `constellia shell start`
-(`hypr/config/core/autostart.lua`, `niri/conf/core/autostart.kdl`). Still
-pending (phase 6): the keybind migration in `hypr/` and `niri/`.
+(`hypr/config/core/autostart.lua`, `niri/conf/core/autostart.kdl`). The #13
+keybind migration is in place: hypr and niri route the shell surfaces through
+this CLI, and the behaviour decisions live in `KEYBIND_DECISIONS.md`.
 `current-status.json` is no longer written;
 `constellia theme status [--json]` reports on demand instead.
 
@@ -46,7 +47,7 @@ constellia status | doctor | help
 |---|---|---|---|
 | `launcher` | `apps`, `run`, `window`, `toggle` | `rofi-ctl` | `panel-toggle launcher`, `window-switcher` |
 | `notifications` | `toggle`, `dnd [on\|off]`, `clear` | `swaync-client` | `panel-toggle control-center notifications`, `notification-dnd-*`, `notification-clear-active` |
-| `screenshot` | `region`, `screen`, `window`, `annotate` | `atlanta screenshot` | `screenshot-*` |
+| `screenshot` | `region`, `screen`, `window`, `annotate` | `atlanta screenshot` (`annotate` unsupported) | `screenshot-*` |
 | `color` | `pick` | `atlanta color` | same: `atlanta color` (neither shell owns a picker) |
 | `wallpaper` | `set`, `next`, `prev`, `random`, `pick`, `status` | `atlanta wallpaper` | `wallpaper-*`; `pick` opens `panel-toggle wallpaper` |
 | `session` | `lock`, `menu`, `logout`, `reboot`, `poweroff`, `dpms off\|on` | `atlanta session` | `session *`, `dpms-*`, `panel-toggle session` |

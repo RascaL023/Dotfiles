@@ -87,7 +87,7 @@ Session detection: `ATLANTA_SESSION` → `NIRI_SOCKET` → `HYPRLAND_INSTANCE_SI
 environment.systemPackages = with pkgs; [
   bash coreutils gawk jq
   wireplumber brightnessctl libnotify
-  grim slurp
+  grim slurp hyprpicker wl-clipboard
   rofi waybar swaynotificationcenter wlogout
   hyprland hyprlock
   niri awww
@@ -134,9 +134,8 @@ for the implemented verbs.
 ## Deliberately not dependencies
 
 - **Noctalia** — never called. atlanta is its own shell.
-- **hyprpicker** — installed (0.4.7) but no `picker` verb exists yet.
 - **eww** — the `eww` bar provider, `bar.panel`, and `start`/`stop` (through `eww-ctl`) plus the optional depth-clock sync use it.
-- **light**, **swaylock**, **wl-copy** — not used.
+- **light**, **swaylock** — not used. `wl-copy` is not called directly; `hyprpicker -a` uses it through `wl-clipboard` for `color pick`.
 - **hypridle** — not used; `idle` runs `swayidle` instead.
 
 ## Checks

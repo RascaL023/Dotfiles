@@ -48,8 +48,9 @@ script and the theming pipeline work with any compositor.
 │   ├── core/feel/                        #   numbers/booleans, per WM
 │   │   ├── config.apps.toml              #   shared apps/font config
 │   │   ├── config.hypr.toml              #   Hyprland config
+│   │   ├── config.niri.toml              #   niri config
 │   │   ├── profiles/<profile>/{apps,hypr,niri}.json
-│   │   └── template/{apps,hypr}/         #   per-consumer templates
+│   │   └── template/{apps,hypr,niri}/    #   per-consumer templates
 │   ├── core/palette/                     # color templates, one dir per source
 │   │   ├── wallpaper-based/
 │   │   │   ├── config.toml               #   Flow A render config
@@ -162,10 +163,10 @@ Rules:
   `~/.myenv/theme/palette/current`, feel writes `~/.myenv/theme/feel/current`; no file is
   written by both. A profile is a directory of per-owner data:
   `matugen/core/feel/profiles/<profile>/apps.json` (WM-independent apps),
-  `hypr.json` (Hyprland only) and `niri.json` (placeholder until niri
-  templates exist). `matugen-ctl feel` detects the active WM and renders only
+  `hypr.json` (Hyprland only) and `niri.json` (niri only, rendered to
+  `niri/feel.kdl`). `matugen-ctl feel` detects the active WM and renders only
   that part plus `apps.json`; adding a profile never touches the templates or
-  `config.apps.toml` / `config.hypr.toml`.
+  `config.apps.toml` / `config.hypr.toml` / `config.niri.toml`.
 - **Render feel only through `matugen-ctl feel <profile>`** (script:
   `matugen/script/feel.sh`). It renders into
   `~/.myenv/theme/feel/generated/<profile>` and only then flips `theme/feel/current`, so a
@@ -199,9 +200,9 @@ Rules:
   flip and
   never re-renders. There is **no working theme switcher**: the old one in
   `~/.myenv/script/` is parked in `theme.bak/`, its `theme-picker.sh` just execs
-  `nextwall.sh`, and the `Mod+T` bindings / waybar on-click still call the
-  missing path. The legacy engine's own `assets/templates/**` is not managed
-  from here.
+  `nextwall.sh`, and the waybar on-click still calls that missing path. `Mod+T`
+  was removed from both WMs. The legacy engine's own `assets/templates/**` is
+  not managed from here.
 
 ---
 
@@ -314,6 +315,10 @@ Rules:
 | `noctalia/README.md` | `noctalia-ctl palette` usage, palette sources, store layout |
 | `noctalia/docs/NOCTALIA_SKILLS.md` | Noctalia agent skill: palette sources, token/formats/filters, render config, verified engine limits, testing recipe, repo wiring |
 | `constellia/README.md` | shell selection per WM: verbs, capability matrix, switch/rollback contract, `doctor` |
+| `constellia/KEYBIND_DECISIONS.md` | behaviour decisions for the #13 keybinding migration and what stays unbound |
+| `atlanta/README.md` | desktop CLI: verbs, providers, bar selection, idle/nightlight |
+| `rofi/README.md` | `rofi-ctl`: launcher layouts, wallpaper gallery, shell picker |
+| `waybar/README.md` | `waybar-ctl`: per-session config, process control, status |
 | `matugen/docs/NVIM_MAPPING.md` | which palette key colors which Neovim highlight group |
 | `matugen/core/palette/kanagawa-dragon-lotus/blueprint/README.md` | every key of the Flow B blueprint JSON |
 | `hypr/docs/ROADMAP_V57.md` | Hyprland 0.57 migration (breaking changes), unimplemented features: recipes, verification steps, backlog |
