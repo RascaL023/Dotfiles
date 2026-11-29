@@ -25,6 +25,7 @@
 :root {
   --radius: 10px;
   --radius-sm: 6px;
+  --radius-backlight-volume: 6px;
   --radius-lg: 12px;
   --pill: 100px;
 
@@ -452,6 +453,7 @@ scrollbar slider:hover {
 .control-center .widgets > .widget.widget-volume,
 .control-center .widgets > .widget.widget-backlight {
   padding: 6px 10px;
+  margin-left: 4px;
 }
 .control-center .widgets > .widget.widget-volume {
   margin-bottom: 0;
@@ -470,11 +472,14 @@ scrollbar slider:hover {
 .widget-slider > label {
   color: @accent;
   background-color: @accent-soft;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-backlight-volume);
   font-size: 13px;
   min-width: 18px;
-  padding: 3px 6px;
-  margin-right: 10px;
+  padding: 10px 13px;
+}
+.widget-backlight > label {
+  padding-left: 11.7px;
+  padding-right: 14.3px;
 }
 
 scale trough {
@@ -486,6 +491,7 @@ scale trough {
 scale trough highlight {
   min-height: 8px;
   border-radius: var(--pill);
+  background-image: none;
   background-color: @accent;
   box-shadow: none;
 }
@@ -493,12 +499,12 @@ scale trough slider {
   min-width: 14px;
   min-height: 14px;
   margin: -4px 0;
-  border-radius: 100%;
-  background-color: @fg-main;
   border: none;
+  background-color: @fg-main;
   box-shadow: 0 0 0 3px @accent-halo;
 }
-scale:hover trough highlight {
+scale:hover trough highlight,
+scale:hover trough slider {
   background-color: @accent-hover;
 }
 scale:hover trough slider {
@@ -552,20 +558,32 @@ scale:hover trough slider {
   background-color: @cc-card;
   border: 1px solid @border;
   border-radius: var(--pill);
-  color: @fg-alt;
   font-size: var(--font-size-widget-icon);
   min-height: 38px;
   padding: 0 10px;
   transition: var(--hover-transition);
 }
+
+/* warna ikon/teks: normal */
+.widget-buttons-grid flowboxchild > button label,
+.widget-buttons-grid flowboxchild > button image {
+  color: @fg-alt;
+}
+
 .widget-buttons-grid flowboxchild > button:hover {
   background-color: @cc-card-hover;
   border-color: @accent;
+}
+.widget-buttons-grid flowboxchild > button:hover label,
+.widget-buttons-grid flowboxchild > button:hover image {
   color: @fg-main;
 }
 .widget-buttons-grid flowboxchild > button:checked {
   background-color: @accent;
   border-color: @accent;
+}
+.widget-buttons-grid flowboxchild > button:checked label,
+.widget-buttons-grid flowboxchild > button:checked image {
   color: @accent-on;
 }
 .widget-buttons-grid flowboxchild > button:checked:hover {
