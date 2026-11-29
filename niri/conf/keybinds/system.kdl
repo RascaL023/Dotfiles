@@ -8,6 +8,9 @@ binds {
     XF86AudioMute allow-when-locked=true {
         spawn-sh "$HOME/.local/bin/constellia volume mute";
     }
+    XF86AudioMicMute allow-when-locked=true {
+        spawn-sh "$HOME/.local/bin/constellia mic toggle";
+    }
 
 
     // // Example media keys mapping using playerctl.
