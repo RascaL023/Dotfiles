@@ -267,8 +267,8 @@ Varian (dark/light) tidak bisa diturunkan dari path, jadi `constellia theme
 palette` menyimpannya di `~/.local/state/constellia/theme`; `constellia theme
 status [--json]` melaporkan keduanya saat diminta. `current-status.json` adalah
 state lama untuk switcher: tidak ditulis lagi, dan `current` tetap jadi acuan.
-Tidak ada switcher yang jalan: `script/theme.bak/` menyimpan stub lama, dan
-binding `Mod+T` / on-click waybar yang memanggilnya masih mati.
+Tidak ada switcher yang jalan: `script/theme.bak/` menyimpan stub lama,
+on-click waybar yang memanggilnya masih mati, dan binding `Mod+T` sudah dihapus.
 
 ### Flow A — wallpaper-derived (Material You)
 

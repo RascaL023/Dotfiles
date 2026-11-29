@@ -2,9 +2,8 @@
 
 The first pass of the #13 keybinding migration is in place: hypr and niri now
 call `constellia` for bar, notifications, session, capture, volume, mic and
-brightness. The remaining items below were left untouched because they change
-behaviour, not just the entry point. Each one lists the options and a
-recommendation; none of them is implemented yet.
+brightness. The items below record changes to behaviour, not just the entry
+point; resolved entries state the decision, open ones list the options.
 
 Branch: `feat/constellia-keybinds`.
 
@@ -61,18 +60,14 @@ keeps its fade instead of the base slide.
 Decision: both WMs bind `Mod+W` to `constellia wallpaper pick`; depth sync stays
 **only in** atlanta, and no Noctalia hook is added until the depth clock runs there.
 
-## 4. Theme picker
+## 4. Theme picker — resolved
 
-`Mod+T` calls `~/.myenv/script/theme/theme-picker.sh`, a legacy stub in the
-external theme store, not managed by this repo. Constellia has
-`theme palette`/`theme status` but no picker.
-
-- **A. Remove the binding** — it points at a stub.
-- **B. Keep it** — leave the chord reserved until a picker exists.
-- **C. Add `constellia theme pick`** — rofi list of palettes/engines, then
-  `theme palette` and `feel` through constellia.
-
-Recommendation: **C** later, **B** for now.
+`Mod+T` was removed from both WMs. It pointed at
+`~/.myenv/script/theme/theme-picker.sh`, which no longer exists; the old stub
+under `theme.bak/` just execs `nextwall.sh`. Constellia still has
+`theme palette`/`theme status`, but no picker, so the chord stays unused until
+one is added. The MPD bindings (`Mod+Shift+M`/`Mod+Alt+P` on hyprland,
+`Mod+Shift+P`/`Mod+Alt+P` on niri) were removed in the same pass.
 
 ## 5. Eww daemon restart
 
