@@ -3,7 +3,7 @@ name: matugen-templates
 description: Build, register, test and reload Matugen 4.x templates for Linux ricing targets such as kitty, Waybar, rofi, GTK, mako, alacritty, ghostty, btop, neovim, and (on request) compositors like Hyprland or niri. Covers both wallpaper-derived Material You theming and this repo's fixed palettes (hand-authored `blueprint/<variant>.json` rendered with `matugen json`, theme `kanagawa-dragon-lotus`). Use this whenever the user wants an app themed with matugen.
 ---
 
-# Matugen Template Skill (matugen 4.1.0)
+# Matugen Template Skill (matugen 4.2.0)
 
 > Index of the theming docs: [`README.md`](../README.md) · repo-level rules:
 > [`../../AGENTS.md`](../../AGENTS.md).
@@ -45,7 +45,7 @@ Repo rules (from `AGENTS.md`):
 - Config: use a **separate config per theme** (`core/palette/kanagawa-dragon-lotus/config.toml`). Do NOT add fixed-theme templates to `matugen/core/palette/wallpaper-based/config.toml`, otherwise every `matugen image` run fails because `accent.*` / `syntax.*` only exist in `json` mode.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/<theme>/<tool>/…` (here: `generated/matugen/kanagawa-dragon-lotus/nvim/`).
 
-### Engine facts verified on this machine (matugen 4.1.0)
+### Engine facts verified on this machine (matugen 4.2.0)
 - `matugen json <file> -c <cfg>` needs no source color. `-m dark|light` is irrelevant here: the variant comes from which blueprint file you pass.
 - **`output_path` is relative** in both palette configs (`/kitty/theme.conf`), like the feel config. `matugen -p <dir>` makes it `<dir>/kitty/theme.conf` (verified on 4.2.0); without `-p` the file lands at `/kitty/theme.conf` on the filesystem root. `matugen-ctl palette` supplies `-p ~/.myenv/theme/palette/generated/matugen/<palette>`, validates the result, then flips `theme/palette/current`.
 - `--import-json <file>` adds the same JSON as render data for `matugen image` / `matugen color` runs.
@@ -92,9 +92,9 @@ must match 1:1. Repeat with `light.json`.
 
 ## 0.5 Environment facts
 
-- Target version: **matugen 4.1.0** (check with `matugen --version`).
+- Target version: **matugen 4.2.0** (check with `matugen --version`).
 - Config file (Linux): `~/.config/matugen/core/palette/wallpaper-based/config.toml` (override with `-c <FILE>`).
-- Recommended template directory: `~/.config/matugen/templates/` (one file per app).
+- Recommended template directory in this repo: `matugen/core/palette/<flow>/template/` (one file per consumer).
 - Subcommands: `image <path>`, `color <hex|rgb|hsl> <value>`, `json <file>`.
 - Useful flags (all confirmed from `matugen --help` on the user's machine):
 
@@ -889,46 +889,31 @@ Read the existing `~/.config/matugen/core/palette/wallpaper-based/config.toml` f
 
 > **In this repo:** `matugen/core/palette/wallpaper-based/config.toml` is only for the wallpaper-derived (`wallpaper-based`) theme. The fixed palette (`kanagawa-dragon-lotus`) has its **own config** at `matugen/core/palette/kanagawa-dragon-lotus/config.toml` and is rendered with `matugen json <blueprint.json>` — never add those templates here (section 0B).
 
+The block below mirrors this repo; replace `<flow>` with `wallpaper-based` or
+`kanagawa-dragon-lotus`. Templates live in
+`matugen/core/palette/<flow>/template/`, and `output_path` is relative:
+`matugen-ctl` supplies the store prefix and flips `current` after validation.
+Reloads are centralized in `matugen/script/palette.sh`, so the palette configs
+carry no `post_hook`.
+
 ```toml
 [config]
 
-# Optional, only if the user wants matugen to set the wallpaper.
-# Use whichever tool the user already uses. Do not invent one.
-# [config.wallpaper]
-# command = "<their wallpaper tool>"
-# arguments = ["<args>"]   # the last argument becomes the image path
-# set = true
-
-[config.custom_colors]
-red     = { color = "#E5484D", blend = true }
-green   = { color = "#46A758", blend = true }
-yellow  = { color = "#E5B800", blend = true }
-blue    = { color = "#3E63DD", blend = true }
-magenta = { color = "#AB4ABA", blend = true }
-cyan    = { color = "#12A594", blend = true }
-
-# Optional reusable values
-# [config.custom_keywords]
-# font_mono = "JetBrainsMono Nerd Font"
-
 [templates.kitty]
-input_path  = "~/.config/matugen/templates/kitty-colors.conf"
-output_path = "~/.config/kitty/colors-matugen.conf"
-post_hook   = "pkill -USR1 kitty || true"
-
-[templates.hyprland]
-input_path  = "~/.config/matugen/templates/hyprland-colors.conf"
-output_path = "~/.config/hypr/matugen-colors.conf"
-post_hook   = "hyprctl reload || true"
+input_path  = "~/.config/matugen/core/palette/<flow>/template/kitty.conf"
+output_path = "/kitty/theme.conf"
 
 [templates.niri]
-input_path  = "~/.config/matugen/templates/niri-colors.kdl"
-output_path = "~/.config/niri/matugen.kdl"
+input_path  = "~/.config/matugen/core/palette/<flow>/template/niri.kdl"
+output_path = "/niri/palette.kdl"
 
-[templates.waybar]
-input_path  = "~/.config/matugen/templates/waybar-colors.css"
-output_path = "~/.config/waybar/colors.css"
-post_hook   = "pkill -SIGUSR2 waybar || true"
+[templates.hypr]
+input_path  = "~/.config/matugen/core/palette/<flow>/template/hypr.lua"
+output_path = "/hypr/theme.lua"
+
+[templates.css]
+input_path  = "~/.config/matugen/core/palette/<flow>/template/source.css"
+output_path = "/css/theme.css"
 ```
 
 Notes:
@@ -937,6 +922,7 @@ Notes:
 - A template used only via `<* include "name" *>` can omit `output_path`.
 - Matugen's `-p, --prefix <PATH>` adds a prefix before paths. Do not rely on it for testing. Use a temporary config (section 8).
 - Create parent directories of every `output_path` if they do not exist.
+- Add a `post_hook` only when `palette.sh` cannot reload the consumer; keep it shell-agnostic (see `AGENTS.md`).
 
 ---
 

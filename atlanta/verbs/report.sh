@@ -248,6 +248,7 @@ bar.panel eww-ctl
 notifications swaync-client
 screenshot grim
 screenshot slurp
+color hyprpicker
 wallpaper awww
 wallpaper depth-ctl
 osd wpctl

@@ -19,7 +19,7 @@ wallpaper  ──►  matugen  ──►  template nvim.lua  ──►  theme.lu
 ```
 
 > Ada dua "hulu" yang bisa mengisi kotak kedua, sisanya identik:
-> **alur wallpaper** (`matugen image` → `general/nvim.lua`) dan **alur palet
+> **alur wallpaper** (`matugen image` → `core/palette/wallpaper-based/template/nvim.lua`) dan **alur palet
 > tetap** (`matugen json …/blueprint/dark.json` → `…/kanagawa-dragon-lotus/template/nvim.lua`).
 > Keduanya menghasilkan bentuk file yang sama — lihat §12.
 
@@ -171,7 +171,9 @@ Role "container" MD3 = versi lebih kalem dari aksen, dipakai sebagai latar blok.
 ## 7. `extra.status` & `extra.fg` — status & teks redup
 
 Perhatikan: `success`, `warning`, `critical` masih **hardcode hex** di template
-(warisan template general lain), hanya `error` & `info` yang ambil role matugen.
+alur wallpaper; alur blueprint (`kanagawa-dragon-lotus`) memakai
+`status.success`/`status.warning`/`status.critical` dari JSON. Hanya `error` &
+`info` yang selalu mengambil role dari sumber warna.
 
 | Kunci | Isi | Jadi | Muncul di |
 |---|---|---|---|
@@ -375,7 +377,7 @@ Bukan bug — sebagian kunci sengaja disamakan bentuknya dengan template tool la
   terbaca nvim kalau `~/.myenv/theme/palette/current` menunjuk ke folder tema itu
   (flip dilakukan `matugen-ctl palette` setelah render tervalidasi; tidak ada
   switcher yang berjalan — `~/.myenv/script/theme.bak/` hanya stub basi). Perbedaan ini sudah
-  diverifikasi: daftar kunci kedua template identik, general hanya punya
+  diverifikasi: daftar kunci kedua template identik, alur wallpaper hanya punya
   tambahan `source`.
 - Ringkasnya: ubah **nilai warna** → template di
   `matugen/core/palette/<tema>/template/`; ubah **tujuan pemakaian** →

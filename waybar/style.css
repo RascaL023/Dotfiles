@@ -108,12 +108,12 @@ button.active label {
 	color: @main-bg;
 }
 
-/* idle inhibitor and time */
+/* idle timers and time */
 
 #custom-right_inv.1 {
 	color: @time;
 }
-#idle_inhibitor {
+#custom-idle {
 	background-color: @time;
 }
 #clock.time {
@@ -202,7 +202,7 @@ button.active label {
 ---------------------*/
 
 #custom-theme_switcher:hover,
-#idle_inhibitor:hover,
+#custom-idle:hover,
 #clock.date:hover,
 #network:hover,
 #bluetooth:hover,

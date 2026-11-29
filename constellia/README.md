@@ -10,7 +10,7 @@ notification daemon, OSD, lock screen, wallpaper engine. `atlanta` and
 `noctalia` are the two shells. The choice is **per WM**: Hyprland can run
 noctalia while niri runs atlanta on the same machine.
 
-Design and contract: `docs/DESIGN.md`.
+Keybinding decisions and follow-ups: [`KEYBIND_DECISIONS.md`](KEYBIND_DECISIONS.md).
 
 ## Status
 
@@ -19,8 +19,9 @@ capability matrix, `theme palette`/`theme status`/`feel`, `status`, `doctor`,
 `--dry-run`, install and completions.
 
 Autostart in both WMs now goes through `constellia shell start`
-(`hypr/config/core/autostart.lua`, `niri/conf/core/autostart.kdl`). Still
-pending (phase 6): the keybind migration in `hypr/` and `niri/`.
+(`hypr/config/core/autostart.lua`, `niri/conf/core/autostart.kdl`). The #13
+keybind migration is in place: hypr and niri route the shell surfaces through
+this CLI, and the behaviour decisions live in `KEYBIND_DECISIONS.md`.
 `current-status.json` is no longer written;
 `constellia theme status [--json]` reports on demand instead.
 
@@ -46,11 +47,11 @@ constellia status | doctor | help
 |---|---|---|---|
 | `launcher` | `apps`, `run`, `window`, `toggle` | `rofi-ctl` | `panel-toggle launcher`, `window-switcher` |
 | `notifications` | `toggle`, `dnd [on\|off]`, `clear` | `swaync-client` | `panel-toggle control-center notifications`, `notification-dnd-*`, `notification-clear-active` |
-| `screenshot` | `region`, `screen`, `window`, `annotate` | `atlanta screenshot` | `screenshot-*` |
+| `screenshot` | `region`, `screen`, `window`, `annotate` | `atlanta screenshot` (`annotate` unsupported) | `screenshot-*` |
+| `color` | `pick` | `atlanta color` | same: `atlanta color` (neither shell owns a picker) |
 | `wallpaper` | `set`, `next`, `prev`, `random`, `pick`, `status` | `atlanta wallpaper` | `wallpaper-*`; `pick` opens `panel-toggle wallpaper` |
 | `session` | `lock`, `menu`, `logout`, `reboot`, `poweroff`, `dpms off\|on` | `atlanta session` | `session *`, `dpms-*`, `panel-toggle session` |
-| `idle` | `toggle`, `status` | `atlanta idle` | unsupported |
-| `caffeine` | `toggle`, `status` | unsupported | `caffeine-toggle`; `status` unsupported |
+| `idle` | `toggle`, `status` | `atlanta idle` (swayidle) | native `idle.behavior.*` via `config-set` |
 | `nightlight` | `toggle`, `status` | `atlanta nightlight` | `nightlight-force-toggle`; `status` unsupported |
 | `volume` | `up`, `down`, `mute` | `atlanta volume` | `volume-*` |
 | `mic` | `toggle` | `atlanta mic` | `mic-mute` |
@@ -187,6 +188,14 @@ the SwayNC OSD bubble. `CONSTELLIA_SCREENSHOT_DIR` is forwarded as
 The noctalia side calls `noctalia msg …` directly. Those commands need a
 running shell; a dead daemon fails with its own message and there is no silent
 fallback to atlanta.
+
+`idle` follows the active shell instead of delegating: atlanta starts and stops
+a tracked `swayidle`, while noctalia flips `enabled` on its own
+`idle.behavior.*` entries with `noctalia msg config-set` (Noctalia has no
+idle-toggle IPC). The noctalia switch is persisted in `settings.toml` and
+reloaded immediately, so it survives a restart, unlike the transient swayidle
+process. `idle status` prints `running`/`stopped` on atlanta and one
+`<behavior>=<true|false>` line per behavior on noctalia.
 
 Backend lookup: `$CONSTELLIA_BACKEND_DIR/<name>`, then this checkout
 (`../atlanta`, `../rofi`, `../noctalia`, `../matugen`), then `PATH`. `noctalia`

@@ -52,6 +52,7 @@ sys.exit(int(exit_code))
 
 PROVIDERS = (
     "rofi-ctl", "waybar-ctl", "swaync-client", "awww", "grim", "slurp",
+    "hyprpicker",
     "notify-send", "wpctl", "brightnessctl", "wlogout", "swayidle",
     "wlsunset", "hyprlock", "hyprctl", "niri", "depth-ctl", "loginctl",
     "systemctl", "awww-daemon", "swaync", "eww", "eww-ctl", "busctl",
@@ -662,6 +663,11 @@ class AtlantaTests(unittest.TestCase):
         self.assertTrue(path.startswith(str(self.shots)))
         self.assertTrue(path.endswith(".png"))
         self.assertEqual(self.only_call("grim"), ["-g", "10x10+0+0", path])
+
+    def test_color_pick_runs_hyprpicker(self):
+        result = self.call("color", "pick")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.only_call("hyprpicker"), ["-a", "-n"])
 
     def test_missing_provider_exits_127(self):
         empty = self.root / "empty"

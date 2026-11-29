@@ -48,9 +48,9 @@ timeout. Daemon yang lahir di luar `eww-ctl` tidak membawa variabel itu;
 `island stop` hanya menutup `islands`, `calendar-popup`, dan `music-popup` lalu
 menghentikan collector; jendela root `profile`, `distro`, dan `depth-clock`
 tetap hidup. Hanya `eww-ctl daemon stop` yang mematikan daemon. Autostart
-Hyprland, keybind Hypr/Niri, dan on-click Waybar sudah memanggil `eww-ctl`
-(`daemon start|restart`, `toggle <window>`, `bar island toggle`), sehingga
-daemon selalu membawa `EWW_ISLAND_EVENTS`. `eww-ctl close` tidak menghidupkan
+Autostart Hyprland/Niri (lewat `constellia` → `atlanta start`) dan on-click
+Waybar sudah memanggil `eww-ctl` (`daemon start|restart`, `toggle <window>`,
+`bar island toggle`), sehingga daemon selalu membawa `EWW_ISLAND_EVENTS`. `eww-ctl close` tidak menghidupkan
 daemon, jadi `power-ctl` memakainya saat logout. Pemanggilan `eww` mentah yang
 tersisa disengaja: `power-menu` memakai `eww close profile` agar hover tidak
 menjalankan Python, `depth-ctl` membuka/menutup dengan `--size`/`--pos` hasil
@@ -234,9 +234,10 @@ tetap lokal karena feel hanya membawa font dan bobot. Jangan menulis warna
 literal di partial island; tambahkan token semantik di `_tokens.scss` agar satu
 berkas tetap menjadi sumbernya.
 
-Setelah palet atau feel dirender, jalankan `eww-ctl bar island reload` (atau
-`eww-ctl reload`) supaya CSS dimuat ulang. Cara tema dihasilkan tidak dibahas di
-dokumen Eww ini; lihat `matugen/README.md`.
+`matugen/script/palette.sh` sudah memanggil `eww-ctl reload` setelah palet atau
+feel dirender, bila daemon Eww hidup. Kalau tema diganti di luar pipeline itu,
+jalankan `eww-ctl bar island reload` (atau `eww-ctl reload`) secara manual.
+Cara tema dihasilkan tidak dibahas di dokumen Eww ini; lihat `matugen/README.md`.
 
 ## Adapter dan lifecycle
 

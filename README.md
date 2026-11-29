@@ -71,10 +71,10 @@ each entry is.
 | `alacritty` | GPU terminal emulator | both flows (`alacritty/theme.toml`); feel (`alacritty/feel.toml`) |
 | `cava` | Audio visualizer | — |
 | `hypr` | Hyprland compositor | both flows (`hypr/theme.lua`); feel (`hypr/feel.lua`) |
-| `niri` | Scrollable-tiling Wayland compositor | — |
-| [`waybar`](waybar/README.md) | Status bar | wallpaper flow, GTK CSS (`css/theme.css`), config per sesi via `waybar-ctl` |
-| `eww` | Widget system | wallpaper flow, SCSS (`scss/theme`) |
-| `wlogout` | Logout menu | wallpaper flow, GTK CSS (`css/theme.css`) |
+| `niri` | Scrollable-tiling Wayland compositor | both flows (`niri/palette.kdl`); feel (`niri/feel.kdl`) |
+| [`waybar`](waybar/README.md) | Status bar | both flows, GTK CSS (`css/theme.css`) + feel font (`css/waybar-font.css`), config per sesi via `waybar-ctl` |
+| `eww` | Widget system | both flows, SCSS (`scss/theme`); feel (`scss/feel`) |
+| `wlogout` | Logout menu | both flows, GTK CSS (`css/theme.css`) |
 | `swaync` | Notification daemon + control center | both flows, GTK 4 CSS (`css/theme.css`) |
 | [`rofi`](rofi/README.md) | App launcher | both flows (`rasi/theme.rasi`); feel (`rasi/feel.rasi`) |
 | `nvim` | Neovim editor | both flows (`nvim/theme.lua`) |
@@ -267,8 +267,8 @@ Varian (dark/light) tidak bisa diturunkan dari path, jadi `constellia theme
 palette` menyimpannya di `~/.local/state/constellia/theme`; `constellia theme
 status [--json]` melaporkan keduanya saat diminta. `current-status.json` adalah
 state lama untuk switcher: tidak ditulis lagi, dan `current` tetap jadi acuan.
-Tidak ada switcher yang jalan: `script/theme.bak/` menyimpan stub lama, dan
-binding `Mod+T` / on-click waybar yang memanggilnya masih mati.
+Tidak ada switcher yang jalan: `script/theme.bak/` menyimpan stub lama,
+on-click waybar yang memanggilnya masih mati, dan binding `Mod+T` sudah dihapus.
 
 ### Flow A — wallpaper-derived (Material You)
 
@@ -397,6 +397,14 @@ back to plain TokyoNight and warns. See
 | [`matugen/docs/CHEATSHEETS.md`](matugen/docs/CHEATSHEETS.md) | MD3 role vocabulary and semantic mapping |
 | [`matugen/docs/VOCABULARY.md`](matugen/docs/VOCABULARY.md) | Sample `matugen --show-colors` output and how to read it |
 | [`matugen/docs/NVIM_MAPPING.md`](matugen/docs/NVIM_MAPPING.md) | Which palette key colors which part of Neovim |
+| [`matugen/docs/WM_FEEL_MATRIX.md`](matugen/docs/WM_FEEL_MATRIX.md) | Per-feature feel matrix: Hyprland vs niri, app fallbacks, include gotchas |
+| [`constellia/README.md`](constellia/README.md) | Shell routing per WM: verbs, switch/rollback contract, `doctor` |
+| [`constellia/KEYBIND_DECISIONS.md`](constellia/KEYBIND_DECISIONS.md) | Behaviour decisions for the #13 keybinding migration |
+| [`atlanta/README.md`](atlanta/README.md) | Desktop CLI: verbs, providers, bar selection, idle/nightlight |
+| [`atlanta/DEPENDENCIES.md`](atlanta/DEPENDENCIES.md) | Provider binaries and the install checklist |
+| [`rofi/README.md`](rofi/README.md) | `rofi-ctl`: launcher layouts, wallpaper gallery, shell picker |
+| [`waybar/README.md`](waybar/README.md) | `waybar-ctl`: per-session config, process control, status |
+| [`hypr/docs/ROADMAP_V57.md`](hypr/docs/ROADMAP_V57.md) | Hyprland 0.57 migration and the unimplemented-feature backlog |
 | [`eww/README.md`](eww/README.md) | Indeks Eww: peta konfigurasi dan daftar dokumen |
 | [`eww/docs/bar/README.md`](eww/docs/bar/README.md) | Manual bar Eww: `eww-ctl bar island`, setelan, adapter, troubleshooting |
 | [`eww/docs/depth-clock/README.md`](eww/docs/depth-clock/README.md) | Jam wallpaper berlapis: kendali, layout, dan masker foreground |
@@ -412,9 +420,12 @@ back to plain TokyoNight and warns. See
 ```bash
 git clone <repo-url> ~/.dotfile
 bash ~/.dotfile/.synchronizer/.sync.sh link
+bash ~/.dotfile/constellia/install.sh
 ```
 
-Then make the theme available, since generated files are not committed:
+`constellia/install.sh` links `constellia` into `~/.local/bin` and installs the
+fish completion; autostart in both WMs calls that path. Then make the theme
+available, since generated files are not committed:
 
 ```bash
 # wallpaper theme

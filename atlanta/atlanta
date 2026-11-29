@@ -24,6 +24,7 @@ Usage: atlanta <capability> <verb> [args...]
   bar.panel toggle <panel>         Eww window: profile, distro, popups
   notifications toggle|dnd|clear   SwayNC panel, DND, and close all
   screenshot region|screen|window  grim + slurp into ~/Pictures/Screenshots
+  color pick [options]             hyprpicker, copy the picked colour
   session menu|lock|dpms off|on|logout|reboot|poweroff
   idle toggle|status               swayidle, tracked by atlanta
   nightlight toggle|status         wlsunset, tracked by atlanta
@@ -65,7 +66,7 @@ case $capability in
     start|stop)
         exec bash "$dir/verbs/lifecycle.sh" "$capability" "$@"
         ;;
-    launcher|bar|bar.panel|notifications|screenshot|session|idle|nightlight|wallpaper|osd|volume|mic|brightness) ;;
+    launcher|bar|bar.panel|notifications|screenshot|color|session|idle|nightlight|wallpaper|osd|volume|mic|brightness) ;;
     *)
         fail "unknown capability: $capability (use --help)"
         ;;

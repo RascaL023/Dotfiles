@@ -24,10 +24,10 @@ Usage: constellia <capability> <verb> [args...]
                                    Notification panel, DND, close all
   screenshot region|screen|window|annotate
                                    Capture with the active shell
+  color pick [options]             Pick a screen colour and copy it
   wallpaper set <path>|next|prev|random|pick|status
   session lock|menu|logout|reboot|poweroff|dpms off|on
-  idle toggle|status               swayidle (atlanta only)
-  caffeine toggle|status           Idle inhibitor (noctalia only)
+  idle toggle|status               swayidle (atlanta) or Noctalia's native idle
   nightlight toggle|status
   volume up|down|mute
   mic toggle
@@ -130,7 +130,7 @@ case $capability in
     feel)
         exec bash "$dir/verbs/feel.sh" "$capability" "$@"
         ;;
-    launcher|notifications|screenshot|wallpaper|session|idle|caffeine|nightlight|osd)
+    color|launcher|notifications|screenshot|wallpaper|session|idle|nightlight|osd)
         exec bash "$dir/verbs/$capability.sh" "$capability" "$@"
         ;;
     *)

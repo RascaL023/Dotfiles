@@ -4,8 +4,7 @@ Panduan konkret dari nol sampai jam berjalan. Semua langkah sudah dieksekusi di
 mesin ini (Hyprland 0.56.2, Eww 0.6.0, awww 0.12.1, ImageMagick 7,
 1366×768 skala 1, bar Eww 34 px).
 
-Referensi pemakaian sehari-hari ada di [`README.md`](README.md); hasil
-pengujian ada di [`VERIFICATION.md`](VERIFICATION.md).
+Referensi pemakaian sehari-hari ada di [`README.md`](README.md).
 
 ---
 
@@ -269,16 +268,18 @@ Dipilih beberapa uji yang benar-benar membuktikan efeknya:
 
 ## 7. Sambungkan ke ganti wallpaper dan render tema
 
-Wallpaper (`hypr/sources/scripts/nextwall.sh`):
+Wallpaper sekarang lewat `atlanta/verbs/wallpaper.sh`: `apply_wallpaper()`
+memanggil `sync_depth "$path"` setelah `awww img`, dan helper itu me-resolve
+`depth-ctl` lalu menjalankan `depth-ctl wallpaper "$path"`.
 
 ```sh
-depth_sync() {
-    [[ -x "$HOME/.dotfile/eww/script/depth-ctl" ]] || return 0
-    "$HOME/.dotfile/eww/script/depth-ctl" wallpaper "$1" >/dev/null 2>&1 || true
-}
-# setelah awww img ... (dan pada mode "first")
-depth_sync "$CHOSEN"
+# di dalam apply_wallpaper(), setelah awww img ...
+"$HOME/.dotfile/eww/script/depth-ctl" wallpaper "$CHOSEN" >/dev/null 2>&1 || true
 ```
+
+Binding `Mod+W` memakai `constellia wallpaper pick`, yang di atlanta berakhir di
+jalur ini. `hypr/sources/scripts/nextwall.sh` adalah skrip lama dan tidak lagi
+dipanggil binding.
 
 Perilakunya: wallpaper punya masker → jam tampil; tidak punya → jam ditutup,
 jadi foreground lama tidak pernah tertinggal di atas wallpaper lain.

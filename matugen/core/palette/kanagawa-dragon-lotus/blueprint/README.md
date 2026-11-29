@@ -268,9 +268,12 @@ Tabel ini tidak lengkap untuk semua tool (ada tool yang memakai kombinasi sendir
 
    [templates.tool]
    input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/template/tool.conf"
-   output_path = "~/.myenv/theme/palette/generated/matugen/kanagawa-dragon-lotus/tool/theme.conf"
+   output_path = "/tool/theme.conf"
    ```
-   Config matugen **wajib** diawali `[config]`. Selalu uji ke `/tmp` dulu (bagian 2), baru render ke jalur sebenarnya.
+   Config matugen **wajib** diawali `[config]`. `output_path` sengaja relatif;
+   `matugen-ctl` menambahkan prefix store dan memvalidasi hasil sebelum
+   membalik `current`. Selalu uji ke `/tmp` dulu (bagian 2), baru render ke jalur
+   sebenarnya.
 8. **Kontras tetap tanggung jawabmu.** Blueprint tidak mengoreksi kontras; pastikan pasangan `X` / `on_X` benar-benar terbaca.
 
 ---

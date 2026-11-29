@@ -4,12 +4,9 @@
 local kb   = require("config.input.keybinding.helpers")
 local mod  = kb.mod
 local exec = kb.exec
-local script = kb.script
-
-local launcher = require("config.capability.launcher")
 
 -- ----------------------------------------------------------------- launcher --
-hl.bind(mod .. " + SPACE",          launcher.toggle("apps"))
+hl.bind(mod .. " + SPACE",          kb.constellia("launcher", "toggle"))
 
 -- ----------------------------------------------------------------- browser --
 hl.bind(mod .. " + B",              exec("firefox"))
@@ -24,7 +21,3 @@ hl.bind(mod .. " + CTRL + T",       exec("kitty --class ttyper -e ttyper"))
 -- ------------------------------------------------------------------- files --
 hl.bind(mod .. " + E",              exec("nemo"))
 hl.bind(mod .. " + SHIFT + E",      exec("kitty -e yazi"))
-
--- ------------------------------------------------------------------ menus ---
--- Interactive script; the menu surface itself lives outside Hyprland.
-hl.bind(mod .. " + C",              script("wifi-menu.sh"))
