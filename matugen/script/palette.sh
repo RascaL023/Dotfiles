@@ -116,19 +116,18 @@ render() {
 # changing inside it. Flipping `current` replaces the watched inode, hence a theme
 # flip still needs alacritty restarted.
 reload_alacritty() {
-    local dir=$current/alacritty
-    run "alacritty dir" mkdir -p "$dir" || return 1
-    if [[ ! -f $dir/theme.toml ]]; then
-        skip "alacritty: $dir/theme.toml tidak ada (tema tanpa warna alacritty)"
+    local main=${XDG_CONFIG_HOME:-$HOME/.config}/alacritty/alacritty.toml
+    if [[ ! -e $main ]]; then
+        skip "alacritty: $main tidak ada"
         return 0
     fi
     if ! running alacritty; then
         skip "alacritty: tidak jalan"
         return 0
     fi
-    run alacritty touch "$dir/theme.toml"
-}
 
+    run alacritty touch "$main"
+}
 # SIGUSR1 makes kitty re-read kitty.conf.
 reload_kitty() {
     if ! running kitty; then
@@ -211,7 +210,48 @@ reload_herdr() {
 }
 
 reload_yazi() { skip "yazi: dibaca saat start (flavor menunjuk current)"; }
-reload_foot() { skip "foot: tidak punya sinyal reload"; }
+
+# Baca [colors] dari theme.ini aktif, keluarkan OSC 10/11/4.
+foot_sequences() {
+local ini=$1 key val i
+declare -A c
+while IFS='=' read -r key val; do
+key=${key//[[:space:]]/}; val=${val%%[[:space:]#;]*}; val=${val//[[:space:]]/}
+[[ $key =~ ^(foreground|background|regular[0-7]|bright[0-7])$ && $val =~ ^[0-9a-fA-F]{6}$ ]] && c[$key]=$val
+done < <(sed -n '/^\[colors\]/,/^\[/p' "$ini")
+[[ -n ${c[foreground]:-} ]] && printf '\033]10;#%s\033\\' "${c[foreground]}"
+[[ -n ${c[background]:-} ]] && printf '\033]11;#%s\033\\' "${c[background]}"
+for i in {0..7}; do
+[[ -n ${c[regular$i]:-} ]] && printf '\033]4;%d;#%s\033\\' "$i" "${c[regular$i]}"
+[[ -n ${c[bright$i]:-}  ]] && printf '\033]4;%d;#%s\033\\' "$((i+8))" "${c[bright$i]}"
+done
+}
+
+reload_foot() {
+    local ini=$current/foot/theme.ini pid child tty seq n=0
+    if [[ ! -f $ini ]]; then
+        skip "foot: $ini tidak ada"
+        return 0
+    fi
+    if ! running foot; then
+        skip "foot: tidak jalan"
+        return 0
+    fi
+    seq=$(foot_sequences "$ini")
+    [[ -z $seq ]] && { fail "foot: tidak ada warna terbaca dari $ini"; return 1; }
+    if (( dry_run )); then
+        printf '[dry]  foot: OSC 4/10/11 ke pty anak proses foot\n'
+        return 0
+    fi
+    for pid in $(pgrep -x foot; pgrep -x footclient); do
+        for child in $(pgrep -P "$pid"); do
+            tty=$(readlink "/proc/$child/fd/0" 2>/dev/null)
+            [[ $tty == /dev/pts/* && -w $tty ]] || continue
+            printf '%s' "$seq" > "$tty" && n=$((n + 1))
+        done
+    done
+    ok "foot: warna dikirim ke $n pty"
+}
 
 # niri tidak punya reload; sentuh config agar watcher membaca ulang.
 reload_niri() {
