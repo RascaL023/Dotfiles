@@ -812,6 +812,7 @@ palette = 15={{ colors.on_surface.default.hex }}
 - Format: `RRGGBB` (`hex_stripped`), **no `#`**.
 - **VERIFY** the section name for the installed foot version (`[colors]` versus newer `[colors-dark]`/`[colors-light]`), and adapt.
 - Keys: `foreground`, `background`, `selection-foreground`, `selection-background`, `urls`, `regular0`-`regular7`, `bright0`-`bright7`.
+- Reload: `palette.sh` sends OSC 10/11/4 to the pty of running `foot`/`footclient`; do **not** use `pkill -SIGUSR1 foot` (foot does not handle it).
 
 ### 6.13 btop
 

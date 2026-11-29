@@ -91,8 +91,9 @@ fixed-palette pipeline; see [Theming](#theming).
 active theme the same way `kitty/kitty.conf` does. Flow A writes
 `generated/matugen/wallpaper-based/foot/theme.ini`, Flow B
 `generated/matugen/kanagawa-dragon-lotus/foot/theme.ini`; foot sees whichever one the
-active theme exposes. Foot has no reload signal, so a re-render only shows up in
-the next foot window.
+active theme exposes. Foot has no reload signal, but `palette.sh` sends OSC
+10/11/4 to every running `foot`/`footclient` pty; without a running window, the
+new colors appear in the next one.
 
 ² `yazi/theme.toml` is static on purpose and small (~40 lines: border symbol,
 tab separators, `which` columns, notify/cmp icons) — the 43 KB icon table now
