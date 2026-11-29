@@ -6,7 +6,7 @@ local mod    = kb.mod
 local layout = kb.layout
 
 -- ------------------------------------------------------------- model switch --
-hl.bind(mod .. " + S", function()
+hl.bind(mod .. " + SEMICOLON", function()
     local current = hl.get_config("general.layout")
     hl.config({ ["general.layout"] = current == "dwindle" and "scrolling" or "dwindle" })
 end)

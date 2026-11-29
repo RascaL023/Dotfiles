@@ -26,8 +26,6 @@ binds {
     Mod+Ctrl+X      { spawn "eww-ctl" "daemon" "restart"; }
     Mod+Ctrl+P      { spawn "sh" "-c" "hyprpicker -a | wl-copy && notify-send \"Color picked!\" \"$(wl-paste)\""; }
     // Mod+Ctrl+L      { spawn "hyprlock"; }
-    Mod+Alt+Print   { spawn-sh "$HOME/.local/bin/constellia screenshot screen"; }
-    Mod+Print       { spawn-sh "$HOME/.local/bin/constellia screenshot region"; }
     Mod+Shift+P     { spawn "mpc" "toggle"; }
     Mod+Alt+P       { spawn "pkill" "mpd"; }
     Mod+N           { spawn-sh "$HOME/.local/bin/constellia notifications toggle"; }
