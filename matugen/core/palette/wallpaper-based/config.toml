@@ -51,3 +51,9 @@ output_path = "/hypr/theme.lua"
 [templates.niri]
 input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/niri.kdl"
 output_path = "/niri/palette.kdl"
+
+# Pywalfox: ANSI map mirrors kitty.conf; {{ image }} fills wallpaper.
+# palette.sh publishes current/wal/colors.json → ~/.cache/wal/colors.json.
+[templates.wal]
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/colors.json"
+output_path = "/wal/colors.json"

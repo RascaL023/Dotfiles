@@ -51,3 +51,10 @@ output_path = "/hypr/theme.lua"
 [templates.niri]
 input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/template/niri.kdl"
 output_path = "/niri/palette.kdl"
+
+# Pywalfox reads ~/.cache/wal/colors.json; palette.sh symlinks that path to
+# current/wal/colors.json after activate. color10/color12 are swapped vs the
+# ANSI blueprint so the file matches the hand-tuned pywal palette.
+[templates.wal]
+input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/template/colors.json"
+output_path = "/wal/colors.json"

@@ -157,6 +157,7 @@ nama palet, varian, dan profil feel dari kedua symlink itu.
 | `hypr/config/appearance/palette.lua` + `feel.lua` | `theme/palette/current/hypr/theme.lua` (warna) + `theme/feel/current/hypr/feel.lua` (rasa) |
 | `niri/config.kdl` | `theme/palette/current/niri/palette.kdl` (warna) + `theme/feel/current/niri/feel.kdl` (rasa) |
 | `lazygit`, `herdr` | `theme/palette/current/lazygit/config.yml`, `theme/palette/current/herdr/config.toml` |
+| `wal` (pywalfox) | `theme/palette/current/wal/colors.json` → symlink `~/.cache/wal/colors.json`, lalu `pywalfox update` |
 
 ## Pemeriksaan
 

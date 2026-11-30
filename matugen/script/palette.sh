@@ -278,10 +278,40 @@ reload_hypr() {
     run hyprland hyprctl --instance "$sig" reload
 }
 
+# Point ~/.cache/wal/colors.json at the active store copy, then tell pywalfox.
+reload_wal() {
+    local src=$current/wal/colors.json
+    local dest=${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json
+    if [[ ! -f $src ]]; then
+        skip "wal: $src tidak ada"
+        return 0
+    fi
+    if (( dry_run )); then
+        printf '[dry]  wal: ln -sfn %s %s\n' "$src" "$dest"
+        if have pywalfox; then
+            printf '[dry]  wal: pywalfox update\n'
+        else
+            printf '[dry]  wal: pywalfox tidak terpasang (skip update)\n'
+        fi
+        return 0
+    fi
+    mkdir -p -- "${dest%/*}"
+    if ! ln -sfn -- "$src" "$dest"; then
+        fail "wal: gagal symlink $dest"
+        return 1
+    fi
+    ok "wal: $dest -> $src"
+    if ! have pywalfox; then
+        skip "wal: pywalfox tidak terpasang"
+        return 0
+    fi
+    run pywalfox pywalfox update
+}
+
 # --- dispatch --------------------------------------------------------------
 
 # Default order; aliases at the end map template names to the same consumer.
-consumers=(alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri)
+consumers=(alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri wal)
 declare -A handler=(
     [alacritty]=reload_alacritty
     [kitty]=reload_kitty
@@ -295,6 +325,7 @@ declare -A handler=(
     [foot]=reload_foot
     [hypr]=reload_hypr
     [niri]=reload_niri
+    [wal]=reload_wal
     # aliases: template names from the two configs
     [yazi-tmtheme]=reload_yazi
     [gtk]=reload_css
