@@ -68,7 +68,9 @@ Noctalia has no `-p <store>` flag and resolves `output_path` against the render
 config's directory, so the config is copied into the staging directory.
 
 Reload is delegated to `matugen/script/palette.sh`: consumers read `current`, so
-they do not care which palette produced it.
+they do not care which palette produced it. That includes `wal` (pywalfox): the
+render writes `wal/colors.json` into the store; `palette.sh` symlinks it to
+`~/.cache/wal/colors.json` and runs `pywalfox update`.
 
 ## Sinkron dengan GUI
 

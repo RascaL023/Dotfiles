@@ -227,7 +227,7 @@ list_consumers() {
         "$reload_script" --list
         return
     fi
-    printf '%s\n' alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri
+    printf '%s\n' alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri wal
 }
 
 main() {
