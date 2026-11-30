@@ -17,7 +17,7 @@ atlanta help | status | doctor
 | `bar` | `show`, `hide`, `toggle`, `restart`, `reload`, `status`, `use`, `switch` | selected provider: `waybar` (default) or `eww` |
 | `bar.panel` | `toggle <panel>` | `eww-ctl` → `eww` |
 | `notifications` | `toggle`, `dnd`, `clear` | `swaync-client` |
-| `screenshot` | `region`, `screen`, `window` | `grim` + `slurp` |
+| `screenshot` | `region`, `screen`, `window` | `grim` + `slurp`; WM-native window capture |
 | `color` | `pick` | `hyprpicker` |
 | `session` | `menu`, `lock`, `dpms off`, `dpms on`, `logout`, `reboot`, `poweroff` | `wlogout`, `hyprlock`, `hyprctl`/`niri`, `loginctl` |
 | `idle` | `toggle`, `status` | `swayidle` |

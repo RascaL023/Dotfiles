@@ -36,7 +36,7 @@ window_geometry() {
     require_hyprland 'screenshot window'
     hyprctl activewindow -j 2>/dev/null |
         jq -r 'if (.address // null) == null or .mapped == false then empty
-               else "\(.size[0])x\(.size[1])+\(.at[0])+\(.at[1])" end'
+               else "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])" end'
 }
 
 case $verb in
@@ -45,13 +45,26 @@ case $verb in
     *) fail "unknown screenshot verb: $verb (region, screen, window)" ;;
 esac
 
-grim=$(require_provider grim) || exit $?
 case $verb in
-    region) slurp=$(require_provider slurp) || exit $? ;;
-    window) require_hyprland 'screenshot window' ;;
+    region)
+        grim=$(require_provider grim) || exit $?
+        slurp=$(require_provider slurp) || exit $?
+        ;;
+    screen)
+        grim=$(require_provider grim) || exit $?
+        ;;
+    window)
+        window_session=$(session_name)
+        case $window_session in
+            hyprland) grim=$(require_provider grim) || exit $? ;;
+            niri) niri=$(require_provider niri) || exit $? ;;
+            *) require_session 'screenshot window' hyprland niri ;;
+        esac
+        ;;
 esac
 
 mkdir -p -- "$save_dir" || fail "cannot create $save_dir"
+save_dir=$(CDPATH= cd -- "$save_dir" && pwd -P) || fail "cannot resolve screenshot directory"
 file=$save_dir/screenshot-$(date +%Y%m%d-%H%M%S).png
 
 case $verb in
@@ -69,9 +82,28 @@ case $verb in
         fi
         ;;
     window)
-        geometry=$(window_geometry)
-        [[ -n $geometry ]] || fail 'no focused window'
-        "$grim" -g "$geometry" "$file"
+        case $window_session in
+            hyprland)
+                geometry=$(window_geometry)
+                [[ -n $geometry ]] || fail 'no focused window'
+                "$grim" -g "$geometry" "$file"
+                ;;
+            niri)
+                rm -f -- "$file"
+                if ! "$niri" msg action screenshot-window --path "$file" >/dev/null; then
+                    rm -f -- "$file"
+                    exit 1
+                fi
+                for ((attempt = 0; attempt < 50; attempt++)); do
+                    [[ -s $file ]] && break
+                    sleep 0.1
+                done
+                if [[ ! -s $file ]]; then
+                    rm -f -- "$file"
+                    fail 'Niri did not write the window screenshot'
+                fi
+                ;;
+        esac
         ;;
 esac || exit 1
 

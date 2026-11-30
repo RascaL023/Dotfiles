@@ -37,6 +37,12 @@ for suffix in suffixes:
         break
 if output:
     print(output)
+if name == "niri" and os.environ.get("MOCK_NIRI_WRITE_PATH") == "1":
+    try:
+        output_path = pathlib.Path(sys.argv[sys.argv.index("--path") + 1])
+    except (ValueError, IndexError):
+        sys.exit(98)
+    output_path.write_bytes(b"mock niri screenshot")
 if os.environ.get("MOCK_" + key + "_HOLD") == "1":
     while True:
         time.sleep(0.2)
@@ -663,6 +669,35 @@ class AtlantaTests(unittest.TestCase):
         self.assertTrue(path.startswith(str(self.shots)))
         self.assertTrue(path.endswith(".png"))
         self.assertEqual(self.only_call("grim"), ["-g", "10x10+0+0", path])
+
+    def test_hyprland_window_screenshot_uses_grim_geometry(self):
+        active_window = {
+            "address": "0x1234",
+            "mapped": True,
+            "at": [12, 34],
+            "size": [800, 600],
+        }
+        result = self.call(
+            "screenshot", "window", MOCK_HYPRCTL_OUT=json.dumps(active_window))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        path = result.stdout.strip()
+        self.assertEqual(self.only_call("hyprctl"), ["activewindow", "-j"])
+        self.assertEqual(self.only_call("grim"),
+                         ["-g", "12,34 800x600", path])
+        self.assertEqual(self.calls("slurp"), [])
+
+    def test_niri_window_screenshot_uses_native_action_and_path(self):
+        result = self.call(
+            "screenshot", "window", ATLANTA_SESSION="niri",
+            MOCK_NIRI_WRITE_PATH="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        path = result.stdout.strip()
+        self.assertTrue(Path(path).is_file())
+        self.assertEqual(Path(path).read_bytes(), b"mock niri screenshot")
+        self.assertEqual(self.only_call("niri"),
+                         ["msg", "action", "screenshot-window", "--path", path])
+        self.assertEqual(self.calls("grim"), [])
+        self.assertEqual(self.calls("slurp"), [])
 
     def test_color_pick_runs_hyprpicker(self):
         result = self.call("color", "pick")

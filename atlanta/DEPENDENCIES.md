@@ -11,7 +11,7 @@ the install checklist.
 | `bash` | every script; arrays, `mapfile`, `[[ ]]`, process substitution | 4.0 (verified 5.2.37) |
 | `coreutils` — `readlink`, `dirname`, `date`, `timeout`, `wc`, `mkdir`, `ln`, `rm` | path resolution, screenshot names, bounded `status`, install/remove links | any GNU/coreutils (verified 9.7) |
 | `awk` | parsing `wpctl get-volume` | POSIX awk (verified GNU Awk 5.3.2) |
-| `jq` | `screenshot screen` and `screenshot window` parse `hyprctl -j` / `niri msg -j` | 1.6+ (verified 1.7.1) |
+| `jq` | `screenshot screen` parses focused-output JSON; Hyprland `screenshot window` parses active-window JSON | 1.6+ (verified 1.7.1) |
 | `systemd` — `loginctl`, `systemctl`, `busctl` | session power actions and the SwayNC stop path | any systemd |
 | `python3` | tests only, never at runtime | 3.8+ (verified 3.12.12) |
 
@@ -26,7 +26,7 @@ the install checklist.
 | `notifications` | `swaync-client` + running `swaync` | any | daemon must already be running |
 | `screenshot region` | `grim`, `slurp` | wlroots screencopy | works on Hyprland and Niri |
 | `screenshot screen` | `grim`, `jq` + `hyprctl`/`niri` | any | focused output via compositor |
-| `screenshot window` | `grim`, `jq`, `hyprctl` | Hyprland only | exits `3` elsewhere |
+| `screenshot window` | Hyprland: `grim`, `jq`, `hyprctl`; Niri: `niri` | Hyprland, Niri | Hyprland uses active-window geometry; Niri uses `screenshot-window --path` |
 | `color pick` | `hyprpicker` (+ `wl-clipboard`, `notify-send`) | wlroots screencopy | `-a` copies, `-n` notifies |
 | `session menu` | `wlogout` | any | tracked by PID file |
 | `session lock` | `hyprlock` | Hyprland, Niri | exits `3` elsewhere |
@@ -58,7 +58,7 @@ bubbles are silently skipped (the notify call is `2>/dev/null || :`). `notificat
 |---|---|---|
 | launcher, bar, notifications, wallpaper, volume, mic, brightness, osd | yes | yes |
 | screenshot region / screen | yes | yes |
-| screenshot window | yes | no (`3`) |
+| screenshot window | yes | yes |
 | session menu, logout, reboot, poweroff | yes | yes |
 | session lock, session dpms | yes | yes |
 | idle | yes | yes |
@@ -130,6 +130,9 @@ Other distributions: the same names are packaged as `bash`, `coreutils`,
 
 All currently used dependencies are present on this machine; nothing is missing
 for the implemented verbs.
+
+Niri's native `screenshot-window` action also publishes the captured image to
+the Wayland clipboard. The Hyprland `grim` path only writes the screenshot file.
 
 ## Deliberately not dependencies
 
