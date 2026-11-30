@@ -50,8 +50,6 @@ output_path = "hypr/theme.lua"
 input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/niri.kdl"
 output_path = "niri/palette.kdl"
 
-# Pywalfox: same accent-bright map as matugen wallpaper-based (color10/13 readable).
-# matugen/script/palette.sh publishes current/wal/colors.json → ~/.cache/wal/colors.json.
 [templates.wal]
 input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/colors.json"
 output_path = "wal/colors.json"
