@@ -84,8 +84,13 @@ ada di [`MASK_TUNING.md`](MASK_TUNING.md).
 
 ```sh
 ~/.dotfile/eww/script/depth-ctl generate
-# foreground: /home/rascal/.cache/eww-depth-clock/foreground.png (484x580, 388K)
+# foreground: Nyx_Bright-a4cf537f.png (484x580, 388K)
+# foreground ready for Nyx Bright.png (Nyx_Bright-a4cf537f.png)
 ```
+
+Build hanya terjadi sekali per wallpaper. Entri disimpan di
+`~/.cache/eww-depth-clock/assets/<nama>-<hash>.png` dan dipakai ulang saat
+wallpaper itu kembali aktif.
 
 Untuk engine `rembg`, jalur maskernya berbeda (model lalu pembersihan alpha):
 
@@ -328,9 +333,24 @@ tertutup. Detail pipeline tema tidak dibahas di dokumen ini.
 
 ```sh
 ~/.dotfile/eww/script/depth-ctl start|stop|toggle|reload|status
-~/.dotfile/eww/script/depth-ctl generate     # bangun ulang foreground saja
-~/.dotfile/eww/script/depth-ctl refresh      # reposisi setelah `eww-ctl reload`
+~/.dotfile/eww/script/depth-ctl generate                  # pakai cache / bangun sekali
+~/.dotfile/eww/script/depth-ctl generate "<gambar>" --force   # bangun ulang satu entri
+~/.dotfile/eww/script/depth-ctl refresh                   # reposisi setelah `eww-ctl reload`
 ~/.dotfile/eww/script/depth-ctl wallpaper "<gambar>"
+```
+
+Cutout disimpan per wallpaper di `~/.cache/eww-depth-clock/assets/`, dan
+`foreground.png` adalah symlink ke entri aktif. Ganti wallpaper hanya memindah
+symlink; tidak ada render ulang. `status` menampilkan entri yang aktif dan
+jumlah wallpaper yang sudah siap.
+
+```sh
+$ ~/.dotfile/eww/script/depth-ctl status
+wallpaper: /home/rascal/Pictures/Wallpaper/Katana Girl.jpg  [awww]
+mask:      configured (rembg:isnet-anime)
+foreground: 152K 2026-12-01 18:40:50
+asset:     Katana_Girl-c503c5c2.png
+cached:    3 wallpaper(s)
 ```
 
 ---

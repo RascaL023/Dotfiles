@@ -35,7 +35,8 @@ literal di stylesheet jam.
 | [`config/depth-clock.conf`](../../config/depth-clock.conf) | tinggi band + daftar wallpaper beserta engine masknya |
 | [`script/depth-ctl`](../../script/depth-ctl) | generate foreground dan kendali jendela |
 | [`MASK_TUNING.md`](MASK_TUNING.md) | engine mask, model rembg, hasil ukur, dan resep presisi |
-| `~/.cache/eww-depth-clock/foreground.png` | artefak hasil (di luar repo, git-ignored by nature) |
+| `~/.cache/eww-depth-clock/assets/` | satu cutout per wallpaper, dibuat sekali (di luar repo) |
+| `~/.cache/eww-depth-clock/foreground.png` | symlink ke cutout wallpaper aktif, dibaca yuck |
 
 Jam memakai daemon Eww utama yang dikelola `eww-ctl` — tidak ada daemon kedua
 dan tidak ada konflik dengan modul island di [`bar/island/`](../../bar/island/).
@@ -142,6 +143,13 @@ Semua langkah berjalan sekali per kombinasi wallpaper + ukuran layar, di
 Semua langkah jalan di atas band saja, jadi wallpaper 8K tidak pernah diproses
 penuh. Hasilnya PNG kecil (484×580, ±390 KB), bukan wallpaper penuh.
 
+**Sekali proses, lalu dipakai ulang.** Setiap wallpaper punya entri sendiri di
+`~/.cache/eww-depth-clock/assets/<nama>-<hash>.png`; `foreground.png` cuma
+symlink ke entri aktif. Jadi ganti wallpaper = flip symlink (≈0,09 s), bukan
+bangun ulang. Cutout hanya dibuat kalau wallpaper itu belum pernah diproses
+(atau berkasnya berubah, atau engine/parameternya diganti). Detail di
+[`MASK_TUNING.md`](MASK_TUNING.md).
+
 Detail model, angka ukur RAM/waktu, dan cara mengejar presisi ada di
 [`MASK_TUNING.md`](MASK_TUNING.md).
 
@@ -183,6 +191,15 @@ hasilnya) dengan ImageMagick dan ikuti resep bertahap di
 [`MASK_TUNING.md`](MASK_TUNING.md) bagian 8. Sebelum itu, coba dulu naikkan
 `DEPTH_REFINE_LO` / `DEPTH_REFINE_CLOSE`; keduanya menutup sisa latar tanpa
 menyentuh kode.
+
+Membangun ulang satu wallpaper (misalnya setelah mengubah `DEPTH_REFINE_LO`):
+
+```sh
+~/.dotfile/eww/script/depth-ctl generate "<wallpaper>" --force
+```
+
+Tanpa `--force`, entri yang tanda tangannya masih cocok dipakai ulang; entri
+wallpaper lain tidak pernah ikut dihapus.
 
 ## Ganti wallpaper
 

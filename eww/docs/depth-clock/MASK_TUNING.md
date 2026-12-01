@@ -46,9 +46,31 @@ coverage sanity check, horizontal crop centred on the screen centre, and
 `CopyOpacity` onto the band. Only the band is ever masked, so nothing below
 `DEPTH_BAND_HEIGHT` costs anything.
 
-The cache signature covers the engine, model, expected flags, working width and
-clean-up numbers, so switching a wallpaper from `key` to `rembg` (or bumping
-`DEPTH_REFINE_LO`) rebuilds instead of silently reusing the old PNG.
+### One cutout per wallpaper, built once
+
+Every wallpaper gets its own entry in `~/.cache/eww-depth-clock/assets/`:
+
+```text
+~/.cache/eww-depth-clock/
+  foreground.png                              symlink to the live wallpaper's cutout
+  assets/<name>-<hash>.png                    the cutout
+  assets/<name>-<hash>.png.meta               signature it was built from
+```
+
+`<hash>` is derived from the wallpaper path plus its mtime/size, so a wallpaper
+that is edited or replaced gets a new entry instead of a stale PNG, and the same
+file always maps to the same one.
+
+Changing wallpaper therefore costs **a symlink flip** (measured 0.09 s), not a
+rebuild: `depth-ctl wallpaper` looks the cutout up, links it to `foreground.png`
+(the fixed path `depth-clock.yuck` reads) and opens the window. A cutout is only
+built when that wallpaper has no entry yet.
+
+The signature stored next to each cutout covers the engine, model, flags,
+working width, clean-up numbers and output geometry, so switching a wallpaper
+from `key` to `rembg` (or bumping `DEPTH_REFINE_LO`) rebuilds that one entry
+instead of silently reusing an outdated PNG. Nothing else is touched:
+`depth-ctl generate <wallpaper> --force` drops only that wallpaper's entry.
 
 ### Knobs
 
@@ -291,6 +313,7 @@ Practical notes from doing this on `Katana Girl.jpg`:
    `isnet-anime`, ~9 s for `u2netp`; both are cached afterwards.
 4. Look at the asset over a flat colour (section 8, step 2) before trusting it.
 5. `depth-ctl reload` and confirm the clock is visible everywhere the character
-   is not.
+   is not. The cutout is now cached: switching away and back only flips a
+   symlink.
 6. If the mask is wrong in a way section 7 cannot fix, hand-edit the mask
    (section 8) and record what you did here.
