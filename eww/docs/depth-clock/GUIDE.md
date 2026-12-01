@@ -31,14 +31,14 @@ jendela biasa   terminal/browser di atas jam
 
 ---
 
-## 1. Tentukan wallpaper dan susun masker
+## 1. Pilih engine dan parameter
 
-Ada dua engine masker. Pilih yang cocok dengan latarnya:
+Dua engine, dipilih saat build; tidak ada daftar wallpaper di config.
 
 | Engine | Cocok untuk | Biaya |
 |---|---|---|
+| `rembg` (default) | latar ramai/gradien, rambut detail | belasan detik (`u2netp`) s/d menit (`isnet-anime`), sekali per wallpaper |
 | `key` | latar rata (kertas, studio, ilustrasi) | sekejap, tanpa model |
-| `rembg` | latar ramai/gradien, rambut detail | ±10 s (`u2netp`) s/d ±3,5 menit (`isnet-anime`), sekali per wallpaper |
 
 ### Engine `key`
 
@@ -48,32 +48,30 @@ magick "$WP" -format '%wx%h\n' info:                 # 1920x1080
 magick "$WP" -format %c histogram:info:- | sort -rn | head -3
 ```
 
-Histogram Nyx: `(240,235,217)` mendominasi → itulah warna latar `#F0EBD9`.
+Histogram Nyx: `(240,235,217)` mendominasi → itu warna latar `#F0EBD9`. Angka
+itu masuk ke build, bukan ke config:
+
+```sh
+depth-ctl generate "$WP" --engine key --bg '#F0EBD9' --fuzz 5 --area 1000
+```
+
+| Flag | Arti | Cara menebak |
+|---|---|---|
+| `--bg` | warna dominan di belakang subjek | histogram di atas |
+| `--fuzz` | 0–100, jarak warna yang masih dianggap latar | mulai 5; naik kalau sisa latar ikut, turun kalau rambut/objek terang terpotong |
+| `--area` | komponen < N piksel wallpaper asli dibuang | mulai 1000; `0` mematikan |
 
 ### Engine `rembg`
 
-Tidak perlu warna latar sama sekali; cukup nama berkas dan modelnya.
-
-Daftarkan di [`config/depth-clock.conf`](../../config/depth-clock.conf):
+Tidak perlu warna latar; cukup modelnya. `u2netp` (default) cepat, `isnet-anime`
+lebih halus di rambut tapi butuh menit:
 
 ```sh
-DEPTH_MASKS=(
-  "Nyx Bright.png|#F0EBD9|5|1000"         # key
-  "Katana Girl.jpg|rembg:isnet-anime"      # rembg, presisi
-  "Flower Girl.jpg|rembg"                  # rembg, model default
-)
+depth-ctl generate ~/Pictures/Wallpaper/"Katana Girl.jpg" --model isnet-anime
 ```
 
-| Kolom | Arti | Cara menebak |
-|---|---|---|
-| nama berkas | `basename` wallpaper | harus sama persis, termasuk spasi |
-| `key:` warna latar | warna dominan di belakang subjek | histogram di atas |
-| `key:` toleransi | 0–100, jarak warna yang masih dianggap latar | mulai 5; naik kalau sisa latar ikut, turun kalau rambut/objek terang terpotong |
-| `key:` luas bintik | komponen < N piksel wallpaper asli dibuang | mulai 1000; `0` mematikan |
-| `rembg[:model]` | cutout AI; model opsional | `isnet-anime` untuk presisi, `u2netp` untuk kecepatan |
-
-Latar tidak rata dan tanpa `rembg`? Jangan paksakan. Tanpa entri di sini, jam
-tidak muncul untuk wallpaper itu (lebih baik daripada foreground salah posisi).
+Latar tidak rata dan `key` tidak bisa? Pakai `rembg`. Tanpa cutout, jam tidak
+muncul untuk wallpaper itu (lebih baik daripada foreground salah posisi).
 
 Pilihan model, angka RAM/waktu, dan batas mesin ini (jangan pakai `bria-rmbg`)
 ada di [`MASK_TUNING.md`](MASK_TUNING.md).
@@ -83,14 +81,15 @@ ada di [`MASK_TUNING.md`](MASK_TUNING.md).
 ## 2. Bangun foreground (sekali per wallpaper + resolusi)
 
 ```sh
-~/.dotfile/eww/script/depth-ctl generate
-# foreground: Nyx_Bright-a4cf537f.png (484x580, 388K)
-# foreground ready for Nyx Bright.png (Nyx_Bright-a4cf537f.png)
+~/.dotfile/eww/script/depth-ctl generate ~/Pictures/Wallpaper/"Nyx Bright.png"
+# foreground: build.png (484x580, 388K)
+# build: Nyx_Bright-72ba241e/build.png
 ```
 
-Build hanya terjadi sekali per wallpaper. Entri disimpan di
-`~/.cache/eww-depth-clock/assets/<nama>-<hash>.png` dan dipakai ulang saat
-wallpaper itu kembali aktif.
+Hasil engine ditulis ke `~/.cache/eww-depth-clock/assets/<slug>/build.png`
+beserta `meta.json`. Folder itu dipakai ulang saat wallpaper kembali aktif, dan
+`build.png` hanya dibangun ulang kalau tanda tangannya (wallpaper, geometri,
+engine, parameter) berubah.
 
 Untuk engine `rembg`, jalur maskernya berbeda (model lalu pembersihan alpha):
 
@@ -315,8 +314,9 @@ Binding `Mod+W` memakai `constellia wallpaper pick`, yang di atlanta berakhir di
 jalur ini. `hypr/sources/scripts/nextwall.sh` adalah skrip lama dan tidak lagi
 dipanggil binding.
 
-Perilakunya: wallpaper punya masker → jam tampil; tidak punya → jam ditutup,
-jadi foreground lama tidak pernah tertinggal di atas wallpaper lain.
+Perilakunya: wallpaper punya cutout (`final.png`/`build.png`) → jam tampil;
+tidak punya → jam ditutup, jadi foreground lama tidak pernah tertinggal di atas
+wallpaper lain. Untuk wallpaper baru, jalankan `depth-ctl generate` sekali dulu.
 
 Tema: setelah tema dirender, `eww-ctl reload` lalu `depth-ctl refresh`. Keduanya
 biasanya sudah dirangkai oleh skrip render tema; jalankan manual kalau tema
@@ -332,26 +332,29 @@ tertutup. Detail pipeline tema tidak dibahas di dokumen ini.
 ## 8. Perintah harian
 
 ```sh
-~/.dotfile/eww/script/depth-ctl start|stop|toggle|reload|status
-~/.dotfile/eww/script/depth-ctl generate                  # pakai cache / bangun sekali
-~/.dotfile/eww/script/depth-ctl generate "<gambar>" --force   # bangun ulang satu entri
-~/.dotfile/eww/script/depth-ctl refresh                   # reposisi setelah `eww-ctl reload`
+~/.dotfile/eww/script/depth-ctl use|start                   # tampilkan (bangun bila perlu)
+~/.dotfile/eww/script/depth-ctl stop|toggle|status
+~/.dotfile/eww/script/depth-ctl generate "<gambar>"         # bikin/ganti build.png
+~/.dotfile/eww/script/depth-ctl generate "<gambar>" --force  # paksa bangun ulang
+~/.dotfile/eww/script/depth-ctl list                        # semua wallpaper tersimpan
+~/.dotfile/eww/script/depth-ctl refresh                     # reposisi setelah `eww-ctl reload`
 ~/.dotfile/eww/script/depth-ctl wallpaper "<gambar>"
 ```
 
-Cutout disimpan per wallpaper di `~/.cache/eww-depth-clock/assets/`, dan
-`foreground.png` adalah symlink ke entri aktif. Ganti wallpaper hanya memindah
-symlink; tidak ada render ulang. `status` menampilkan entri yang aktif dan
-jumlah wallpaper yang sudah siap.
+Cutout disimpan per wallpaper di `~/.cache/eww-depth-clock/assets/<slug>/`,
+dan `foreground.png` adalah symlink ke `final.png` (hasil rapikan tangan) atau
+`build.png`. Ganti wallpaper hanya memindah symlink; tidak ada render ulang.
 
 ```sh
-$ ~/.dotfile/eww/script/depth-ctl status
-wallpaper: /home/rascal/Pictures/Wallpaper/Katana Girl.jpg  [awww]
-mask:      configured (rembg:isnet-anime)
-foreground: 152K 2026-12-01 18:40:50
-asset:     Katana_Girl-c503c5c2.png
-cached:    3 wallpaper(s)
+$ ~/.dotfile/eww/script/depth-ctl list
+SLUG                           WALLPAPER                    ENGINE   ASSET  EDITED       SIZE
+Katana_Girl-8b9e2a13           Katana Girl.jpg              rembg    final  2026-12-01   148K *
+Nyx_Bright-72ba241e            Nyx Bright.png               key      final  2026-12-02   340K
 ```
+
+`*` menandai cutout yang sedang aktif. Merapikan hasil engine: sunting
+`build.png`, simpan sebagai `final.png` di folder yang sama, lalu `use`; build
+berikutnya tidak pernah menyentuh `final.png`.
 
 ---
 
@@ -359,13 +362,13 @@ cached:    3 wallpaper(s)
 
 | Gejala | Penyebab | Perbaikan |
 |---|---|---|
-| Jam tidak muncul | wallpaper tanpa masker / salah nama berkas | cek `depth-ctl status`, samakan `basename` di `config/depth-clock.conf` |
+| Jam tidak muncul | wallpaper belum punya cutout | `depth-ctl generate "<gambar>"`, lalu `use`; cek `depth-ctl list` |
 | Jam bergeser turun ±34 px dari subjek | offset bar tidak dipakai | pastikan dibuka lewat `depth-ctl start`, bukan `eww open`; `eww-ctl open depth-clock` aman karena mendelegasikan |
 | Angka putih dan latar hitam | stylesheet ditolak GTK | cari non-ASCII di `.scss`; cek log `~/.cache/eww/eww_<hash>.log` |
 | Angka tetap jam lama | listener tidak mencetak baris baru | uji perintahnya: `bash -c 'while :; do date +%H:%M; sleep 5; done'` |
 | Foreground memotong rambut | toleransi terlalu tinggi | turunkan angka toleransi, `depth-ctl generate` lagi |
 | Ada rim/kotak krem di tepi subjek | tidak ada erode / masker mentah dipakai | pastikan langkah `-morphology Erode Disk:1 -blur 0x0.8` dipakai |
-| `[ERR] mask coverage ...` | warna latar salah atau latar tidak rata | ambil warna dari histogram; kalau latar bergradasi, ganti entri ke `rembg:<model>` |
+| `[ERR] mask coverage ...` | warna latar salah atau latar tidak rata | ambil warna dari histogram; kalau latar bergradasi, build ulang dengan `--engine rembg` |
 | Sisa latar/kabut di rambut | model 320 px atau pembersihan kurang | pakai `rembg:isnet-anime`, lalu naikkan `DEPTH_REFINE_CLOSE` / `DEPTH_REFINE_LO`; lihat [`MASK_TUNING.md`](MASK_TUNING.md) |
 | `rembg` mati tanpa pesan | scope memori membunuhnya | naikkan `DEPTH_REMBG_MEM_MB` (jangan pakai `bria-rmbg`/`birefnet-*` di mesin ini) |
 | Bar hilang setelah utak-atik | modul island tidak berjalan | `~/.dotfile/eww/eww-ctl bar island start` |

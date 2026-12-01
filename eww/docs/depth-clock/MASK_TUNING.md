@@ -29,54 +29,54 @@ not about how the composite looks.
 
 ## 2. What the pipeline does now
 
-Two engines, chosen per wallpaper in `eww/config/depth-clock.conf`:
+Two engines, picked per build. `DEPTH_ENGINE` in
+`eww/config/depth-clock.conf` is the default; `depth-ctl generate --engine …`
+overrides it for one wallpaper and stores the choice in its `meta.json`.
 
-```bash
-DEPTH_MASKS=(
-  "Nyx Bright.png|#F0EBD9|5|1000"        # legacy three-field form = key
-  "Katana Girl.jpg|rembg:isnet-anime"    # AI cutout
-)
-```
-
-- `key:<#hex>|<tolerance>|<speck area>` — flat-colour keying, no model, instant.
-- `rembg[:<model>]` — AI cutout; model defaults to `DEPTH_REMBG_MODEL`.
+- `key` — flat-colour keying, no model, instant. Needs `--bg <#hex>`; `--fuzz`
+  and `--area` are its two knobs.
+- `rembg` — AI cutout, any background. `DEPTH_MODEL` (or `--model`) picks the
+  model: `u2netp` by default, `isnet-anime` for hair.
 
 Both engines produce a mask at output width x band, then share the same tail:
 coverage sanity check, horizontal crop centred on the screen centre, and
 `CopyOpacity` onto the band. Only the band is ever masked, so nothing below
 `DEPTH_BAND_HEIGHT` costs anything.
 
-### One cutout per wallpaper, built once
-
-Every wallpaper gets its own entry in `~/.cache/eww-depth-clock/assets/`:
+### One directory per wallpaper, one owner per file
 
 ```text
 ~/.cache/eww-depth-clock/
-  foreground.png                              symlink to the live wallpaper's cutout
-  assets/<name>-<hash>.png                    the cutout
-  assets/<name>-<hash>.png.meta               signature it was built from
+  foreground.png              symlink to the live wallpaper's cutout
+  assets/<slug>/build.png     what the engine produced, disposable
+  assets/<slug>/final.png     the hand-cleaned cutout, never written by depth-ctl
+  assets/<slug>/meta.json     inputs of the build (wallpaper, engine, params)
 ```
 
-`<hash>` is derived from the wallpaper path plus its mtime/size, so a wallpaper
-that is edited or replaced gets a new entry instead of a stale PNG, and the same
-file always maps to the same one.
+`<slug>` is the file name plus 8 hex digits of the wallpaper path, so the
+folder survives an edit of the image itself: `<hash>` used to include mtime and
+size, which meant every retouch produced a new entry and orphaned the cleaned
+one.
 
-Changing wallpaper therefore costs **a symlink flip** (measured 0.09 s), not a
-rebuild: `depth-ctl wallpaper` looks the cutout up, links it to `foreground.png`
-(the fixed path `depth-clock.yuck` reads) and opens the window. A cutout is only
-built when that wallpaper has no entry yet.
+Changing wallpaper costs **a symlink flip** (measured 0.09 s), not a rebuild:
+`depth-ctl wallpaper` checks the directory, links `final.png` (or `build.png`)
+to `foreground.png` (the fixed path `depth-clock.yuck` reads) and opens the
+window. A build only happens when the directory has no cutout at all.
 
-The signature stored next to each cutout covers the engine, model, flags,
-working width, clean-up numbers and output geometry, so switching a wallpaper
-from `key` to `rembg` (or bumping `DEPTH_REFINE_LO`) rebuilds that one entry
-instead of silently reusing an outdated PNG. Nothing else is touched:
-`depth-ctl generate <wallpaper> --force` drops only that wallpaper's entry.
+`meta.json` stores a signature: wallpaper path, mtime/size, output geometry,
+engine, model, flags, working width and clean-up numbers. A mismatch means the
+build is stale and `build.png` is rebuilt; `final.png` is never part of that
+comparison, so replacing the wallpaper file does not silently throw the
+hand-work away — delete `final.png` yourself when you want a fresh cutout.
 
 ### Knobs
 
 | Setting | Default | What it does |
 |---|---|---|
-| `DEPTH_REMBG_MODEL` | `isnet-anime` | model when the entry says bare `rembg` |
+| `DEPTH_ENGINE` | `rembg` | engine for a build without `--engine` |
+| `DEPTH_MODEL` | `u2netp` | rembg model for a build without `--model` |
+| `DEPTH_KEY_BG` | empty | default `--bg` for the `key` engine |
+| `DEPTH_KEY_FUZZ` / `DEPTH_KEY_AREA` | `5` / `1000` | default keying knobs |
 | `DEPTH_REMBG_FLAGS` | `-a -af 250 -ab 5 -ae 6` | extra rembg flags |
 | `DEPTH_REMBG_WIDTH` | `2048` | widest frame handed to the model |
 | `DEPTH_REMBG_MEM_MB` | `3400` | hard memory ceiling for inference |
@@ -84,7 +84,8 @@ instead of silently reusing an outdated PNG. Nothing else is touched:
 | `DEPTH_REFINE_HI` | `75` | alpha at or above this becomes solid |
 | `DEPTH_REFINE_CLOSE` | `2` | close radius that fills background slivers |
 
-`depth-ctl status` now reports which engine the current wallpaper resolves to.
+`depth-ctl status` reports the engine of the live cutout; `depth-ctl list`
+shows it for every stored wallpaper.
 
 ---
 
@@ -111,6 +112,10 @@ just fail, it takes the session down. Every number below was measured with a
 | `isnet-anime` | 1024 | 1366x768 | - | 208.4 s | 1055 MB | 0 |
 | `isnet-anime` | 1024 | 1366x768 | `-dc` | 210.5 s | 1087 MB | 0 |
 | `bria-rmbg` | 1024 | crop 640x480 | `-a` tight `-om` | 382.3 s | **4238 MB** | **137 (OOM)** |
+
+Wall-clock times here are from one measurement session; a later run of the same
+`u2netp` command took ~19 s, so read them as relative costs, not constants. The
+ImageMagick resize of a 7680x4320 source adds ~12 s on top of every build.
 
 Two facts follow and they decide everything:
 
@@ -233,57 +238,58 @@ magick /tmp/in.png /tmp/mask-refined.png -alpha off -compose CopyOpacity \
 Or just let the tool do it:
 
 ```bash
-depth-ctl generate "Katana Girl.jpg"   # uses DEPTH_MASKS + the knobs above
+depth-ctl generate "Katana Girl.jpg"   # DEPTH_ENGINE/DEPTH_MODEL + the knobs above
+depth-ctl generate "Katana Girl.jpg" --model isnet-anime
 ```
 
 ---
 
-## 8. When the model still gets it wrong
+## 8. When the engine still gets it wrong
 
-Some leftovers are beyond both engines and a human has to paint them out. Work
-on the mask, never on the PNG: the mask is one greyscale image, and the
-composite is deterministic.
+Both engines leave something to fix on this art, and the fix belongs on the PNG,
+not on the config: `depth-ctl` treats `final.png` as the hand-cleaned cutout and
+never writes it, while `build.png` stays reproducible from `meta.json`.
 
 ```bash
-# 1. work in a scratch dir (never in ~/.cache/eww-depth-clock)
-S=/tmp/Dotfiles/DepthClock
-magick /tmp/cutout.png -alpha extract $S/mask.png
+D=~/.cache/eww-depth-clock/assets/Katana_Girl-8b9e2a13
+cp "$D/build.png" "$D/final.png"    # start from the engine result
+```
 
-# 2. see what the mask claims over a flat colour
-magick /tmp/in.png $S/mask.png -alpha off -compose CopyOpacity -composite \
-  -background '#d02020' -alpha remove $S/overview.png
+Edit `final.png` in any alpha-aware editor (GIMP, Krita) and run
+`depth-ctl use` afterwards. The PNG is already the symmetric crop, so its own
+pixel coordinates are the ones to draw in.
 
-# 3. erase a background patch: draw black on the mask.
-#    Coordinates are band pixels (1366x580), the same space as the crop.
-magick $S/mask.png -fill black \
-  -draw "path 'M 900,120 L 1000,140 L 990,260 L 880,230 Z'" $S/mask-2.png
+Working only on the alpha channel keeps the colour pixels byte-identical to the
+wallpaper, which is what makes the seam invisible:
 
-# 4. keep a hair gap that the close filled: draw it back in, white = subject
-magick $S/mask-2.png -fill white -draw "circle 940,300 946,306" $S/mask-3.png
+```bash
+# look at the current alpha over a flat colour
+magick "$D/final.png" -background '#c02020' -alpha remove /tmp/check.png
 
-# 5. re-feather so the hand-drawn edge matches the model edge
-magick $S/mask-3.png -blur 0x0.8 $S/mask-final.png
-
-# 6. inspect the result, then copy the PNG into the cache as the asset
-magick /tmp/in.png $S/mask-final.png -alpha off -compose CopyOpacity \
-  -composite -background '#d02020' -alpha remove $S/check.png
+# pull the alpha out, draw on it (black removes, white adds), put it back
+magick "$D/final.png" -alpha extract /tmp/alpha.png
+magick /tmp/alpha.png -fill black \
+  -draw "path 'M 120,80 L 220,100 L 210,220 L 100,190 Z'" /tmp/alpha-2.png
+magick /tmp/alpha-2.png -blur 0x0.8 /tmp/alpha-final.png
+magick "$D/final.png" \( /tmp/alpha-final.png \) -alpha off \
+  -compose CopyOpacity -composite "$D/final.png"
 ```
 
 Practical notes from doing this on `Katana Girl.jpg`:
 
-- The head sits at roughly x 600-1000, y 0-450 in the 1366x580 band. Draw on
-  the mask with that coordinate system; `-crop` in the pipeline happens after.
+- The head sits at roughly x 0-400, y 0-450 of the 474x580 PNG.
 - `-fill black -draw` only removes; a stray speck inside the hair needs
   `-fill white -draw "circle ..."` to add it back.
-- A single `floodfill` from a known background corner is usually enough for a
-  region that is genuinely disconnected, but it leaks through any 1px channel
-  the model left open — draw a black line across the channel first, then
-  floodfill.
+- On the alpha copy, a `floodfill` from a background corner removes a whole
+  disconnected region at once, but it leaks through any 1px channel the model
+  left open — draw a black line across the channel first.
 - Feather after every manual edit (`-blur 0x0.8`), otherwise the hand-drawn
   polygon shows as a hard edge next to the model's soft one.
-- Keeping a manual touch-up means re-doing it whenever the wallpaper changes.
-  Prefer a new candidate (section 7) over permanent hand edits if the same
-  wallpaper will be re-masked often.
+- `final.png` is not regenerated: after changing the wallpaper file, delete it
+  when the old cutout no longer matches the new image.
+- Everything that changes the parameters instead (engine, model, `-level`,
+  `Close`) belongs in a `generate` run, not in a hand edit; section 7 ranks the
+  candidates.
 
 ---
 
@@ -306,14 +312,14 @@ Practical notes from doing this on `Katana Girl.jpg`:
 ## 10. Checklist for a new wallpaper
 
 1. Put the image in `~/Pictures/Wallpaper/`, set it with `awww` (or Noctalia).
-2. Add an entry to `DEPTH_MASKS` in `eww/config/depth-clock.conf`:
-   `"<file name>|rembg:isnet-anime"` for precision, `"<file name>|rembg"` for
-   speed, `"<file name>|#RRGGBB|5|1000"` for flat art.
-3. `depth-ctl generate ~/Pictures/Wallpaper/<file name>` — expect ~210 s for
-   `isnet-anime`, ~9 s for `u2netp`; both are cached afterwards.
-4. Look at the asset over a flat colour (section 8, step 2) before trusting it.
-5. `depth-ctl reload` and confirm the clock is visible everywhere the character
-   is not. The cutout is now cached: switching away and back only flips a
-   symlink.
-6. If the mask is wrong in a way section 7 cannot fix, hand-edit the mask
-   (section 8) and record what you did here.
+2. `depth-ctl generate ~/Pictures/Wallpaper/<file name>` — add
+   `--model isnet-anime` when the hair needs it, or `--engine key --bg '#RRGGBB'`
+   for flat art. Expect tens of seconds for `u2netp` (the resize of an 8K source
+   is a large part of it), minutes for `isnet-anime`.
+3. Look at `build.png` over a flat colour (section 8) before trusting it.
+4. Clean it up in an editor and save it as `final.png` next to it.
+5. `depth-ctl use` and confirm the clock is visible everywhere the character is
+   not. `depth-ctl list` shows `final` as the live asset; switching away and
+   back only flips a symlink.
+6. If the result is wrong in a way section 7 cannot fix, redo the hand edit
+   (section 8); no config entry needs updating.
