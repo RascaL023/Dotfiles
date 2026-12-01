@@ -147,6 +147,26 @@ This is a model-capacity limit, not a tuning one. If you need per-strand
 accuracy on this hardware, the answer is a 1024 model (`isnet-anime`) or an
 external machine, not more flags.
 
+### What a crop buys and what it costs
+
+`u2netp` resamples whatever it is given to 320x320, so the subject's share of
+the frame decides how many of those pixels are its own. `depth-ctl` therefore
+runs the model twice: a 512px probe finds the subject box, the real pass runs on
+that crop (padded 10%) and the mask is pasted back at full band size.
+
+Measured on the same two wallpapers (1366x580 band, `u2netp`, `-a` trimap):
+
+| Wallpaper | probe box | single pass | two passes | xor at 50% | IoU vs `final.png` |
+|---|---|---|---|---|---|
+| Katana Girl | 528x580+393+0 | 40 s | 63 s | 0 px | 0.9465 -> 0.9424 |
+| Star Jacket Girl | 720x515+396+65 | 34 s | 56 s | 2145 px | 0.9746 -> 0.9833 |
+
+Katana's mask comes out identical at the 50% threshold, so the crop only costs
+time there. Star Jacket gains 2145 subject pixels the uncropped pass dropped
+(hair and jacket edge) and lands closer to the hand-cleaned cutout. Both end up
+hand-edited anyway: the extra pass is paid once per wallpaper to give the editor
+a better starting point, not to remove the edit.
+
 ---
 
 ## 5. Which rembg flags actually matter

@@ -136,9 +136,11 @@ Semua langkah berjalan sekali per kombinasi wallpaper + ukuran layar, di
      dibuang (`area-threshold`). Tanpa model, sekejap, butuh latar rata dan
      `--bg`.
    - `rembg` — model AI membuat masker (default `u2netp`, `--model
-     isnet-anime` untuk tepi lebih halus), lalu dibersihkan dengan `-level`,
-     `-morphology Close` (menutup sliver latar di rambut), erode 1 px, dan
-     feather. Latar ramai/gradien tetap terpotong.
+     isnet-anime` untuk tepi lebih halus). Model dijalankan dua kali: probe
+     kecil mencari kotak subjek, lalu pass sebenarnya pada crop itu (padding
+     10%) supaya rambut dapat lebih banyak piksel model. Hasilnya dibersihkan
+     dengan `-level`, `-morphology Close` (menutup sliver latar di rambut),
+     erode 1 px, dan feather. Latar ramai/gradien tetap terpotong.
 3. Masker dipakai sebagai alpha kanal pada potongan wallpaper, lalu di-crop
    simetris terhadap tengah layar.
 4. Hasil divalidasi: cakupan masker harus 2–60% (`key`) / 2–90% (`rembg`),

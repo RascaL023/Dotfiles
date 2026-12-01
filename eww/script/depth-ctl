@@ -316,26 +316,79 @@ build_mask_key() {
     -blur "$FEATHER_BLUR" "$maskpng"
 }
 
-build_mask_rembg() {
-  local bandpng=$1 maskpng=$2
-  local t=$TMP_DIR work=$WIDTH
-  command -v rembg >/dev/null || die "engine \`rembg\` needs rembg on PATH"
-
-  if (( WIDTH > DEPTH_REMBG_WIDTH )); then work=$DEPTH_REMBG_WIDTH; fi
-
+# rembg_mask <input png> <output png>
+rembg_mask() {
+  local in=$1 out=$2
   # alpha matting is a silent no-op on grayscale input
-  if (( work < WIDTH )); then
-    magick "$bandpng" -resize "${work}x" +repage -colorspace sRGB \
-      -define png:color-type=2 "$t/rembg-in.png"
-  else
-    magick "$bandpng" -colorspace sRGB \
-      -define png:color-type=2 "$t/rembg-in.png"
-  fi
-
+  magick "$in" -colorspace sRGB -define png:color-type=2 "$TMP_DIR/rembg-in.png"
   # shellcheck disable=SC2086
   run_guarded rembg i -m "$MODEL" ${DEPTH_REMBG_FLAGS} -om \
-    "$t/rembg-in.png" "$t/rembg-mask.png"
-  [[ -s $t/rembg-mask.png ]] || die "rembg produced no mask ($MODEL)"
+    "$TMP_DIR/rembg-in.png" "$out"
+  [[ -s $out ]] || die "rembg produced no mask ($MODEL)"
+}
+
+# subject_box <band png> -> "x y w h" around the subject, padded, in band pixels.
+# The model sees its own square canvas, so cropping to the subject before the
+# real pass gives it more pixels per strand. A 512px probe locates it first.
+subject_box() {
+  local bandpng=$1 probe="$TMP_DIR/probe"
+  local probe_width probe_height bbox x y w h margin
+
+  magick "$bandpng" -resize 512x +repage "$probe.png"
+  rembg_mask "$probe.png" "$probe-mask.png"
+  probe_width=$(magick "$probe.png" -format '%w' info:)
+  probe_height=$(magick "$probe.png" -format '%h' info:)
+  bbox=$(magick "$probe-mask.png" -threshold 50% -format '%@' info: 2>/dev/null || true)
+  [[ $bbox =~ ^([0-9]+)x([0-9]+)\+([0-9]+)\+([0-9]+)$ ]] || return 1
+
+  w=$(( BASH_REMATCH[1] * WIDTH / probe_width ))
+  h=$(( BASH_REMATCH[2] * DEPTH_BAND_HEIGHT / probe_height ))
+  x=$(( BASH_REMATCH[3] * WIDTH / probe_width ))
+  y=$(( BASH_REMATCH[4] * DEPTH_BAND_HEIGHT / probe_height ))
+
+  # a box that already spans the band gains nothing from a second pass
+  (( w < WIDTH * 95 / 100 )) || return 1
+
+  margin=$(( (w > h ? w : h) / 10 ))
+  (( margin >= 16 )) || margin=16
+  x=$(( x - margin )); y=$(( y - margin ))
+  w=$(( w + 2 * margin )); h=$(( h + 2 * margin ))
+  (( x >= 0 )) || { w=$(( w + x )); x=0; }
+  (( y >= 0 )) || { h=$(( h + y )); y=0; }
+  (( x + w <= WIDTH )) || w=$(( WIDTH - x ))
+  (( y + h <= DEPTH_BAND_HEIGHT )) || h=$(( DEPTH_BAND_HEIGHT - y ))
+  (( w > 32 && h > 32 )) || return 1
+  printf '%s %s %s %s\n' "$x" "$y" "$w" "$h"
+}
+
+build_mask_rembg() {
+  local bandpng=$1 maskpng=$2
+  local t=$TMP_DIR box x y w h work=$WIDTH
+  command -v rembg >/dev/null || die "engine \`rembg\` needs rembg on PATH"
+
+  if box=$(subject_box "$bandpng"); then
+    read -r x y w h <<<"$box"
+    note "rembg: subject ${w}x${h}+${x}+${y} of ${WIDTH}x${DEPTH_BAND_HEIGHT}"
+    magick "$bandpng" -crop "${w}x${h}+${x}+${y}" +repage "$t/crop.png"
+    if (( w > DEPTH_REMBG_WIDTH )); then
+      magick "$t/crop.png" -resize "${DEPTH_REMBG_WIDTH}x" +repage "$t/crop-small.png"
+      rembg_mask "$t/crop-small.png" "$t/crop-mask-small.png"
+      magick "$t/crop-mask-small.png" -resize "${w}x${h}!" +repage "$t/crop-mask.png"
+    else
+      rembg_mask "$t/crop.png" "$t/crop-mask.png"
+    fi
+    magick -size "${WIDTH}x${DEPTH_BAND_HEIGHT}" xc:black \
+      "$t/crop-mask.png" -geometry "+${x}+${y}" -composite "$t/rembg-mask.png"
+  else
+    note "rembg: whole band"
+    if (( WIDTH > DEPTH_REMBG_WIDTH )); then work=$DEPTH_REMBG_WIDTH; fi
+    if (( work < WIDTH )); then
+      magick "$bandpng" -resize "${work}x" +repage "$t/rembg-band.png"
+      rembg_mask "$t/rembg-band.png" "$t/rembg-mask.png"
+    else
+      rembg_mask "$bandpng" "$t/rembg-mask.png"
+    fi
+  fi
 
   # the model returns a soft mask; the level drops its haze, the close fills
   # slivers of background inside hair, erode/feather trim the outline
