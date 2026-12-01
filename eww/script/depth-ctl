@@ -27,6 +27,19 @@ note() { printf '%s\n' "$*" >&2; }
 DEPTH_BAND_HEIGHT=580
 DEPTH_TOP_RESERVED=0
 DEPTH_MASKS=()
+DEPTH_REMBG_MODEL=u2netp
+DEPTH_REMBG_FLAGS="-a -af 250 -ab 5 -ae 6"
+DEPTH_REMBG_WIDTH=2048
+DEPTH_REMBG_MEM_MB=2200
+DEPTH_REFINE_LO=40
+DEPTH_REFINE_HI=75
+DEPTH_REFINE_CLOSE=2
+
+# mask engine, resolved from the wallpaper's DEPTH_MASKS entry by parse_spec
+ENGINE=key
+MODEL=$DEPTH_REMBG_MODEL
+BG="" FUZZ="" AREA=""
+WALLPAPER="" WIDTH=0 HEIGHT=0
 
 load_settings() {
   [[ -r $SETTINGS_FILE ]] || die "missing settings: $SETTINGS_FILE"
@@ -34,9 +47,19 @@ load_settings() {
   . "$SETTINGS_FILE"
   [[ $DEPTH_BAND_HEIGHT =~ ^[0-9]+$ ]] || die "DEPTH_BAND_HEIGHT is not a number"
   [[ $DEPTH_TOP_RESERVED =~ ^[0-9]+$ ]] || die "DEPTH_TOP_RESERVED is not a number"
+  [[ $DEPTH_REMBG_WIDTH =~ ^[0-9]+$ ]] || die "DEPTH_REMBG_WIDTH is not a number"
+  [[ $DEPTH_REMBG_MEM_MB =~ ^[0-9]+$ ]] || die "DEPTH_REMBG_MEM_MB is not a number"
+  [[ $DEPTH_REFINE_LO =~ ^[0-9]+$ ]] || die "DEPTH_REFINE_LO is not a number"
+  [[ $DEPTH_REFINE_HI =~ ^[0-9]+$ ]] || die "DEPTH_REFINE_HI is not a number"
+  [[ $DEPTH_REFINE_CLOSE =~ ^[0-9]+$ ]] || die "DEPTH_REFINE_CLOSE is not a number"
+  (( DEPTH_REFINE_LO < DEPTH_REFINE_HI )) \
+    || die "DEPTH_REFINE_LO must be smaller than DEPTH_REFINE_HI"
 }
 
-# mask_spec <file name> -> "<bg>|<tolerance>|<speck area>", non-zero if unknown
+# mask_spec <file name> -> everything after the first `|` of its entry, so an
+# entry is `key:<bg>|<tolerance>|<speck area>` or `rembg[:<model>]`. Entries
+# without an engine prefix are read as the plain `key:` form, which keeps the
+# three-field entries written before engines existed working untouched.
 mask_spec() {
   local entry
   for entry in "${DEPTH_MASKS[@]}"; do
@@ -45,6 +68,32 @@ mask_spec() {
     return 0
   done
   return 1
+}
+
+# parse_spec <spec> -> sets ENGINE, MODEL, BG, FUZZ, AREA
+parse_spec() {
+  local spec=$1
+  ENGINE=key
+  MODEL=$DEPTH_REMBG_MODEL
+  BG="" FUZZ="" AREA=""
+  case $spec in
+    rembg)   ENGINE=rembg ;;
+    rembg:*) ENGINE=rembg; MODEL=${spec#rembg:} ;;
+    key)     ;;
+    key:*)   spec=${spec#key:} ;;
+  esac
+  [[ $ENGINE == rembg ]] || IFS='|' read -r BG FUZZ AREA <<<"$spec"
+}
+
+# describe_spec <spec> -> short engine label for `status`
+describe_spec() {
+  local spec=$1
+  case $spec in
+    rembg)   printf 'rembg:%s' "$DEPTH_REMBG_MODEL" ;;
+    rembg:*) printf '%s' "$spec" ;;
+    key:*)   printf 'key:%s' "${spec#key:}" ;;
+    *)       printf 'key:%s' "$spec" ;;
+  esac
 }
 
 # --------------------------------------------------------------- compositor --
@@ -137,32 +186,52 @@ current_wallpaper() {
 
 # signature of everything the foreground PNG depends on
 asset_signature() {
-  local wallpaper=$1 bg=$2 fuzz=$3 area=$4 width=$5 height=$6
-  local stat
+  local wallpaper=$1 width=$2 height=$3 stat
   stat=$(stat -c '%Y:%s' -- "$wallpaper" 2>/dev/null) || die "cannot stat $wallpaper"
-  printf '%s|%s|%sx%s|%s|%s|%s|%s' \
-    "$wallpaper" "$stat" "$width" "$height" "$DEPTH_BAND_HEIGHT" "$bg" "$fuzz" "$area"
+  printf '%s|%s|%sx%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s' \
+    "$wallpaper" "$stat" "$width" "$height" "$DEPTH_BAND_HEIGHT" \
+    "$ENGINE" "$MODEL" "$BG" "$FUZZ" "$AREA" \
+    "$DEPTH_REMBG_FLAGS" "$DEPTH_REMBG_WIDTH" \
+    "$DEPTH_REFINE_LO-$DEPTH_REFINE_HI-$DEPTH_REFINE_CLOSE"
 }
 
-# build_foreground <wallpaper> <bg> <fuzz> <area> <width> <height>
-build_foreground() {
-  local wallpaper=$1 bg=$2 fuzz=$3 area=$4 width=$5 height=$6
-  local band=$DEPTH_BAND_HEIGHT
-  command -v magick >/dev/null || die "ImageMagick (magick) is required"
+# run_guarded <command...>
+# This machine has no swap, so one model that balloons takes the desktop down
+# with it. Every inference therefore runs inside a memory-capped scope when the
+# session can give us one; the cap is a hard ceiling, not a target.
+SCOPE_OK=unknown
+guard_supported() {
+  case $SCOPE_OK in
+    1) return 0 ;;
+    0) return 1 ;;
+  esac
+  if command -v systemd-run >/dev/null 2>&1 \
+    && systemd-run --user --scope -q -p MemoryMax=64M -- true >/dev/null 2>&1; then
+    SCOPE_OK=1
+  else
+    SCOPE_OK=0
+  fi
+  [[ $SCOPE_OK == 1 ]]
+}
 
-  mkdir -p -- "$CACHE_DIR"
-  TMP_DIR=$(mktemp -d "$CACHE_DIR/.build.XXXXXX")
+run_guarded() {
+  if (( DEPTH_REMBG_MEM_MB > 0 )) && guard_supported; then
+    systemd-run --user --scope -q -p "MemoryMax=${DEPTH_REMBG_MEM_MB}M" -- "$@"
+  else
+    "$@"
+  fi
+}
+
+# build_mask_key <band.png> <mask.png>
+# Flat-colour keying: no model, works offline, needs a plain background.
+build_mask_key() {
+  local bandpng=$1 maskpng=$2
   local t=$TMP_DIR
 
-  # same geometry awww uses: crop to fill the output, centred
-  magick "$wallpaper" -resize "${width}x${height}^" \
-    -gravity center -extent "${width}x${height}" +repage "$t/scaled.png"
-  magick "$t/scaled.png" -crop "${width}x${band}+0+0" +repage "$t/band.png"
-
   # pixels far enough from the background colour form the first silhouette
-  magick "$t/band.png" \( +clone -fill "$bg" -colorize 100 \) \
+  magick "$bandpng" \( +clone -fill "$BG" -colorize 100 \) \
     -compose difference -composite -colorspace gray \
-    -threshold "${fuzz}%" "$t/raw.png"
+    -threshold "${FUZZ}%" "$t/raw.png"
 
   # close background pockets that are fully enclosed by the subject
   magick "$t/raw.png" -negate "$t/bg.png"
@@ -177,8 +246,8 @@ build_foreground() {
   # drop paper dust (small connected components); the manifest value is in
   # wallpaper pixels, so scale it to the output the band was rendered at
   local orig_width area_eff
-  orig_width=$(magick "$wallpaper" -format '%w' info:)
-  area_eff=$(awk -v a="$area" -v s="$width" -v o="$orig_width" \
+  orig_width=$(magick "$WALLPAPER" -format '%w' info:)
+  area_eff=$(awk -v a="$AREA" -v s="$WIDTH" -v o="$orig_width" \
     'BEGIN { printf "%d", a * (s / o) * (s / o) }')
   if (( area_eff > 0 )); then
     magick "$t/solid.png" -define connected-components:area-threshold="$area_eff" \
@@ -190,13 +259,78 @@ build_foreground() {
 
   # erode 1px so the cutout carries no background fringe, then feather
   magick "$t/large.png" -morphology Erode "Disk:$FW_STEP" \
-    -blur "$FW_BLUR" "$t/mask.png"
+    -blur "$FW_BLUR" "$maskpng"
+}
 
-  # a mask that is empty or covers everything means the keying failed
-  local coverage
+# build_mask_rembg <band.png> <mask.png>
+# rembg -om at a capped working width, then the alpha clean-up that turns the
+# model's soft mask into a cutout that can sit in front of the clock.
+build_mask_rembg() {
+  local bandpng=$1 maskpng=$2
+  local t=$TMP_DIR work=$WIDTH
+  command -v rembg >/dev/null || die "engine \`rembg\` needs rembg on PATH"
+
+  # The model sees a small fixed canvas whatever the input size, so a bigger
+  # frame only costs RAM and time. Cap the working width; beyond ~2048 the
+  # extra pixels are thrown away before inference anyway.
+  if (( WIDTH > DEPTH_REMBG_WIDTH )); then work=$DEPTH_REMBG_WIDTH; fi
+
+  # rembg's alpha matting is silently a no-op on a grayscale image (these
+  # wallpapers are black and white art), so always hand it three channels.
+  if (( work < WIDTH )); then
+    magick "$bandpng" -resize "${work}x" +repage -colorspace sRGB \
+      -define png:color-type=2 "$t/rembg-in.png"
+  else
+    magick "$bandpng" -colorspace sRGB \
+      -define png:color-type=2 "$t/rembg-in.png"
+  fi
+
+  # shellcheck disable=SC2086
+  run_guarded rembg i -m "$MODEL" ${DEPTH_REMBG_FLAGS} -om \
+    "$t/rembg-in.png" "$t/rembg-mask.png"
+  [[ -s $t/rembg-mask.png ]] || die "rembg produced no mask ($MODEL)"
+
+  # The model mask is soft and coarse: a wide haze where background is kept at
+  # ~0.9 alpha, plus slivers of background showing through the hair. The level
+  # pushes mid-tones to 0/255 (haze gone, strand tips kept soft), the small
+  # close fills the slivers without eroding the silhouette, erode/feather trim
+  # the outline.
+  magick "$t/rembg-mask.png" -resize "${WIDTH}x${DEPTH_BAND_HEIGHT}!" +repage \
+    -level "${DEPTH_REFINE_LO}%,${DEPTH_REFINE_HI}%" \
+    -morphology Close "Disk:${DEPTH_REFINE_CLOSE}" \
+    -morphology Erode "Disk:$FW_STEP" -blur "$FW_BLUR" "$maskpng"
+}
+
+# build_foreground <wallpaper> <width> <height>
+# Reads ENGINE/MODEL/BG/FUZZ/AREA (see parse_spec) and writes the cached PNG.
+build_foreground() {
+  local wallpaper=$1 width=$2 height=$3
+  local band=$DEPTH_BAND_HEIGHT
+  command -v magick >/dev/null || die "ImageMagick (magick) is required"
+
+  WALLPAPER=$wallpaper WIDTH=$width HEIGHT=$height
+
+  mkdir -p -- "$CACHE_DIR"
+  TMP_DIR=$(mktemp -d "$CACHE_DIR/.build.XXXXXX")
+  local t=$TMP_DIR
+
+  # same geometry awww uses: crop to fill the output, centred
+  magick "$wallpaper" -resize "${width}x${height}^" \
+    -gravity center -extent "${width}x${height}" +repage "$t/scaled.png"
+  magick "$t/scaled.png" -crop "${width}x${band}+0+0" +repage "$t/band.png"
+
+  case $ENGINE in
+    rembg) build_mask_rembg "$t/band.png" "$t/mask.png" ;;
+    key)   build_mask_key "$t/band.png" "$t/mask.png" ;;
+    *)     die "unknown mask engine: $ENGINE" ;;
+  esac
+
+  # a mask that is empty or covers everything means the mask build failed
+  local coverage max=60
+  [[ $ENGINE == rembg ]] && max=90
   coverage=$(magick "$t/mask.png" -format '%[fx:mean]' info:)
-  awk -v c="$coverage" 'BEGIN { exit !(c >= 0.02 && c <= 0.60) }' \
-    || die "mask coverage ${coverage} outside 2%-60%; check the background colour and tolerance"
+  awk -v c="$coverage" -v m="$max" 'BEGIN { exit !(c >= 0.02 && c <= m / 100) }' \
+    || die "mask coverage ${coverage} outside 2%-${max}%; check the mask settings"
 
   # horizontal crop centred on the screen centre, so the image can be
   # positioned with halign "center" and stay aligned with awww's crop
@@ -225,20 +359,21 @@ build_foreground() {
 
 # ensure_asset <wallpaper> -> prints "<width> <height> <band>"
 ensure_asset() {
-  local wallpaper=$1 name spec bg fuzz area out width height signature
+  local wallpaper=$1 name spec out width height signature
   name=${wallpaper##*/}
   spec=$(mask_spec "$name") \
     || die "no foreground mask for \"$name\" (add it to $SETTINGS_FILE)"
-  IFS='|' read -r bg fuzz area <<<"$spec"
+  parse_spec "$spec"
   out=$(output_geometry)
   read -r _ width height _ <<<"$out"
 
-  signature=$(asset_signature "$wallpaper" "$bg" "$fuzz" "$area" "$width" "$height")
+  signature=$(asset_signature "$wallpaper" "$width" "$height")
   if [[ -f $ASSET && -f $META && $(<"$META") == "$signature" ]]; then
-    note "foreground: cached"
+    note "foreground: cached ($(describe_spec "$spec"))"
   else
     mkdir -p -- "$CACHE_DIR"
-    build_foreground "$wallpaper" "$bg" "$fuzz" "$area" "$width" "$height"
+    note "foreground: building with $(describe_spec "$spec")"
+    build_foreground "$wallpaper" "$width" "$height"
     printf '%s' "$signature" >"$META"
   fi
   printf '%s %s %s\n' "$width" "$height" "$DEPTH_BAND_HEIGHT"
@@ -360,8 +495,10 @@ cmd_status() {
     if [[ $(awww_wallpaper) == "$wallpaper" ]]; then source=awww; else source=noctalia; fi
   fi
   info "wallpaper: ${wallpaper:-unknown}${source:+  [$source]}"
-  if [[ -n $wallpaper ]] && mask_spec "${wallpaper##*/}" >/dev/null; then
-    info "mask:      configured"
+  local spec=""
+  if [[ -n $wallpaper ]]; then spec=$(mask_spec "${wallpaper##*/}" || true); fi
+  if [[ -n $spec ]]; then
+    info "mask:      configured ($(describe_spec "$spec"))"
   else
     info "mask:      missing (clock stays hidden for this wallpaper)"
   fi
