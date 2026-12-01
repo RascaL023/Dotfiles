@@ -34,7 +34,7 @@ literal di stylesheet jam.
 | [`style/_depth-clock.scss`](../../style/_depth-clock.scss) | warna, font, ukuran, bayangan |
 | [`config/depth-clock.conf`](../../config/depth-clock.conf) | tinggi band + default engine/model mask |
 | [`script/depth-ctl`](../../script/depth-ctl) | bangun/pasang cutout dan kendali jendela |
-| [`MASK_TUNING.md`](MASK_TUNING.md) | engine mask, model rembg, hasil ukur, dan resep presisi |
+| [`MASK_TUNING.md`](MASK_TUNING.md) | keputusan engine/model, biayanya, dan resep sunting alpha |
 | `~/.cache/eww-depth-clock/assets/<slug>/` | `build.png`, `final.png`, `meta.json` per wallpaper |
 | `~/.cache/eww-depth-clock/foreground.png` | symlink ke cutout yang aktif, dibaca yuck |
 
@@ -209,7 +209,8 @@ dan jam tetap tersembunyi untuk wallpaper itu sampai build-nya dibetulkan.
 Rapikan `build.png` di editor gambar (GIMP, Krita, `magick`), lalu simpan
 sebagai `final.png` di direktori yang sama. `depth-ctl use` langsung memakainya;
 `generate` berikutnya tidak pernah menyentuhnya. Resep berbasis `magick` untuk
-sisa latar yang membandel ada di [`MASK_TUNING.md`](MASK_TUNING.md) bagian 8.
+sisa latar yang membandel ada di [`MASK_TUNING.md`](MASK_TUNING.md), bagian
+*Hand-editing `final.png`*.
 
 Sebelum menyunting tangan, coba dulu naikkan `DEPTH_REFINE_LO` /
 `DEPTH_REFINE_CLOSE`; keduanya menutup sisa latar tanpa menyentuh berkas.

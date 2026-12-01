@@ -369,7 +369,7 @@ berikutnya tidak pernah menyentuh `final.png`.
 | Foreground memotong rambut | toleransi terlalu tinggi | turunkan angka toleransi, `depth-ctl generate` lagi |
 | Ada rim/kotak krem di tepi subjek | tidak ada erode / masker mentah dipakai | pastikan langkah `-morphology Erode Disk:1 -blur 0x0.8` dipakai |
 | `[ERR] mask coverage ...` | warna latar salah atau latar tidak rata | ambil warna dari histogram; kalau latar bergradasi, build ulang dengan `--engine rembg` |
-| Sisa latar/kabut di rambut | model 320 px atau pembersihan kurang | pakai `rembg:isnet-anime`, lalu naikkan `DEPTH_REFINE_CLOSE` / `DEPTH_REFINE_LO`; lihat [`MASK_TUNING.md`](MASK_TUNING.md) |
+| Sisa latar/kabut di rambut | model 320 px atau pembersihan kurang | build ulang dengan `--model isnet-anime`, lalu naikkan `DEPTH_REFINE_CLOSE` / `DEPTH_REFINE_LO`; lihat [`MASK_TUNING.md`](MASK_TUNING.md) |
 | `rembg` mati tanpa pesan | scope memori membunuhnya | naikkan `DEPTH_REMBG_MEM_MB` (jangan pakai `bria-rmbg`/`birefnet-*` di mesin ini) |
 | Bar hilang setelah utak-atik | modul island tidak berjalan | `~/.dotfile/eww/eww-ctl bar island start` |
 
