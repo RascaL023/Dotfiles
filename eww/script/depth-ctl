@@ -5,14 +5,11 @@ EWW_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SETTINGS_FILE="$EWW_DIR/config/depth-clock.conf"
 WINDOW="depth-clock"
 EWW=(eww --force-wayland -c "$EWW_DIR")
-# One cutout per wallpaper, kept forever: switching wallpaper links the cached
-# PNG instead of rebuilding it. ASSET is the fixed path depth-clock.yuck reads,
-# so it is only ever a symlink into ASSETS.
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/eww-depth-clock"
 ASSETS="$CACHE_DIR/assets"
 ASSET="$CACHE_DIR/foreground.png"
-FW_STEP="1"       # px of erosion before feathering the mask
-FW_BLUR="0x0.8"   # feather radius
+FEATHER_STEP=1
+FEATHER_BLUR="0x0.8"
 
 TMP_DIR=""
 cleanup() {
@@ -29,73 +26,43 @@ note() { printf '%s\n' "$*" >&2; }
 
 DEPTH_BAND_HEIGHT=580
 DEPTH_TOP_RESERVED=0
-DEPTH_MASKS=()
-DEPTH_REMBG_MODEL=u2netp
+DEPTH_ENGINE=rembg
+DEPTH_MODEL=u2netp
+DEPTH_KEY_BG=""
+DEPTH_KEY_FUZZ=5
+DEPTH_KEY_AREA=1000
 DEPTH_REMBG_FLAGS="-a -af 250 -ab 5 -ae 6"
 DEPTH_REMBG_WIDTH=2048
-DEPTH_REMBG_MEM_MB=2200
+DEPTH_REMBG_MEM_MB=3400
 DEPTH_REFINE_LO=40
 DEPTH_REFINE_HI=75
 DEPTH_REFINE_CLOSE=2
 
-# mask engine, resolved from the wallpaper's DEPTH_MASKS entry by parse_spec
-ENGINE=key
-MODEL=$DEPTH_REMBG_MODEL
-BG="" FUZZ="" AREA=""
+ENGINE="" MODEL="" BG="" FUZZ="" AREA=""
 WALLPAPER="" WIDTH=0 HEIGHT=0
+
+OPT_WALLPAPER="" OPT_ENGINE="" OPT_MODEL="" OPT_BG="" OPT_FUZZ="" OPT_AREA=""
+OPT_FORCE=0
+
+require_number() {
+  [[ ${!1} =~ ^[0-9]+$ ]] || die "$1 is not a number"
+}
 
 load_settings() {
   [[ -r $SETTINGS_FILE ]] || die "missing settings: $SETTINGS_FILE"
   # shellcheck disable=SC1090
   . "$SETTINGS_FILE"
-  [[ $DEPTH_BAND_HEIGHT =~ ^[0-9]+$ ]] || die "DEPTH_BAND_HEIGHT is not a number"
-  [[ $DEPTH_TOP_RESERVED =~ ^[0-9]+$ ]] || die "DEPTH_TOP_RESERVED is not a number"
-  [[ $DEPTH_REMBG_WIDTH =~ ^[0-9]+$ ]] || die "DEPTH_REMBG_WIDTH is not a number"
-  [[ $DEPTH_REMBG_MEM_MB =~ ^[0-9]+$ ]] || die "DEPTH_REMBG_MEM_MB is not a number"
-  [[ $DEPTH_REFINE_LO =~ ^[0-9]+$ ]] || die "DEPTH_REFINE_LO is not a number"
-  [[ $DEPTH_REFINE_HI =~ ^[0-9]+$ ]] || die "DEPTH_REFINE_HI is not a number"
-  [[ $DEPTH_REFINE_CLOSE =~ ^[0-9]+$ ]] || die "DEPTH_REFINE_CLOSE is not a number"
+  local key
+  for key in DEPTH_BAND_HEIGHT DEPTH_TOP_RESERVED DEPTH_KEY_FUZZ DEPTH_KEY_AREA \
+    DEPTH_REMBG_WIDTH DEPTH_REMBG_MEM_MB DEPTH_REFINE_LO DEPTH_REFINE_HI \
+    DEPTH_REFINE_CLOSE; do
+    require_number "$key"
+  done
   (( DEPTH_REFINE_LO < DEPTH_REFINE_HI )) \
     || die "DEPTH_REFINE_LO must be smaller than DEPTH_REFINE_HI"
-}
-
-# mask_spec <file name> -> everything after the first `|` of its entry, so an
-# entry is `key:<bg>|<tolerance>|<speck area>` or `rembg[:<model>]`. Entries
-# without an engine prefix are read as the plain `key:` form, which keeps the
-# three-field entries written before engines existed working untouched.
-mask_spec() {
-  local entry
-  for entry in "${DEPTH_MASKS[@]}"; do
-    [[ ${entry%%|*} == "$1" ]] || continue
-    printf '%s\n' "${entry#*|}"
-    return 0
-  done
-  return 1
-}
-
-# parse_spec <spec> -> sets ENGINE, MODEL, BG, FUZZ, AREA
-parse_spec() {
-  local spec=$1
-  ENGINE=key
-  MODEL=$DEPTH_REMBG_MODEL
-  BG="" FUZZ="" AREA=""
-  case $spec in
-    rembg)   ENGINE=rembg ;;
-    rembg:*) ENGINE=rembg; MODEL=${spec#rembg:} ;;
-    key)     ;;
-    key:*)   spec=${spec#key:} ;;
-  esac
-  [[ $ENGINE == rembg ]] || IFS='|' read -r BG FUZZ AREA <<<"$spec"
-}
-
-# describe_spec <spec> -> short engine label for `status`
-describe_spec() {
-  local spec=$1
-  case $spec in
-    rembg)   printf 'rembg:%s' "$DEPTH_REMBG_MODEL" ;;
-    rembg:*) printf '%s' "$spec" ;;
-    key:*)   printf 'key:%s' "${spec#key:}" ;;
-    *)       printf 'key:%s' "$spec" ;;
+  case $DEPTH_ENGINE in
+    rembg|key) ;;
+    *) die "DEPTH_ENGINE must be rembg or key" ;;
   esac
 }
 
@@ -112,9 +79,6 @@ detect_compositor() {
 }
 
 # output_geometry -> "<connector> <width> <height> <top reserved>"
-# The last field is the space the compositor reserves at the top (another bar).
-# Layer surfaces are placed inside the usable area, so the depth clock has to
-# shift up by exactly that much to line up with the wallpaper again.
 output_geometry() {
   local compositor line
   compositor=$(detect_compositor)
@@ -125,10 +89,6 @@ output_geometry() {
          | "\(.name) \(.width) \(.height) \((.reserved // [0,0,0,0])[1] // 0)"')
       ;;
     niri)
-      # `niri msg -j outputs` is a HashMap with no focus flag, so it cannot pick
-      # the output the clock belongs on: use the focused-output request instead.
-      # niri does not expose the reserved top inset over IPC (`niri msg layers`
-      # carries no bounds), hence DEPTH_TOP_RESERVED.
       line=$(niri msg -j focused-output 2>/dev/null | jq -r \
         --arg top "$DEPTH_TOP_RESERVED" \
         'if . == null or .logical == null then empty
@@ -146,7 +106,6 @@ output_geometry() {
   printf '%s\n' "$line"
 }
 
-# awww_wallpaper -> path awww is displaying, empty when awww is absent or idle
 awww_wallpaper() {
   command -v awww >/dev/null 2>&1 || return 0
   local out
@@ -154,10 +113,6 @@ awww_wallpaper() {
   sed -n 's/.*currently displaying: image: \(.*\)$/\1/p' <<<"$out" | head -n1
 }
 
-# noctalia_wallpaper -> path Noctalia is displaying, empty when it cannot say.
-# On niri the wallpaper belongs to Noctalia (no awww daemon), and it is the
-# only place that knows which image is on screen. The per-monitor question is
-# asked first so a monitor with its own wallpaper wins over the default.
 noctalia_wallpaper() {
   command -v noctalia >/dev/null 2>&1 || return 0
   local connector path
@@ -167,7 +122,6 @@ noctalia_wallpaper() {
   fi
   [[ -n ${path:-} ]] || path=$(noctalia msg wallpaper-get 2>/dev/null || true)
   path=$(head -n1 <<<"$path" | sed -e 's/[[:space:]]*$//')
-  # a solid colour is not an image: no foreground, so the clock stays hidden
   if [[ -z $path || $path == color:* ]]; then return 0; fi
   path=${path#file://}
   if [[ $path == \~/* ]]; then path=$HOME/${path#\~/}; fi
@@ -175,9 +129,6 @@ noctalia_wallpaper() {
   printf '%s\n' "$path"
 }
 
-# current_wallpaper -> path the desktop is displaying, empty when unknown.
-# awww wins where it runs (Hyprland): it is the surface the cutout has to line
-# up with. Elsewhere (niri + Noctalia) Noctalia is asked instead.
 current_wallpaper() {
   local path
   path=$(awww_wallpaper)
@@ -185,23 +136,131 @@ current_wallpaper() {
   printf '%s\n' "$path"
 }
 
-# ------------------------------------------------------------------- assets --
+# ------------------------------------------------------------------ assets --
+#
+# One directory per wallpaper, named after it and stable across rebuilds:
+#
+#   assets/<slug>/build.png   whatever the engine produced, disposable
+#   assets/<slug>/final.png   the hand-cleaned cutout, never written by this tool
+#   assets/<slug>/meta.json   the inputs that produced build.png
+#
+# foreground.png points at final.png when it exists, else at build.png.
 
-# signature of everything the foreground PNG depends on
-asset_signature() {
-  local wallpaper=$1 width=$2 height=$3 stat
-  stat=$(stat -c '%Y:%s' -- "$wallpaper" 2>/dev/null) || die "cannot stat $wallpaper"
-  printf '%s|%s|%sx%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s' \
-    "$wallpaper" "$stat" "$width" "$height" "$DEPTH_BAND_HEIGHT" \
-    "$ENGINE" "$MODEL" "$BG" "$FUZZ" "$AREA" \
-    "$DEPTH_REMBG_FLAGS" "$DEPTH_REMBG_WIDTH" \
-    "$DEPTH_REFINE_LO-$DEPTH_REFINE_HI-$DEPTH_REFINE_CLOSE"
+slug() {
+  local wallpaper=$1 base hash
+  base=${wallpaper##*/}
+  base=${base%.*}
+  base=${base//[^A-Za-z0-9._-]/_}
+  hash=$(printf '%s' "$wallpaper" | sha1sum | cut -c1-8)
+  printf '%s-%s' "$base" "$hash"
 }
 
-# run_guarded <command...>
-# This machine has no swap, so one model that balloons takes the desktop down
-# with it. Every inference therefore runs inside a memory-capped scope when the
-# session can give us one; the cap is a hard ceiling, not a target.
+asset_dir() { printf '%s/%s' "$ASSETS" "$(slug "$1")"; }
+
+meta_read() {
+  local meta=$1/meta.json
+  [[ -r $meta ]] || return 0
+  jq -r --arg key "$2" '.[$key] // empty' "$meta"
+}
+
+meta_or() {
+  local value
+  value=$(meta_read "$1" "$2")
+  printf '%s' "${value:-$3}"
+}
+
+live_asset() {
+  local dir=$1
+  if [[ -f $dir/final.png ]]; then
+    printf '%s\n' "$dir/final.png"
+  elif [[ -f $dir/build.png ]]; then
+    printf '%s\n' "$dir/build.png"
+  else
+    return 1
+  fi
+}
+
+# Stored meta first, so a rebuilt wallpaper keeps the engine it was made with;
+# command-line flags win over both.
+resolve_params() {
+  local dir=$1
+  ENGINE=$(meta_or "$dir" engine "$DEPTH_ENGINE")
+  MODEL=$(meta_or "$dir" model "$DEPTH_MODEL")
+  BG=$(meta_or "$dir" bg "$DEPTH_KEY_BG")
+  FUZZ=$(meta_or "$dir" fuzz "$DEPTH_KEY_FUZZ")
+  AREA=$(meta_or "$dir" area "$DEPTH_KEY_AREA")
+
+  [[ -n $OPT_ENGINE ]] && ENGINE=$OPT_ENGINE
+  [[ -n $OPT_MODEL ]] && MODEL=$OPT_MODEL
+  [[ -n $OPT_BG ]] && BG=$OPT_BG
+  [[ -n $OPT_FUZZ ]] && FUZZ=$OPT_FUZZ
+  [[ -n $OPT_AREA ]] && AREA=$OPT_AREA
+
+  case $ENGINE in
+    rembg)
+      [[ -n $MODEL ]] || die "rembg needs a model (--model)"
+      ;;
+    key)
+      [[ -n $BG ]] || die "engine key needs --bg <colour>"
+      [[ $FUZZ =~ ^[0-9]+$ ]] || die "fuzz must be a number"
+      [[ $AREA =~ ^[0-9]+$ ]] || die "area must be a number"
+      ;;
+    *)
+      die "unknown engine: $ENGINE (rembg or key)"
+      ;;
+  esac
+  return 0
+}
+
+build_signature() {
+  local wallpaper=$1 width=$2 height=$3 stat
+  stat=$(stat -c '%Y:%s' -- "$wallpaper") || die "cannot stat $wallpaper"
+  printf '%s|%s|%sx%s|%s|%s|%s|%s|%s|%s|%s|%s|%s' \
+    "$wallpaper" "$stat" "$width" "$height" "$DEPTH_BAND_HEIGHT" \
+    "$ENGINE" "$MODEL" "$BG" "$FUZZ" "$AREA" "$DEPTH_REMBG_FLAGS" \
+    "$DEPTH_REMBG_WIDTH" "$DEPTH_REFINE_LO-$DEPTH_REFINE_HI-$DEPTH_REFINE_CLOSE"
+}
+
+write_meta() {
+  local dir=$1 signature=$2
+  jq -n --arg signature "$signature" --arg wallpaper "$WALLPAPER" \
+    --arg engine "$ENGINE" --arg model "$MODEL" --arg bg "$BG" \
+    --arg fuzz "$FUZZ" --arg area "$AREA" --arg built "$(date -Is)" \
+    '{wallpaper: $wallpaper, engine: $engine, model: $model, bg: $bg,
+      fuzz: $fuzz, area: $area, built: $built, signature: $signature}' \
+    >"$dir/meta.json.tmp"
+  mv -f -- "$dir/meta.json.tmp" "$dir/meta.json"
+}
+
+build_current() {
+  local dir=$1
+  [[ -f $dir/build.png && $(meta_read "$dir" signature) == "$2" ]]
+}
+
+ensure_build() {
+  local wallpaper=$1 dir=$2 width=$3 height=$4 signature
+  mkdir -p -- "$dir"
+  resolve_params "$dir"
+  signature=$(build_signature "$wallpaper" "$width" "$height")
+  if (( ! OPT_FORCE )) && build_current "$dir" "$signature"; then
+    note "build: cached ${dir##*/}/build.png"
+    return 0
+  fi
+  local label=$ENGINE
+  [[ $ENGINE == rembg ]] && label="rembg:$MODEL"
+  note "build: $label -> ${dir##*/}/build.png"
+  build_foreground "$wallpaper" "$width" "$height" "$dir/build.png"
+  write_meta "$dir" "$signature"
+}
+
+link_asset() {
+  local png=$1 tmp=$CACHE_DIR/.foreground.$$
+  ln -sfn "$png" "$tmp"
+  mv -Tf "$tmp" "$ASSET"
+}
+
+# ------------------------------------------------------------------- masks --
+
 SCOPE_OK=unknown
 guard_supported() {
   case $SCOPE_OK in
@@ -225,18 +284,14 @@ run_guarded() {
   fi
 }
 
-# build_mask_key <band.png> <mask.png>
-# Flat-colour keying: no model, works offline, needs a plain background.
 build_mask_key() {
-  local bandpng=$1 maskpng=$2
-  local t=$TMP_DIR
+  local bandpng=$1 maskpng=$2 t=$TMP_DIR
+  local orig_width area_eff
 
-  # pixels far enough from the background colour form the first silhouette
   magick "$bandpng" \( +clone -fill "$BG" -colorize 100 \) \
     -compose difference -composite -colorspace gray \
     -threshold "${FUZZ}%" "$t/raw.png"
 
-  # close background pockets that are fully enclosed by the subject
   magick "$t/raw.png" -negate "$t/bg.png"
   if [[ $(magick "$t/bg.png" -format '%[fx:u.p{0,0}]' info:) == 1* ]]; then
     magick "$t/bg.png" -fill black -draw 'color 0,0 floodfill' "$t/pockets.png"
@@ -246,9 +301,6 @@ build_mask_key() {
     cp -- "$t/raw.png" "$t/solid.png"
   fi
 
-  # drop paper dust (small connected components); the manifest value is in
-  # wallpaper pixels, so scale it to the output the band was rendered at
-  local orig_width area_eff
   orig_width=$(magick "$WALLPAPER" -format '%w' info:)
   area_eff=$(awk -v a="$AREA" -v s="$WIDTH" -v o="$orig_width" \
     'BEGIN { printf "%d", a * (s / o) * (s / o) }')
@@ -260,26 +312,18 @@ build_mask_key() {
     cp -- "$t/solid.png" "$t/large.png"
   fi
 
-  # erode 1px so the cutout carries no background fringe, then feather
-  magick "$t/large.png" -morphology Erode "Disk:$FW_STEP" \
-    -blur "$FW_BLUR" "$maskpng"
+  magick "$t/large.png" -morphology Erode "Disk:$FEATHER_STEP" \
+    -blur "$FEATHER_BLUR" "$maskpng"
 }
 
-# build_mask_rembg <band.png> <mask.png>
-# rembg -om at a capped working width, then the alpha clean-up that turns the
-# model's soft mask into a cutout that can sit in front of the clock.
 build_mask_rembg() {
   local bandpng=$1 maskpng=$2
   local t=$TMP_DIR work=$WIDTH
   command -v rembg >/dev/null || die "engine \`rembg\` needs rembg on PATH"
 
-  # The model sees a small fixed canvas whatever the input size, so a bigger
-  # frame only costs RAM and time. Cap the working width; beyond ~2048 the
-  # extra pixels are thrown away before inference anyway.
   if (( WIDTH > DEPTH_REMBG_WIDTH )); then work=$DEPTH_REMBG_WIDTH; fi
 
-  # rembg's alpha matting is silently a no-op on a grayscale image (these
-  # wallpapers are black and white art), so always hand it three channels.
+  # alpha matting is a silent no-op on grayscale input
   if (( work < WIDTH )); then
     magick "$bandpng" -resize "${work}x" +repage -colorspace sRGB \
       -define png:color-type=2 "$t/rembg-in.png"
@@ -293,57 +337,29 @@ build_mask_rembg() {
     "$t/rembg-in.png" "$t/rembg-mask.png"
   [[ -s $t/rembg-mask.png ]] || die "rembg produced no mask ($MODEL)"
 
-  # The model mask is soft and coarse: a wide haze where background is kept at
-  # ~0.9 alpha, plus slivers of background showing through the hair. The level
-  # pushes mid-tones to 0/255 (haze gone, strand tips kept soft), the small
-  # close fills the slivers without eroding the silhouette, erode/feather trim
-  # the outline.
+  # the model returns a soft mask; the level drops its haze, the close fills
+  # slivers of background inside hair, erode/feather trim the outline
   magick "$t/rembg-mask.png" -resize "${WIDTH}x${DEPTH_BAND_HEIGHT}!" +repage \
     -level "${DEPTH_REFINE_LO}%,${DEPTH_REFINE_HI}%" \
     -morphology Close "Disk:${DEPTH_REFINE_CLOSE}" \
-    -morphology Erode "Disk:$FW_STEP" -blur "$FW_BLUR" "$maskpng"
-}
-
-# asset_key <wallpaper> -> stable file name for that wallpaper's cutout.
-# Deterministic from the path and its mtime/size, so the same wallpaper always
-# maps to the same entry and a changed file gets a fresh one.
-asset_key() {
-  local wallpaper=$1 base hash
-  base=${wallpaper##*/}
-  base=${base%.*}
-  base=${base//[^A-Za-z0-9._-]/_}
-  hash=$(printf '%s|%s' "$wallpaper" "$(stat -c '%Y:%s' -- "$wallpaper")" \
-    | sha1sum | cut -c1-8)
-  printf '%s-%s' "$base" "$hash"
-}
-
-# link_asset <png>: point the path the yuck file reads at this wallpaper's
-# cutout. A symlink flip is all a wallpaper switch costs once the mask exists.
-link_asset() {
-  local png=$1 tmp=$CACHE_DIR/.foreground.$$
-  ln -sfn "$png" "$tmp"
-  mv -Tf "$tmp" "$ASSET"
-  rm -f -- "$CACHE_DIR/meta"   # single-slot cache from older versions
+    -morphology Erode "Disk:$FEATHER_STEP" -blur "$FEATHER_BLUR" "$maskpng"
 }
 
 # build_foreground <wallpaper> <width> <height> <output png>
-# Reads ENGINE/MODEL/BG/FUZZ/AREA (see parse_spec) and writes the PNG.
 build_foreground() {
   local wallpaper=$1 width=$2 height=$3 output=$4
   local band=$DEPTH_BAND_HEIGHT
+  local t bbox bw bx cx left right half coverage max=60
   command -v magick >/dev/null || die "ImageMagick (magick) is required"
 
   WALLPAPER=$wallpaper WIDTH=$width HEIGHT=$height
 
   mkdir -p -- "$CACHE_DIR"
-  # a killed run (model over its memory cap, Ctrl-C) leaves its scratch dir
-  # behind; the trap only cleans the one this process owns
   find "$CACHE_DIR" -maxdepth 1 -name '.build.*' -mmin +60 \
     -exec rm -rf -- {} + 2>/dev/null || true
   TMP_DIR=$(mktemp -d "$CACHE_DIR/.build.XXXXXX")
-  local t=$TMP_DIR
+  t=$TMP_DIR
 
-  # same geometry awww uses: crop to fill the output, centred
   magick "$wallpaper" -resize "${width}x${height}^" \
     -gravity center -extent "${width}x${height}" +repage "$t/scaled.png"
   magick "$t/scaled.png" -crop "${width}x${band}+0+0" +repage "$t/band.png"
@@ -354,18 +370,17 @@ build_foreground() {
     *)     die "unknown mask engine: $ENGINE" ;;
   esac
 
-  # a mask that is empty or covers everything means the mask build failed
-  local coverage max=60
   [[ $ENGINE == rembg ]] && max=90
   coverage=$(magick "$t/mask.png" -format '%[fx:mean]' info:)
   awk -v c="$coverage" -v m="$max" 'BEGIN { exit !(c >= 0.02 && c <= m / 100) }' \
     || die "mask coverage ${coverage} outside 2%-${max}%; check the mask settings"
 
-  # horizontal crop centred on the screen centre, so the image can be
-  # positioned with halign "center" and stay aligned with awww's crop
-  local bbox bw bx cx left right half
+  # the visible crop is centred on the screen centre so the window can use
+  # halign "center" and still line up with awww's centred wallpaper crop
   bbox=$(magick "$t/mask.png" -format '%@' info:)
-  bw=${bbox%%x*}; bbox=${bbox#*x}; bbox=${bbox#*+}
+  bw=${bbox%%x*}
+  bbox=${bbox#*x}
+  bbox=${bbox#*+}
   bx=${bbox%%+*}
   cx=$(( width / 2 ))
   left=$(( cx - bx ))
@@ -386,39 +401,8 @@ build_foreground() {
   note "foreground: ${output##*/} ($(magick "$output" -format '%wx%h' info:), $(du -h "$output" | cut -f1))"
 }
 
-# ensure_asset <wallpaper> -> prints "<width> <height> <band>"
-ensure_asset() {
-  local wallpaper=$1 name spec out width height signature key png
-  name=${wallpaper##*/}
-  spec=$(mask_spec "$name") \
-    || die "no foreground mask for \"$name\" (add it to $SETTINGS_FILE)"
-  parse_spec "$spec"
-  out=$(output_geometry)
-  read -r _ width height _ <<<"$out"
-
-  key=$(asset_key "$wallpaper")
-  png="$ASSETS/$key.png"
-  signature=$(asset_signature "$wallpaper" "$width" "$height")
-  mkdir -p -- "$ASSETS"
-
-  # the cutout is built exactly once per wallpaper: as long as the file behind
-  # the signature is still there, a wallpaper switch is only a symlink flip
-  if [[ -f $png && -f $png.meta && $(<"$png.meta") == "$signature" ]]; then
-    note "foreground: cached ($(describe_spec "$spec")) ${png##*/}"
-  else
-    note "foreground: building with $(describe_spec "$spec") -> ${png##*/}"
-    build_foreground "$wallpaper" "$width" "$height" "$png"
-    printf '%s' "$signature" >"$png.meta"
-  fi
-  link_asset "$png"
-  printf '%s %s %s\n' "$width" "$height" "$DEPTH_BAND_HEIGHT"
-}
-
 # ------------------------------------------------------------------ window --
 
-# A bare `eww open` can create a daemon without EWW_ISLAND_EVENTS and without
-# the pid file. `daemon start` is a no-op for a managed daemon and refuses a
-# foreign one instead of letting the clock adopt it.
 ensure_managed_daemon() {
   local ctl=$EWW_DIR/eww-ctl
   [[ -x $ctl ]] || die "missing eww-ctl: $ctl"
@@ -430,161 +414,186 @@ window_open() {
 }
 
 open_window() {
-  local wallpaper=$1 geometry width height band out
-  local connector top pos="0x0"
-  geometry=$(ensure_asset "$wallpaper")
-  read -r width height band <<<"$geometry"
-  out=$(output_geometry)
-  read -r connector _ _ top <<<"$out"
-  if (( top > 0 )); then pos="0x-${top}"; fi
+  local wallpaper=$1 dir png connector width height top pos="0x0"
+  read -r connector width height top <<<"$(output_geometry)"
+  (( top > 0 )) && pos="0x-${top}"
+
+  dir=$(asset_dir "$wallpaper")
+  if [[ ! -f $dir/final.png ]]; then
+    ensure_build "$wallpaper" "$dir" "$width" "$height"
+  fi
+  png=$(live_asset "$dir") || die "no cutout for ${wallpaper##*/}; run: depth-ctl generate \"$wallpaper\""
+  link_asset "$png"
 
   ensure_managed_daemon
   "${EWW[@]}" close "$WINDOW" >/dev/null 2>&1 || true
-  # eww 0.6.0 can time out on the client side while still opening the window,
-  # so verify the result instead of trusting the exit status alone.
   timeout 10 "${EWW[@]}" open "$WINDOW" --screen "$connector" \
-    --size "${width}x${band}" --pos "$pos" --anchor 'top left' \
+    --size "${width}x${DEPTH_BAND_HEIGHT}" --pos "$pos" --anchor 'top left' \
     >/dev/null 2>&1 || true
-  window_open || die "failed to open $WINDOW on $connector (${width}x${band})"
-  info "depth clock: open on $connector (${width}x${band}, top offset ${top}px)"
+  window_open \
+    || die "failed to open $WINDOW on $connector (${width}x${DEPTH_BAND_HEIGHT})"
+  info "depth clock: open on $connector (${width}x${DEPTH_BAND_HEIGHT}, top offset ${top}px, ${png#"$ASSETS"/})"
 }
 
 # --------------------------------------------------------------- commands --
 
-cmd_start() {
-  local wallpaper=${1:-}
+parse_build_opts() {
+  OPT_WALLPAPER="" OPT_ENGINE="" OPT_MODEL="" OPT_BG="" OPT_FUZZ="" OPT_AREA=""
+  OPT_FORCE=0
+  while (( $# )); do
+    case $1 in
+      --engine) OPT_ENGINE=${2:?--engine needs a value}; shift 2 ;;
+      --model)  OPT_MODEL=${2:?--model needs a value};   shift 2 ;;
+      --bg)     OPT_BG=${2:?--bg needs a value};         shift 2 ;;
+      --fuzz)   OPT_FUZZ=${2:?--fuzz needs a value};     shift 2 ;;
+      --area)   OPT_AREA=${2:?--area needs a value};     shift 2 ;;
+      --force)  OPT_FORCE=1; shift ;;
+      --)       shift; break ;;
+      -*)       die "unknown option: $1" ;;
+      *)        [[ -z $OPT_WALLPAPER ]] || die "one wallpaper per run"
+                OPT_WALLPAPER=$1; shift ;;
+    esac
+  done
+}
+
+resolve_wallpaper() {
+  local wallpaper=${OPT_WALLPAPER:-}
   [[ -n $wallpaper ]] || wallpaper=$(current_wallpaper)
   [[ -n $wallpaper ]] || die "cannot detect the wallpaper; pass its path"
   [[ -r $wallpaper ]] || die "wallpaper not found: $wallpaper"
+  printf '%s\n' "$wallpaper"
+}
+
+cmd_use() {
+  local wallpaper
   load_settings
+  OPT_WALLPAPER=${1:-}
+  wallpaper=$(resolve_wallpaper)
   open_window "$wallpaper"
+}
+
+cmd_generate() {
+  local wallpaper dir width height
+  parse_build_opts "$@"
+  load_settings
+  wallpaper=$(resolve_wallpaper)
+  read -r _ width height _ <<<"$(output_geometry)"
+  dir=$(asset_dir "$wallpaper")
+  ensure_build "$wallpaper" "$dir" "$width" "$height"
+  info "build: ${dir#"$ASSETS"/}/build.png"
+}
+
+cmd_wallpaper() {
+  local wallpaper=${1:-} dir
+  [[ -n $wallpaper ]] || die "usage: depth-ctl wallpaper <image path>"
+  load_settings
+  dir=$(asset_dir "$wallpaper")
+  if live_asset "$dir" >/dev/null; then
+    open_window "$wallpaper"
+  else
+    cmd_stop >/dev/null
+    info "depth clock: hidden (no cutout for \"${wallpaper##*/}\"; run: depth-ctl generate \"$wallpaper\")"
+  fi
 }
 
 cmd_stop() {
   "${EWW[@]}" close "$WINDOW" >/dev/null 2>&1 || true
-  if window_open; then
-    die "could not close $WINDOW"
-  fi
+  window_open && die "could not close $WINDOW"
   info "depth clock: closed"
 }
 
 cmd_toggle() {
   load_settings
-  if window_open; then cmd_stop; else cmd_start "${1:-}"; fi
-}
-
-cmd_reload() {
-  load_settings
-  ensure_managed_daemon
-  "${EWW[@]}" close "$WINDOW" >/dev/null 2>&1 || true
-  local wallpaper=${1:-}
-  [[ -n $wallpaper ]] || wallpaper=$(current_wallpaper)
-  [[ -n $wallpaper ]] || die "cannot detect the wallpaper; pass its path"
-  open_window "$wallpaper"
+  if window_open; then cmd_stop; else cmd_use "$@"; fi
 }
 
 cmd_refresh() {
+  local wallpaper
   load_settings
   if ! window_open; then
     info "depth clock: not open"
     return 0
   fi
-  local wallpaper
   wallpaper=$(current_wallpaper)
-  if [[ -z $wallpaper ]] || ! mask_spec "${wallpaper##*/}" >/dev/null; then
+  if [[ -z $wallpaper ]] || ! live_asset "$(asset_dir "$wallpaper")" >/dev/null; then
     cmd_stop
     return 0
   fi
   open_window "$wallpaper"
 }
 
-cmd_generate() {
+cmd_list() {
   load_settings
-  local wallpaper="" force="" arg key
-  for arg in "$@"; do
-    case $arg in
-      --force) force=1 ;;
-      *) [[ -n $wallpaper ]] || wallpaper=$arg ;;
-    esac
+  local active dir slug name engine asset edited size mark
+  active=$(readlink -f -- "$ASSET" 2>/dev/null || true)
+  printf '%-30s %-28s %-8s %-6s %-12s %s\n' \
+    SLUG WALLPAPER ENGINE ASSET EDITED SIZE
+  for dir in "$ASSETS"/*/; do
+    [[ -d $dir ]] || continue
+    slug=${dir%/}
+    slug=${slug##*/}
+    name=$(meta_read "$dir" wallpaper)
+    name=${name##*/}
+    engine=$(meta_read "$dir" engine)
+    asset=-
+    [[ -f $dir/final.png ]] && asset=final
+    [[ $asset == - && -f $dir/build.png ]] && asset=build
+    edited=-
+    size=-
+    if [[ $asset != - ]]; then
+      edited=$(stat -c '%y' "$dir/$asset.png" | cut -d' ' -f1)
+      size=$(du -h "$dir/$asset.png" | cut -f1)
+    fi
+    mark=""
+    [[ -n $active && $active == ${dir%/}/* ]] && mark=" *"
+    printf '%-30s %-28s %-8s %-6s %-12s %s%s\n' \
+      "$slug" "${name:-?}" "${engine:-?}" "$asset" "$edited" "$size" "$mark"
   done
-  [[ -n $wallpaper ]] || wallpaper=$(current_wallpaper)
-  [[ -n $wallpaper ]] || die "cannot detect the wallpaper; pass its path"
-  [[ -r $wallpaper ]] || die "wallpaper not found: $wallpaper"
-  # --force drops this wallpaper's entry only; every other cached cutout stays
-  key=$(asset_key "$wallpaper")
-  if [[ -n $force ]]; then
-    mkdir -p -- "$ASSETS"
-    rm -f -- "$ASSETS/$key.png" "$ASSETS/$key.png.meta"
-  fi
-  ensure_asset "$wallpaper" >/dev/null
-  info "foreground ready for ${wallpaper##*/} (${key}.png)"
-}
-
-cmd_wallpaper() {
-  local wallpaper=${1:-} name
-  [[ -n $wallpaper ]] || die "usage: depth-ctl wallpaper <image path>"
-  name=${wallpaper##*/}
-  load_settings
-  if ! mask_spec "$name" >/dev/null; then
-    cmd_stop >/dev/null
-    info "depth clock: hidden (no mask for \"$name\")"
-    return 0
-  fi
-  open_window "$wallpaper"
+  [[ -n $(find "$ASSETS" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) ]] \
+    || info "(empty - run: depth-ctl generate <wallpaper>)"
 }
 
 cmd_status() {
   load_settings
-  local wallpaper geometry out connector width height top
+  local wallpaper dir asset connector width height top
   wallpaper=$(current_wallpaper)
-  local source=""
+  info "wallpaper: ${wallpaper:-unknown}"
   if [[ -n $wallpaper ]]; then
-    if [[ $(awww_wallpaper) == "$wallpaper" ]]; then source=awww; else source=noctalia; fi
+    dir=$(asset_dir "$wallpaper")
+    if asset=$(live_asset "$dir"); then
+      info "asset:     ${asset#"$ASSETS"/} [$(meta_read "$dir" engine)]"
+      info "size:      $(magick "$asset" -format '%wx%h' info:) $(du -h "$asset" | cut -f1)"
+      info "edited:    $(stat -c '%y' "$asset")"
+    else
+      info "asset:     none (run: depth-ctl generate)"
+    fi
   fi
-  info "wallpaper: ${wallpaper:-unknown}${source:+  [$source]}"
-  local spec=""
-  if [[ -n $wallpaper ]]; then spec=$(mask_spec "${wallpaper##*/}" || true); fi
-  if [[ -n $spec ]]; then
-    info "mask:      configured ($(describe_spec "$spec"))"
-  else
-    info "mask:      missing (clock stays hidden for this wallpaper)"
-  fi
-  if [[ -f $ASSET ]]; then
-    info "foreground: $(du -hL "$ASSET" | cut -f1) $(stat -Lc '%y' "$ASSET")"
-    info "asset:     $(basename -- "$(readlink -f -- "$ASSET")")"
-  else
-    info "foreground: not generated"
-  fi
-  info "cached:    $(find "$ASSETS" -maxdepth 1 -name '*.png' 2>/dev/null | wc -l) wallpaper(s)"
-  out=$(output_geometry)
-  read -r connector width height top <<<"$out"
+  info "cached:    $(find "$ASSETS" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l) wallpaper(s)"
+  read -r connector width height top <<<"$(output_geometry)"
   info "output:    $connector ${width}x${height} (band ${DEPTH_BAND_HEIGHT}px, top reserved ${top}px)"
   if command -v eww >/dev/null && "${EWW[@]}" ping >/dev/null 2>&1; then
-    if window_open; then
-      info "window:    open"
-    else
-      info "window:    closed"
-    fi
+    if window_open; then info "window:    open"; else info "window:    closed"; fi
   else
     info "window:    Eww daemon not running"
   fi
-  return 0
 }
 
 usage() {
   cat <<'EOF'
-usage: depth-ctl <command> [wallpaper]
+usage: depth-ctl <command> [wallpaper] [options]
 
-  start              open the clock for the current wallpaper
+  use [image]        build if needed, show the clock for one wallpaper
+  generate [image] [--engine rembg|key] [--model M] [--bg C]
+                     [--fuzz N] [--area N] [--force]
+                     build/replace build.png only; final.png is never touched
+  list               every stored wallpaper and which cutout is live
+  wallpaper <image>  show this wallpaper's cutout, hide when it has none
+  start              alias for use
   stop               close the clock (the Eww daemon keeps running)
   toggle             toggle the clock
-  reload             rebuild assets and reopen
+  reload             reopen the clock for the current wallpaper
+  refresh            reposition/resize an open clock
   status             report state, assets and layout
-  generate [img] [--force]
-                     build the cutout for one wallpaper (cached afterwards;
-                     --force rebuilds just that entry)
-  refresh            reposition/resize an open clock (also after `eww-ctl reload`)
-  wallpaper <img>    show for a masked wallpaper, hide otherwise
 EOF
 }
 
@@ -592,13 +601,14 @@ main() {
   local cmd=${1:-status}
   if [[ $# -gt 0 ]]; then shift; fi
   case $cmd in
-    start)     cmd_start "$@" ;;
-    stop)      load_settings; cmd_stop ;;
-    toggle)    cmd_toggle "$@" ;;
-    reload)    cmd_reload "$@" ;;
-    status)    cmd_status ;;
+    use|start) cmd_use "$@" ;;
     generate)  cmd_generate "$@" ;;
+    list)      cmd_list ;;
+    stop)      cmd_stop ;;
+    toggle)    cmd_toggle "$@" ;;
+    reload)    cmd_use "$@" ;;
     refresh)   cmd_refresh ;;
+    status)    cmd_status ;;
     wallpaper) cmd_wallpaper "$@" ;;
     -h|--help|help) usage ;;
     *) die "unknown command: $cmd (try --help)" ;;
