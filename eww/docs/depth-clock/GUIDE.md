@@ -33,8 +33,14 @@ jendela biasa   terminal/browser di atas jam
 
 ## 1. Tentukan wallpaper dan susun masker
 
-Subjek harus bisa dipisahkan dari latar. Latar rata (ilustrasi, kertas, studio)
-berhasil; foto ramai tidak.
+Ada dua engine masker. Pilih yang cocok dengan latarnya:
+
+| Engine | Cocok untuk | Biaya |
+|---|---|---|
+| `key` | latar rata (kertas, studio, ilustrasi) | sekejap, tanpa model |
+| `rembg` | latar ramai/gradien, rambut detail | ±10 s (`u2netp`) s/d ±3,5 menit (`isnet-anime`), sekali per wallpaper |
+
+### Engine `key`
 
 ```sh
 WP="$HOME/Pictures/Wallpaper/Nyx Bright.png"
@@ -44,23 +50,33 @@ magick "$WP" -format %c histogram:info:- | sort -rn | head -3
 
 Histogram Nyx: `(240,235,217)` mendominasi → itulah warna latar `#F0EBD9`.
 
+### Engine `rembg`
+
+Tidak perlu warna latar sama sekali; cukup nama berkas dan modelnya.
+
 Daftarkan di [`config/depth-clock.conf`](../../config/depth-clock.conf):
 
 ```sh
 DEPTH_MASKS=(
-  "Nyx Bright.png|#F0EBD9|5|1000"
+  "Nyx Bright.png|#F0EBD9|5|1000"         # key
+  "Katana Girl.jpg|rembg:isnet-anime"      # rembg, presisi
+  "Flower Girl.jpg|rembg"                  # rembg, model default
 )
 ```
 
 | Kolom | Arti | Cara menebak |
 |---|---|---|
 | nama berkas | `basename` wallpaper | harus sama persis, termasuk spasi |
-| warna latar | warna dominan di belakang subjek | histogram di atas |
-| toleransi | 0–100, jarak warna yang masih dianggap latar | mulai 5; naik kalau sisa latar ikut, turun kalau rambut/objek terang terpotong |
-| luas bintik | komponen < N piksel wallpaper asli dibuang | mulai 1000; `0` mematikan |
+| `key:` warna latar | warna dominan di belakang subjek | histogram di atas |
+| `key:` toleransi | 0–100, jarak warna yang masih dianggap latar | mulai 5; naik kalau sisa latar ikut, turun kalau rambut/objek terang terpotong |
+| `key:` luas bintik | komponen < N piksel wallpaper asli dibuang | mulai 1000; `0` mematikan |
+| `rembg[:model]` | cutout AI; model opsional | `isnet-anime` untuk presisi, `u2netp` untuk kecepatan |
 
-Latar tidak rata? Jangan paksakan. Tanpa entri di sini, jam tidak muncul untuk
-wallpaper itu (lebih baik daripada foreground salah posisi).
+Latar tidak rata dan tanpa `rembg`? Jangan paksakan. Tanpa entri di sini, jam
+tidak muncul untuk wallpaper itu (lebih baik daripada foreground salah posisi).
+
+Pilihan model, angka RAM/waktu, dan batas mesin ini (jangan pakai `bria-rmbg`)
+ada di [`MASK_TUNING.md`](MASK_TUNING.md).
 
 ---
 
@@ -71,7 +87,20 @@ wallpaper itu (lebih baik daripada foreground salah posisi).
 # foreground: /home/rascal/.cache/eww-depth-clock/foreground.png (484x580, 388K)
 ```
 
-Skrip menjalankan pipeline ini (bisa dicoba manual untuk debugging):
+Untuk engine `rembg`, jalur maskernya berbeda (model lalu pembersihan alpha):
+
+```sh
+magick "$WP" -resize "1366x768^" -gravity center -extent 1366x768 +repage \
+  -crop 1366x580+0+0 +repage -colorspace sRGB \
+  -define png:color-type=2 band-rgb.png      # wajib 3 kanal: -a bisu di grayscale
+systemd-run --user --scope -q -p MemoryMax=3400M -- \
+  rembg i -m isnet-anime -a -af 250 -ab 5 -ae 6 -om band-rgb.png mask.png
+magick mask.png -level '40%,75%' -morphology Close Disk:2 \
+  -morphology Erode Disk:1 -blur 0x0.8 mask-refined.png
+```
+
+Sisanya (crop simetris + `CopyOpacity`) sama untuk kedua engine. Pipeline engine
+`key` bisa dicoba manual untuk debugging:
 
 ```sh
 cd /tmp && W=1366 H=768 BAND=580
@@ -103,9 +132,9 @@ magick -size 484x580 xc:'#c02020' fg.png -compose over -composite /tmp/cek.png
 Harus terlihat subjek dengan tepi bersih, tanpa kotak atau rim krem. Kalau ada
 sisa latar besar, naikkan toleransi; kalau rambut hilang, turunkan.
 
-`depth-ctl` menolak hasil yang gagal: cakupan masker harus 2–60%, corner
-transparan, dan kanal alpha harus ada. Kalau keluar `[ERR]`, perbaiki warna
-latar/toleransi, jangan lanjutkan.
+`depth-ctl` menolak hasil yang gagal: cakupan masker harus 2–60% (`key`) atau
+2–90% (`rembg`), corner transparan, dan kanal alpha harus ada. Kalau keluar
+`[ERR]`, perbaiki warna latar/toleransi atau ganti engine, jangan lanjutkan.
 
 ---
 
@@ -316,7 +345,9 @@ tertutup. Detail pipeline tema tidak dibahas di dokumen ini.
 | Angka tetap jam lama | listener tidak mencetak baris baru | uji perintahnya: `bash -c 'while :; do date +%H:%M; sleep 5; done'` |
 | Foreground memotong rambut | toleransi terlalu tinggi | turunkan angka toleransi, `depth-ctl generate` lagi |
 | Ada rim/kotak krem di tepi subjek | tidak ada erode / masker mentah dipakai | pastikan langkah `-morphology Erode Disk:1 -blur 0x0.8` dipakai |
-| `[ERR] mask coverage ...` | warna latar salah atau latar tidak rata | ambil warna dari histogram; kalau latar bergradasi, wallpaper ini tidak cocok untuk keying otomatis |
+| `[ERR] mask coverage ...` | warna latar salah atau latar tidak rata | ambil warna dari histogram; kalau latar bergradasi, ganti entri ke `rembg:<model>` |
+| Sisa latar/kabut di rambut | model 320 px atau pembersihan kurang | pakai `rembg:isnet-anime`, lalu naikkan `DEPTH_REFINE_CLOSE` / `DEPTH_REFINE_LO`; lihat [`MASK_TUNING.md`](MASK_TUNING.md) |
+| `rembg` mati tanpa pesan | scope memori membunuhnya | naikkan `DEPTH_REMBG_MEM_MB` (jangan pakai `bria-rmbg`/`birefnet-*` di mesin ini) |
 | Bar hilang setelah utak-atik | modul island tidak berjalan | `~/.dotfile/eww/eww-ctl bar island start` |
 
 ---

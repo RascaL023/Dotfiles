@@ -32,8 +32,9 @@ literal di stylesheet jam.
 |---|---|
 | [`window/depth-clock.yuck`](../../window/depth-clock.yuck) | `deflisten` jam, `overlay` jam + gambar, `defwindow` |
 | [`style/_depth-clock.scss`](../../style/_depth-clock.scss) | warna, font, ukuran, bayangan |
-| [`config/depth-clock.conf`](../../config/depth-clock.conf) | tinggi band + daftar wallpaper yang punya mask |
+| [`config/depth-clock.conf`](../../config/depth-clock.conf) | tinggi band + daftar wallpaper beserta engine masknya |
 | [`script/depth-ctl`](../../script/depth-ctl) | generate foreground dan kendali jendela |
+| [`MASK_TUNING.md`](MASK_TUNING.md) | engine mask, model rembg, hasil ukur, dan resep presisi |
 | `~/.cache/eww-depth-clock/foreground.png` | artefak hasil (di luar repo, git-ignored by nature) |
 
 Jam memakai daemon Eww utama yang dikelola `eww-ctl` — tidak ada daemon kedua
@@ -125,17 +126,24 @@ Semua langkah berjalan sekali per kombinasi wallpaper + ukuran layar, di
 
 1. Wallpaper di-resize dan di-crop persis seperti `awww` (`--resize crop`,
    gravity center), lalu diambil band atas setinggi `DEPTH_BAND_HEIGHT`.
-2. Selisih warna terhadap warna latar → threshold → silhouette awal.
-3. Lubang latar yang tertutup subjek diisi (`floodfill` dari pojok).
-4. Bintik debu kertas dibuang lewat filter luas komponen
-   (`area-threshold`).
-5. Masker di-erode 1 px lalu di-blur 0.8 px: tepi lembut tanpa garis latar.
-6. Masker dipakai sebagai alpha kanal pada potongan wallpaper, lalu di-crop
+2. Masker dibuat oleh **engine** yang dipilih untuk wallpaper itu:
+   - `key` — selisih warna terhadap warna latar → threshold → silhouette,
+     lubang latar di dalam subjek diisi (`floodfill` dari pojok), bintik debu
+     dibuang (`area-threshold`). Tanpa model, sekejap, butuh latar rata.
+   - `rembg` — model AI membuat masker (default `isnet-anime`), lalu dibersihkan
+     dengan `-level`, `-morphology Close` (menutup sliver latar di rambut),
+     erode 1 px, dan feather. Latar ramai/gradien tetap terpotong.
+3. Masker dipakai sebagai alpha kanal pada potongan wallpaper, lalu di-crop
    simetris terhadap tengah layar.
-7. Hasil divalidasi: cakupan masker harus 2–60% (kalau tidak, keying gagal dan
-   skrip berhenti dengan `[ERR]`), kanal alpha harus ada, pojok harus transparan.
+4. Hasil divalidasi: cakupan masker harus 2–60% (`key`) / 2–90% (`rembg`),
+   kanal alpha harus ada, pojok harus transparan; kalau tidak, skrip berhenti
+   dengan `[ERR]`.
 
-Hasilnya PNG kecil (484×580, ±390 KB), bukan wallpaper penuh.
+Semua langkah jalan di atas band saja, jadi wallpaper 8K tidak pernah diproses
+penuh. Hasilnya PNG kecil (484×580, ±390 KB), bukan wallpaper penuh.
+
+Detail model, angka ukur RAM/waktu, dan cara mengejar presisi ada di
+[`MASK_TUNING.md`](MASK_TUNING.md).
 
 ### Menambah wallpaper baru
 
@@ -143,41 +151,38 @@ Tambahkan satu baris ke `DEPTH_MASKS` di [`config/depth-clock.conf`](../../confi
 
 ```sh
 DEPTH_MASKS=(
-  "Nyx Bright.png|#F0EBD9|5|500"
+  "Nyx Bright.png|#F0EBD9|5|500"        # key, bentuk lama
+  "Katana Girl.jpg|rembg:isnet-anime"   # AI, latar apa pun
 )
 ```
 
-Format: `nama berkas|warna latar|toleransi %|luas bintik px`.
+Dua bentuk entri:
 
-- **Warna latar**: warna dominan di belakang subjek. Ambil dengan
-  `magick "<wallpaper>" -format %c histogram:info:- | sort -rn | head -3`.
-- **Toleransi**: 5 berhasil untuk latar kertas Nyx. Naikkan bila sisa latar
-  masih ikut; turunkan bila rambut/objek terang ikut terpotong.
-- **Luas bintik**: komponen lebih kecil dari ini dibuang, dihitung dalam
-  piksel wallpaper **asli** lalu diskala ke resolusi layar. `0` mematikan
-  filter.
+- `nama berkas|warna latar|toleransi %|luas bintik px` (atau eksplisit
+  `key:` di depannya) — keying warna, tanpa model.
+  - **Warna latar**: warna dominan di belakang subjek. Ambil dengan
+    `magick "<wallpaper>" -format %c histogram:info:- | sort -rn | head -3`.
+  - **Toleransi**: 5 berhasil untuk latar kertas Nyx. Naikkan bila sisa latar
+    masih ikut; turunkan bila rambut/objek terang ikut terpotong.
+  - **Luas bintik**: komponen lebih kecil dari ini dibuang, dihitung dalam
+    piksel wallpaper **asli** lalu diskala ke resolusi layar. `0` mematikan.
+- `nama berkas|rembg[:model]` — cutout AI. Dipakai untuk latar ramai, gradien,
+  atau subjek berambut detail. `rembg` saja memakai `DEPTH_REMBG_MODEL`;
+  `isnet-anime` paling presisi di mesin ini (±3,5 menit sekali bangun, lalu
+  di-cache), `u2netp` ±10 detik dengan tepi lebih kasar.
 
-Wallpaper dengan latar ramai (foto, gradien, banyak objek) **tidak** akan
-ter-key dengan baik. Skrip akan menolak bila cakupan masker di luar 2–60%, dan
-lapisan jam tetap tersembunyi untuk wallpaper itu (tidak ada masker = tidak ada
-foreground yang salah posisi).
+Wallpaper dengan latar ramai **tidak** akan ter-key dengan baik — pakai
+`rembg`. Kalau masker gagal, skrip menolak hasilnya (cakupan di luar rentang),
+dan lapisan jam tetap tersembunyi untuk wallpaper itu (tidak ada masker = tidak
+ada foreground yang salah posisi).
 
 ### Koreksi manual
 
-Kalau keying otomatis hampir benar, cara tercepat adalah mengedit masker hasil
-sekali dan menyimpannya sebagai masker manual:
-
-```sh
-# hasil antara ada di direktori sementara; untuk koreksi, jalankan langkah
-# yang sama secara manual ke /tmp, edit dengan editor gambar (GIMP/Krita),
-# lalu simpan sebagai PNG grayscale selebar band.
-magick "<wallpaper>" -resize '1366x768^' -gravity center -extent '1366x768' \
-  -crop 1366x580+0+0 +repage /tmp/depth-band.png
-```
-
-Selama masker manual belum didukung sebagai input, ubah `toleransi` dan
-`luas bintik` lebih dulu; keduanya cukup untuk wallpaper bergaya ilustrasi
-dengan latar rata seperti Nyx.
+Kalau engine mana pun masih menyisakan latar, edit **masker** (bukan PNG
+hasilnya) dengan ImageMagick dan ikuti resep bertahap di
+[`MASK_TUNING.md`](MASK_TUNING.md) bagian 8. Sebelum itu, coba dulu naikkan
+`DEPTH_REFINE_LO` / `DEPTH_REFINE_CLOSE`; keduanya menutup sisa latar tanpa
+menyentuh kode.
 
 ## Ganti wallpaper
 
