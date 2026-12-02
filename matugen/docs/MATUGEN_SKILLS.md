@@ -994,6 +994,7 @@ Confirm the real output files exist and the app picked up the colors. If a reloa
 | Colors look wrong in the app | Wrong format for that app (`#` vs no `#`, `rgb()` wrapper, alpha order). Revisit section 6. |
 | Terminal ANSI colors all look the same | You used base16 on a monochrome-ish wallpaper. Use custom colors (section 5). |
 | Light mode unreadable | You hardcoded `dark` somewhere or the `black`/`white` ANSI mapping is too close to bg/fg. Use `default` and re-check contrast. |
+| Text disappears only in light mode | A text token was derived with `lighten` from a border/outline, or the app's unset theme tokens fell back to a dark base theme. Use mode-aware text roles (`on_surface_variant`, `text.muted`) and set every token the app supports. |
 | App ignores the generated file | The include/source line is missing or placed before the user's own values (it must come last in apps where later wins). |
 | Transparency looks broken | `rgba` alpha is 0-255, not CSS. Use `set_alpha` and verify, or append alpha hex digits to `hex`. |
 | `auto_lightness` / `lighten` fails | Filter differs by version. Fall back to plain `hex` or `set_lightness`. |

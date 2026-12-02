@@ -20,10 +20,14 @@ surface0 = "{{ surface.medium }}"
 surface1 = "{{ surface.high }}"
 surface_dim = "{{ surface.highest }}"
 
+sidebar_bg    = "reset"
+active_row_bg = "{{ surface.medium }}"
+selection_bg  = "{{ surface.highest }}"
+
 # ─────────────────────────────────────────────
 # Borders / muted UI
 # ─────────────────────────────────────────────
-overlay0 = "{{ border.default | to_color | lighten: 30 | format: hex }}"
+overlay0 = "{{ text.muted }}"
 overlay1 = "{{ border.active }}"
 
 # ─────────────────────────────────────────────
@@ -44,6 +48,6 @@ mauve  = "{{ accent.secondary }}"
 green  = "{{ status.success }}"
 yellow = "{{ status.warning }}"
 red    = "{{ status.error }}"
-blue   = "{{ status.warning_container }}"
+blue   = "{{ status.info }}"
 teal   = "{{ syntax.type }}"
-peach  = "{{ syntax.string }}"
+peach  = "{{ syntax.constant }}"

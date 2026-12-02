@@ -113,7 +113,7 @@ Pola `X` + `on_X` selalu berpasangan: `X` untuk latar, `on_X` untuk teks di atas
 |---|---|---|
 | `text.primary` | Teks utama | `source.css`, `herdr.toml`, `kitty.conf`, `nvim.lua`, `source.rasi` |
 | `text.secondary` | Teks kedua (judul, aksen teks) | `source.css`, `herdr.toml`, `kitty.conf`, `nvim.lua`, `source.scss`, `yazi-flavor.toml` |
-| `text.muted` | Teks redup | `source.css`, `nvim.lua`, `source.scss`, `yazi-flavor.toml`, `yazi-tmtheme.xml` |
+| `text.muted` | Teks redup | `source.css`, `herdr.toml`, `nvim.lua`, `source.scss`, `yazi-flavor.toml`, `yazi-tmtheme.xml` |
 | `text.subtle` | Lebih redup lagi (→ `extra.fg.dim` nvim) | `source.css`, `nvim.lua`, `source.scss` |
 | `text.faint` | Paling redup (→ `extra.fg.dim_muted` nvim) | sama seperti `text.subtle` |
 | `text.disabled` | Teks nonaktif | sama seperti `text.subtle` |
@@ -138,20 +138,20 @@ Pola `X` + `on_X` selalu berpasangan: `X` untuk latar, `on_X` untuk teks di atas
 
 | Key | Arti | Dipakai di |
 |---|---|---|
-| `border.default` | Garis/tepi biasa | `source.css`, `herdr.toml`, `lazygit.yml`, `nvim.lua`, `source.scss` |
-| `border.medium` | Garis pemisah (split) | `source.css`, `herdr.toml`, `lazygit.yml`, `nvim.lua`, `source.scss`, `yazi-flavor.toml`, `yazi-tmtheme.xml` |
+| `border.default` | Garis/tepi biasa | `source.css`, `lazygit.yml`, `nvim.lua`, `source.scss` |
+| `border.medium` | Garis pemisah (split) | `source.css`, `lazygit.yml`, `nvim.lua`, `source.scss`, `yazi-flavor.toml`, `yazi-tmtheme.xml` |
 | `border.active` | Garis saat fokus | `source.css`, `herdr.toml`, `kitty.conf`, `lazygit.yml`, `nvim.lua`, `source.rasi`, `source.scss` |
 
 ### 3.8 `status.*`
 
 | Key | Arti | Dipakai di |
 |---|---|---|
-| `status.info` | Informasi | `source.css`, `nvim.lua`, `source.scss` |
+| `status.info` | Informasi | `source.css`, `herdr.toml`, `nvim.lua`, `source.scss` |
 | `status.success` | Sukses (git add, dsb.) | `source.css`, `herdr.toml`, `nvim.lua`, `source.scss` |
 | `status.warning` | Peringatan | `source.css`, `herdr.toml`, `nvim.lua`, `source.scss`, `yazi-flavor.toml` |
 | `status.error` | Galat | `source.css`, `herdr.toml`, `lazygit.yml`, `nvim.lua`, `source.scss`, `yazi-flavor.toml` |
 | `status.critical` | Galat berat | `source.css`, `nvim.lua`, `source.scss` |
-| `status.warning_container` | Latar peringatan | `source.css`, `herdr.toml`, `nvim.lua`, `source.scss` |
+| `status.warning_container` | Latar peringatan | `source.css`, `nvim.lua`, `source.scss` |
 | `status.error_container` | Latar galat | —ⁱ |
 
 ### 3.9 `effect.*`
@@ -165,7 +165,7 @@ Pola `X` + `on_X` selalu berpasangan: `X` untuk latar, `on_X` untuk teks di atas
 
 ### 3.10 `syntax.*` — kosakata kode (27 token)
 
-Nama token sengaja **universal** (bukan nama plugin) supaya semua tool memetakan dari kosakata yang sama. Semua 27 key di bawah dipakai oleh `nvim.lua`; `herdr.toml` membaca `string` & `type`, `lazygit.yml` membaca `keyword`, dan `yazi-tmtheme.xml` membaca 26 key (semua kecuali `statement`).
+Nama token sengaja **universal** (bukan nama plugin) supaya semua tool memetakan dari kosakata yang sama. Semua 27 key di bawah dipakai oleh `nvim.lua`; `herdr.toml` membaca `type` & `constant`, `lazygit.yml` membaca `keyword`, dan `yazi-tmtheme.xml` membaca 26 key (semua kecuali `statement`).
 
 | Kelompok | Key |
 |---|---|
