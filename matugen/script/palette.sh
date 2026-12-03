@@ -17,6 +17,7 @@ depth_ctl=$repo/eww/script/depth-ctl
 
 dry_run=0
 scheme=""
+mode=""
 source_path=""
 wanted=()
 
@@ -68,6 +69,7 @@ render() {
             cfg=$root/core/palette/wallpaper-based/config.toml
             cmd=(matugen image "$src" --source-color-index 0 -c "$cfg")
             [[ -n $scheme ]] && cmd+=(--type "$scheme")
+            [[ -n $mode ]] && cmd+=(--mode "$mode")
             ;;
         *)
             fail "sumber harus gambar (png/jpg/webp) atau blueprint .json: $src"
@@ -107,6 +109,7 @@ render() {
         return 1
     fi
     [[ -n $scheme ]] && suffix=" (scheme $scheme)"
+    [[ -n $mode ]] && suffix+=" (mode $mode)"
     ok "matugen/$name: $count berkas, current -> generated/matugen/$name$suffix"
 }
 
@@ -343,6 +346,8 @@ usage: palette.sh [options] [source] [consumer ...]
   -n, --dry-run     print the actions, change nothing
   -s, --scheme <nama>  skema matugen untuk sumber gambar, mis. scheme-vibrant
                     (default: skema yang sekarang, scheme-tonal-spot)
+  -m, --mode <light|dark>  mode palet untuk sumber gambar
+                    (default: dark, mode bawaan matugen)
   -l, --list        print known consumers
   -h, --help        this text
 
@@ -372,7 +377,7 @@ dispatch() {
 }
 
 main() {
-    local arg ext
+    local arg ext option
     while (( $# )); do
         arg=$1
         shift
@@ -396,6 +401,23 @@ main() {
                     return 2
                 fi
                 ;;
+            -m|--mode)
+                if (( ! $# )) || [[ -z $1 ]]; then
+                    fail "--mode butuh light atau dark"
+                    usage >&2
+                    return 2
+                fi
+                mode=$1
+                shift
+                ;;
+            --mode=*)
+                mode=${arg#*=}
+                if [[ -z $mode ]]; then
+                    fail "--mode butuh light atau dark"
+                    usage >&2
+                    return 2
+                fi
+                ;;
             -h|--help) usage; return 0 ;;
             -*) fail "opsi tidak dikenal: $arg"; usage >&2; return 2 ;;
             *)
@@ -408,10 +430,23 @@ main() {
         esac
     done
 
-    # --scheme is a matugen image option; a blueprint already carries its colours.
-    if [[ -n $scheme ]]; then
+    case $mode in
+        ''|light|dark) ;;
+        *)
+            fail "--mode hanya light atau dark: $mode"
+            usage >&2
+            return 2
+            ;;
+    esac
+
+    # --scheme and --mode are matugen image options; a blueprint already
+    # carries its colours and mode.
+    if [[ -n $scheme || -n $mode ]]; then
+        option=""
+        [[ -n $scheme ]] && option="--scheme"
+        [[ -n $mode ]] && option="${option:+$option dan }--mode"
         if [[ -z $source_path ]]; then
-            fail "--scheme butuh sumber gambar"
+            fail "$option butuh sumber gambar"
             usage >&2
             return 2
         fi
@@ -420,7 +455,7 @@ main() {
         case $ext in
             png|jpg|jpeg|webp|gif|bmp) ;;
             *)
-                fail "--scheme hanya untuk sumber gambar (blueprint sudah membawa warna)"
+                fail "$option hanya untuk sumber gambar (blueprint sudah membawa warna)"
                 return 2
                 ;;
         esac

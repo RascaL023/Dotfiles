@@ -126,6 +126,40 @@ class MatugenCtlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("--type", result.stdout)
 
+    def test_palette_dry_run_forwards_a_mode_for_images(self):
+        image = self.root / "wall.png"
+        image.write_bytes(b"")
+        result = self.call("palette", "--dry-run", str(image), "--mode", "light")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--mode light", result.stdout)
+
+    def test_palette_mode_accepts_the_equals_form(self):
+        image = self.root / "wall.png"
+        image.write_bytes(b"")
+        result = self.call("palette", "--dry-run", str(image), "--mode=dark")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--mode dark", result.stdout)
+
+    def test_palette_without_mode_keeps_the_matugen_default(self):
+        image = self.root / "wall.png"
+        image.write_bytes(b"")
+        result = self.call("palette", "--dry-run", str(image))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("--mode", result.stdout)
+
+    def test_palette_mode_rejects_unknown_values(self):
+        image = self.root / "wall.png"
+        image.write_bytes(b"")
+        result = self.call("palette", "--dry-run", str(image), "--mode", "amoled")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--mode hanya light atau dark", result.stderr)
+
+    def test_palette_mode_rejects_blueprints(self):
+        blueprint = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/light.json"
+        result = self.call("palette", str(blueprint), "--mode", "light")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("hanya untuk sumber gambar", result.stderr)
+
     def test_palette_scheme_needs_a_value(self):
         result = self.call("palette", "--scheme")
         self.assertEqual(result.returncode, 2)

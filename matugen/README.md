@@ -9,6 +9,7 @@ konsumen diurus di folder ini.
 ```bash
 ~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png
 ~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png --scheme scheme-vibrant
+~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png --mode light
 ~/.config/matugen/matugen-ctl palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
 ~/.config/matugen/matugen-ctl feel default
 ~/.config/matugen/matugen-ctl reload css
@@ -34,6 +35,13 @@ itu, matugen memakai skema yang sekarang (`scheme-tonal-spot`), jadi perilaku
 lama tidak berubah. Blueprint `.json` menolak `--scheme` (exit `2`) karena
 warnanya sudah tertulis di berkas; daftar nama yang sah ada di
 `matugen image --help`.
+
+`--mode <light|dark>` (atau `-m`) juga hanya berlaku untuk sumber gambar:
+nilainya diteruskan sebagai `matugen image --mode`. Tanpa opsi itu matugen
+memakai `dark`, jadi perilaku lama tidak berubah. Blueprint `.json` menolak
+`--mode` (exit `2`) karena warnanya (dan modenya) sudah tertulis di berkas.
+Template alur A membaca `is_dark_mode`, jadi warna yang hanya cocok untuk satu
+mode bisa dibatasi ke mode itu.
 
 Exit: `0` berhasil, `1` render/reload gagal, `2` salah pakai, `127` matugen tidak
 ada di `PATH`.
