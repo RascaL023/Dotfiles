@@ -173,7 +173,7 @@ Dot notation reaches nested values: `{{ colors.primary.default.hex }}`, `{{ mode
 
 ### 2.3 Other keywords
 
-- `{{ mode }}` prints the active mode.
+- `{{ mode }}` prints the active mode. `mode` and `is_dark_mode` exist only in the `matugen image` render context; `matugen json` has neither, so Flow B templates must not read them (verified on 4.2.0: `ResolveError`, and the `if` fails with `You can only use if conditions with Booleans`).
 - `{{ image }}` prints the wallpaper path (only when `matugen image` was used).
 - `{{ custom.<key> }}` prints a value from `[config.custom_keywords]`.
 - `{{ colors.source_color.default.hex }}` is the source color.
@@ -188,6 +188,11 @@ Dot notation reaches nested values: `{{ colors.primary.default.hex }}`, `{{ mode
   light-only content
 <* endif *>
 ```
+
+One branch per line is fine; the two tag lines collapse into a blank line, which
+TOML/INI/kitty configs accept. Comparisons are not supported: `<* if {{ mode }} == "dark" *>` is
+a parse error, so branch on the boolean `is_dark_mode` instead. This block renders
+only under `matugen image` (see 2.3).
 
 ```
 <* for name, value in colors *>
