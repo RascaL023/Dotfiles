@@ -5,7 +5,6 @@
 ## Except for testing.
 
 
-
 [colors.vi_mode_cursor]
 text            = "CellBackground"
 cursor          = "CellForeground"
