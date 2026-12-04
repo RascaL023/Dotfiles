@@ -29,23 +29,23 @@ text                    = "{{ colors.on_secondary_container.light.hex }}"
 background              = "{{ colors.secondary_container.light.hex }}"
 
 [colors.normal]
-black                   = "{{ colors.surface.light.hex }}"
+black                   = "{{ colors.surface_container_lowest.light.hex }}"
 red                     = "{{ colors.error.light.hex }}"
 green                   = "{{ colors.tertiary.light.hex }}"
 yellow                  = "{{ colors.secondary.light.hex }}"
 blue                    = "{{ colors.primary.light.hex }}"
-magenta                 = "{{ colors.tertiary_fixed_dim.light.hex }}"
-cyan                    = "{{ colors.secondary_fixed_dim.light.hex | lighten: -30 }}"
-white                   = "{{ colors.on_surface.light.hex }}"
+magenta                 = "{{ colors.tertiary.light.hex | lighten: 10 }}"
+cyan                    = "{{ colors.secondary.light.hex | lighten: 10 }}"
+white                   = "{{ colors.on_surface_variant.light.hex }}"
 
 [colors.bright]
 black                   = "{{ colors.outline.light.hex }}"
-red                     = "{{ colors.error.light.hex | blend: {{ colors.primary.light.hex }}, 0.1 | lighten: 5.0 }}"
-green                   = "{{ colors.tertiary_container.light.hex }}"
-yellow                  = "{{ colors.secondary_container.light.hex }}"
-blue                    = "{{ colors.primary_container.light.hex }}"
-magenta                 = "{{ colors.tertiary_fixed.light.hex }}"
-cyan                    = "{{ colors.secondary_fixed.light.hex }}"
+red                     = "{{ colors.error.light.hex | blend: {{ colors.primary.light.hex }}, 0.1 | lighten: 10.0 }}"
+green                   = "{{ colors.on_tertiary_container.light.hex }}"
+yellow                  = "{{ colors.on_secondary_container.light.hex }}"
+blue                    = "{{ colors.on_primary_container.light.hex }}"
+magenta                 = "{{ colors.tertiary.light.hex | lighten: -8 }}"
+cyan                    = "{{ colors.secondary.light.hex | lighten: -8 }}"
 white                   = "{{ colors.on_surface.light.hex }}"
 
 [colors.search.matches]
