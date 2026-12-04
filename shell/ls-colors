@@ -1,0 +1,105 @@
+# LS_COLORS for `ls`, shared by fish and bash.
+#
+# Only ANSI slots (0/1, 30-37, 90-97) appear here: no 38;5 / 38;2 and no
+# background. That is what lets these colours follow the terminal palette the
+# wallpaper render already sets — no per-theme render, no contrast gate.
+# One key=value per line; blank lines and '#' comments are skipped by the
+# loaders in shell/fish/init.fish and shell/bash/bashrc.
+
+# Base entries.
+no=0
+fi=0
+di=01;94
+ln=01;96
+mh=90
+or=01;91
+
+# Special files.
+pi=33
+so=01;96
+bd=01;33
+cd=33
+do=01;95
+ex=01;92
+su=01;91
+sg=01;91
+ca=90
+mi=01;91
+
+# Directories with extra bits.
+st=01;94
+ow=01;94
+tw=01;94
+
+# Archives.
+*.7z=01;91
+*.bz2=01;91
+*.gz=01;91
+*.jar=01;91
+*.rar=01;91
+*.tar=01;91
+*.tbz2=01;91
+*.tgz=01;91
+*.txz=01;91
+*.war=01;91
+*.xz=01;91
+*.zip=01;91
+*.zst=01;91
+
+# Images and media.
+*.bmp=01;95
+*.gif=01;95
+*.jpeg=01;95
+*.jpg=01;95
+*.png=01;95
+*.svg=01;95
+*.tiff=01;95
+*.webp=01;95
+*.flac=01;95
+*.m4a=01;95
+*.mkv=01;95
+*.mov=01;95
+*.mp3=01;95
+*.mp4=01;95
+*.ogg=01;95
+*.opus=01;95
+*.wav=01;95
+*.webm=01;95
+
+# Documents.
+*.doc=01;93
+*.docx=01;93
+*.epub=01;93
+*.md=01;93
+*.odt=01;93
+*.pdf=01;93
+*.txt=01;93
+
+# Source and configuration.
+*.c=96
+*.css=96
+*.fish=96
+*.go=96
+*.h=96
+*.html=96
+*.js=96
+*.json=96
+*.jsx=96
+*.kdl=96
+*.lua=96
+*.py=96
+*.rs=96
+*.sh=96
+*.toml=96
+*.ts=96
+*.tsx=96
+*.yaml=96
+*.yml=96
+
+# Noise: logs, backups, editor leftovers.
+*.bak=90
+*.log=90
+*.orig=90
+*.swp=90
+*.tmp=90
+*~=90

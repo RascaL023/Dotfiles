@@ -257,6 +257,24 @@ Rules:
 
 ---
 
+## Shell colours
+
+- `shell/ls-colors` is a **static** table (`key=value` per line, ANSI slots only:
+  `0`/`1`, `30`–`37`, `90`–`97`). No `38;5`, no `38;2`, no background, no render
+  step: `ls` follows the terminal palette the palette render already set, so a
+  theme change never regenerates it and never fails a gate over it.
+- Loaders: `shell/fish/init.fish` (synced to `~/.config/fish/theme`, sourced by
+  the single `conf.d/50-shell-theme.fish` shim that `shell/fish/install.sh`
+  writes) and `shell/bash/bashrc` (synced to `~/.bashrc`, resolves the table
+  from its own path, falls back to `dircolors -b`). Both skip blank and `#`
+  lines, so the table can stay commented.
+- Never write literal RGB values there: a fixed colour goes stale on the next
+  wallpaper, and the palette's ANSI slots are what keep the file types readable.
+  Bright slots (`90`–`97`) carry the file types; `90` is the dim slot for noise
+  (logs, backups, `mh`).
+
+---
+
 ## State & metadata
 
 - **Sync state:** `.synchronizer/state.tmp`, tab-separated `tool<TAB>original path`.
@@ -328,6 +346,7 @@ Rules:
 | `atlanta/README.md` | desktop CLI: verbs, providers, bar selection, idle/nightlight |
 | `rofi/README.md` | `rofi-ctl`: launcher layouts, wallpaper gallery, shell picker |
 | `waybar/README.md` | `waybar-ctl`: per-session config, process control, status |
+| `shell/README.md` | static `LS_COLORS` table, fish/bash loaders, fish install |
 | `matugen/docs/NVIM_MAPPING.md` | which palette key colors which Neovim highlight group |
 | `matugen/core/palette/kanagawa-dragon-lotus/blueprint/README.md` | every key of the Flow B blueprint JSON |
 | `hypr/docs/ROADMAP_V57.md` | Hyprland 0.57 migration (breaking changes), unimplemented features: recipes, verification steps, backlog |
@@ -345,11 +364,14 @@ verified against the repo, so a stale line is a bug.
 
 1. `git clone <repo-url> ~/.dotfile`
 2. `bash ~/.dotfile/.synchronizer/.sync.sh link`
-3. `bash ~/.dotfile/constellia/install.sh` — symlinks `constellia` into
+3. `bash ~/.dotfile/shell/fish/install.sh` — symlinks `~/.config/fish/theme`
+   into the repo and writes the one `conf.d/50-shell-theme.fish` hook that loads
+   `LS_COLORS`; without it fish has no `ls` colours.
+4. `bash ~/.dotfile/constellia/install.sh` — symlinks `constellia` into
    `~/.local/bin` and installs the fish completion. Autostart in `hypr/` and
    `niri/` calls that path, so without this step a new session starts no shell.
-4. Ensure `matugen` (4.x) is on `PATH`.
-5. Render both axes so `~/.myenv/theme/palette/current` and
+5. Ensure `matugen` (4.x) is on `PATH`.
+6. Render both axes so `~/.myenv/theme/palette/current` and
    `~/.myenv/theme/feel/current` exist:
    `matugen-ctl palette <source>` and `matugen-ctl feel default`.
 

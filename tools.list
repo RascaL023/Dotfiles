@@ -16,3 +16,5 @@ herdr:~/.config/herdr
 niri:~/.config/niri
 swaync:~/.config/swaync
 noctalia:~/.config/noctalia
+shell/fish:~/.config/fish/theme
+shell/bash/bashrc:~/.bashrc

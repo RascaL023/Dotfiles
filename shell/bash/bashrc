@@ -1,0 +1,50 @@
+# Reset
+RESET="\[\e[39m\]"
+
+# Colors (pakai 256-colors)
+FG_USER="\[\e[38;5;141m\]"     # ungu muda
+FG_HOST="\[\e[38;5;105m\]"     # ungu gelap
+FG_PATH="\[\e[38;5;183m\]"     # violet agak pink
+FG_SYMBOL="\[\e[38;5;135m\]"   # ungu medium
+FG_ARROW="\[\e[38;5;177m\]"    # magenta lembut
+
+
+# Prompt
+PS1="$FG_SYMBOL╭─$FG_SYMBOL  $FG_USER\u$RESET@$FG_HOST\h 󰓾 $FG_PATH\w\n$FG_SYMBOL╰─➤ $FG_ARROW󰢘 $RESET"
+
+# LS_COLORS: static ANSI table shared with fish (shell/ls-colors). It is
+# resolved through this file so a moved checkout keeps working; without it,
+# fall back to dircolors.
+shell_ls_colors="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../ls-colors"
+if [[ -r $shell_ls_colors ]]; then
+    LS_COLORS="$(grep -Ev '^[[:space:]]*(#|$)' "$shell_ls_colors" | paste -sd:)"
+    export LS_COLORS
+else
+    eval "$(dircolors -b)"
+fi
+
+# LS
+alias ls='ls --color=auto'
+
+# Grep
+alias grep='grep --color=auto'
+export GREP_COLORS='ms=01;36:mc=01;36:sl=01;35:cx=01;33:fn=35:ln=32:bn=32:se=36'
+export VISUAL=nvim
+export EDITOR=nvim
+
+# Diff
+alias diff='diff --color=auto'
+
+# Git
+git config --global color.ui auto
+
+eval "$(fzf --bash)"
+export GOPATH="$HOME/Documents/PUB/Code/Go"
+export PATH="$GOPATH/bin:$PATH"
+
+
+# Kiro CLI post block. Keep at the bottom of this file.
+[[ -f "${HOME}/.local/share/kiro-cli/shell/bashrc.post.bash" ]] && builtin source "${HOME}/.local/share/kiro-cli/shell/bashrc.post.bash"
+export PATH="$HOME/go/bin:$PATH"
+export PATH="$HOME/go/bin:$PATH"
+. "$HOME/.cargo/env"
