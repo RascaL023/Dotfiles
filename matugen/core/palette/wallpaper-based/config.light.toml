@@ -1,31 +1,31 @@
 [config]
 
 [templates.alacritty]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/alacritty.toml"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/alacritty.toml"
 output_path = "/alacritty/theme.toml"
 
 [templates.kitty]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/kitty.conf"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/kitty.conf"
 output_path = "/kitty/theme.conf"
 
 [templates.lazygit]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/lazygit.yml"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/lazygit.yml"
 output_path = "/lazygit/config.yml"
 
 [templates.css]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/source.css"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/source.css"
 output_path = "/css/theme.css"
 
 [templates.scss]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/source.scss"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/source.scss"
 output_path = "/scss/_theme.scss"
 
 [templates.rasi]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/source.rasi"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/source.rasi"
 output_path = "/rasi/theme.rasi"
 
 [templates.nvim]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/nvim.lua"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/nvim.lua"
 output_path = "/nvim/theme.lua"
 
 [templates.herdr]
@@ -41,7 +41,7 @@ input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/yazi-tmth
 output_path = "/yazi/tmtheme.xml"
 
 [templates.foot]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/foot.ini"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/foot.ini"
 output_path = "/foot/theme.ini"
 
 [templates.hypr]
@@ -53,5 +53,5 @@ input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/niri.kdl"
 output_path = "/niri/palette.kdl"
 
 [templates.wal]
-input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/colors.json"
+input_path  = "~/.config/matugen/core/palette/wallpaper-based/template/light/colors.json"
 output_path = "/wal/colors.json"

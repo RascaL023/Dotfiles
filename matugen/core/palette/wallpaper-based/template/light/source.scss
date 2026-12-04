@@ -1,0 +1,67 @@
+// ############################
+// ## Generated with Matugen ##
+// ############################
+// ## Manual edit is not recomended,
+// ## Except for testing.
+
+
+$foreground:               {{ colors.on_surface.light.hex }};
+$background:               {{ colors.surface.light.hex }};
+
+$black:                    {{ colors.surface.light.hex }};
+$red:                      {{ colors.error.light.hex }};
+$green:                    {{ colors.tertiary.light.hex }};
+$yellow:                   {{ colors.secondary.light.hex }};
+$blue:                     {{ colors.primary.light.hex }};
+$magenta:                  {{ colors.tertiary_fixed_dim.light.hex }};
+$cyan:                     {{ colors.secondary_fixed_dim.light.hex }};
+$white:                    {{ colors.on_surface.light.hex }};
+
+$black-bright:             {{ colors.surface_variant.light.hex }};
+$red-bright:               {{ colors.error_container.light.hex | blend: {{ colors.primary.light.hex }}, 0.6 | lighten: 40.0 }};
+$green-bright:             {{ colors.tertiary_container.light.hex }};
+$yellow-bright:            {{ colors.secondary_container.light.hex }};
+$blue-bright:              {{ colors.primary_container.light.hex }};
+$magenta-bright:           {{ colors.tertiary_fixed.light.hex }};
+$cyan-bright:              {{ colors.secondary_fixed.light.hex }};
+$white-bright:             {{ colors.on_surface.light.hex }};
+
+
+$primary-accent:           {{ colors.primary.light.hex }};
+$secondary-accent:         {{ colors.tertiary_fixed_dim.light.hex }};
+$on-primary:               {{ colors.on_primary.light.hex }};
+
+$text-primary:             {{ colors.on_surface.light.hex }};
+$text-secondary:           {{ colors.on_surface_variant.light.hex }};
+$text-muted:               {{ colors.outline.light.hex }};
+$text-link:                {{ colors.primary.light.hex }};
+$text-visited:             {{ colors.secondary_container.light.hex }};
+
+
+$layer-base:               {{ colors.surface.light.hex }};
+$layer-lowest:             {{ colors.surface_container_lowest.light.hex }};
+$layer-low:                {{ colors.surface_container_low.light.hex }};
+$layer-medium:             {{ colors.surface_container.light.hex }};
+$layer-high:               {{ colors.surface_container_high.light.hex }};
+$layer-highest:            {{ colors.surface_container_highest.light.hex }};
+
+
+$border-default:           {{ colors.surface_container_high.light.hex }};
+$border-active:            {{ colors.primary.light.hex }};
+$border-medium:            {{ colors.outline_variant.light.hex }};
+
+
+$status-success:           {{ colors.tertiary.light.hex }};
+$status-warning:           {{ colors.secondary.light.hex }};
+$status-error:             {{ colors.error.light.hex }};
+$status-critical:          {{ colors.error_container.light.hex | blend: {{ colors.primary.light.hex }}, 0.6 | lighten: 40.0 }};
+$status-info:              {{ colors.primary.light.hex }};
+
+
+$fg-dim:                   {{ colors.outline.light.hex }};
+$fg-dim-muted:             {{ colors.on_surface_variant.light.hex }};
+$fg-disabled:              {{ colors.outline_variant.light.hex }};
+
+
+$bg-conflict:              {{ colors.secondary_container.light.hex }};
+$bg-disk-usage:            {{ colors.surface_container_high.light.hex }};

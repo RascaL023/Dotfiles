@@ -53,8 +53,11 @@ script and the theming pipeline work with any compositor.
 │   │   └── template/{apps,hypr,niri}/    #   per-consumer templates
 │   ├── core/palette/                     # color templates, one dir per source
 │   │   ├── wallpaper-based/
-│   │   │   ├── config.toml               #   Flow A render config
-│   │   │   └── template/*                #   Flow A templates
+│   │   │   ├── config.dark.toml          #   Flow A render config, dark
+│   │   │   ├── config.light.toml         #   Flow A render config, light
+│   │   │   ├── template/dark/*           #   Flow A templates, dark only
+│   │   │   ├── template/light/*          #   Flow A templates, light only
+│   │   │   └── template/*                #   Flow A templates, mode-neutral
 │   │   └── kanagawa-dragon-lotus/
 │   │       ├── blueprint/*.json          #   Flow B palette (one per variant)
 │   │       ├── template/*                #   Flow B templates
@@ -143,7 +146,7 @@ validasi, dan delegasi reload dijelaskan di `noctalia/README.md`.
 
 | | Flow A — wallpaper | Flow B — fixed palette |
 |---|---|---|
-| Config | `matugen/core/palette/wallpaper-based/config.toml` | `matugen/core/palette/<theme>/config.toml` |
+| Config | `matugen/core/palette/wallpaper-based/config.<mode>.toml` | `matugen/core/palette/<theme>/config.toml` |
 | Palette source | the image | `blueprint/<variant>.json` (hand-written) |
 | Command | `matugen-ctl palette <wallpaper>` | `matugen-ctl palette <blueprint>.json` |
 | Template vocabulary | `{{ colors.<role>.<scheme>.<format> }}` | root-level keys: `{{ accent.primary }}`, `{{ syntax.keyword }}` |
@@ -152,8 +155,14 @@ validasi, dan delegasi reload dijelaskan di `noctalia/README.md`.
 
 Rules:
 
-- **Separate config per flow.** Adding a Flow B template to `matugen/core/palette/wallpaper-based/config.toml`
+- **Separate config per flow.** Adding a Flow B template to `matugen/core/palette/wallpaper-based/config.<mode>.toml`
   breaks every `matugen image` run (no `accent.*` in a Material You palette).
+- **Flow A is per mode.** One config per mode (`config.dark.toml`, `config.light.toml`),
+  picked by `matugen/script/palette.sh`. Nine templates live in `template/dark/`
+  and `template/light/` with the mode written into every token; five shared ones
+  (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`, `niri`) stay in `template/` on
+  `.default`, so they still follow `--mode`. A mode-sensitive edit belongs in
+  both copies, a shared edit in neither.
 - **`output_path` is relative** in both palette configs (`/kitty/theme.conf`),
   exactly like the feel configs: `matugen/script/palette.sh` supplies
   `-p ~/.myenv/theme/palette/generated/matugen/<palette>`, validates the result, then flips

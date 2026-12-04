@@ -1,0 +1,42 @@
+// ############################
+// ## Generated with Matugen ##
+// ############################
+// ## Manual edit is not recomended,
+// ## Except for testing.
+
+
+* {
+  // ── Aksen ──
+  accent-primary        : {{ colors.primary.dark.hex }};
+  accent-secondary      : {{ colors.secondary.dark.hex }};
+  accent-on             : {{ colors.on_primary.dark.hex }};
+  accent-prompt         : {{ colors.primary.dark.hex | lighten: -10 }};
+
+  // ── Teks ──
+  text-primary          : {{ colors.on_surface.dark.hex }};
+  text-secondary        : {{ colors.on_surface_variant.dark.hex }};
+  text-muted            : {{ colors.on_surface_variant.dark.rgba | set_alpha: 0.7 }};
+
+  // ── Layer (urutan dan pemetaan mengikuti palet CSS) ──
+  layer-base            : {{ colors.surface.dark.hex }};
+  layer-mantle          : {{ colors.surface_container_low.dark.hex }};
+  layer-crust           : {{ colors.surface_container_lowest.dark.hex }};
+  layer-surface         : {{ colors.surface_container.dark.hex }};
+  layer-surface-raised  : {{ colors.surface_container_high.dark.hex }};
+  layer-surface-overlay : {{ colors.surface_container_highest.dark.hex }};
+
+  // ── Border ──
+  border-default        : {{ colors.surface_container_high.dark.hex }};
+  border-active         : {{ colors.primary.dark.hex }};
+  border-medium         : {{ colors.outline_variant.dark.hex }};
+
+  // ── Seleksi ──
+  selection-bg          : {{ colors.primary.dark.hex | lighten: -10 }};
+  selection-fg          : {{ colors.surface.dark.hex }};
+  // selection-accent-bg : {{ colors.secondary_container.dark.hex }};
+  selection-accent-bg   : {{ colors.secondary.dark.hex | lighten: -10 }};
+
+  // ── Efek ──
+  effect-scrim          : {{ colors.scrim.dark.hex_alpha | to_color | set_alpha: 0.3 | format: hex_alpha }};
+
+}

@@ -1,0 +1,42 @@
+// #############################
+// ## Generated with Noctalia ##
+// #############################
+// ## Manual edit is not recommended,
+// ## Except for testing.
+
+
+* {
+  // ── Aksen ──
+  accent-primary        : {{ colors.primary.light.hex }};
+  accent-secondary      : {{ colors.secondary.light.hex }};
+  accent-on             : {{ colors.on_primary.light.hex }};
+  accent-prompt         : {{ colors.primary.light.hex | lighten: -10 }};
+
+  // ── Teks ──
+  text-primary          : {{ colors.on_surface.light.hex }};
+  text-secondary        : {{ colors.on_surface_variant.light.hex }};
+  text-muted            : {{ colors.on_surface_variant.light.rgba | set_alpha: 0.7 }};
+
+  // ── Layer (urutan dan pemetaan mengikuti palet CSS) ──
+  layer-base            : {{ colors.surface.light.hex }};
+  layer-mantle          : {{ colors.surface_container_low.light.hex }};
+  layer-crust           : {{ colors.surface_container_lowest.light.hex }};
+  layer-surface         : {{ colors.surface_container.light.hex }};
+  layer-surface-raised  : {{ colors.surface_container_high.light.hex }};
+  layer-surface-overlay : {{ colors.surface_container_highest.light.hex }};
+
+  // ── Border ──
+  border-default        : {{ colors.surface_container_high.light.hex }};
+  border-active         : {{ colors.primary.light.hex }};
+  border-medium         : {{ colors.outline_variant.light.hex }};
+
+  // ── Seleksi ──
+  selection-bg          : {{ colors.primary.light.hex | lighten: -10 }};
+  selection-fg          : {{ colors.surface.light.hex }};
+  // selection-accent-bg : {{ colors.secondary_container.light.hex }};
+  selection-accent-bg   : {{ colors.secondary.light.hex | lighten: -10 }};
+
+  // ── Efek ──
+  effect-scrim          : {{ colors.scrim.light.rgba | set_alpha: 0.3 }};
+
+}

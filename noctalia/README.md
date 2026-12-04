@@ -94,10 +94,20 @@ script/palette.sh                  palette workflow
 sync.toml                          user template + hook for GUI palette sync
 core/palette/palette-dump.json     dumps the resolved palette (dark + light)
 core/palette/wallpaper-based/
-  config.toml                      one [templates.*] per consumer
-  template/                        templates
+  config.dark.toml                 one [templates.*] per consumer, dark mode
+  config.light.toml                the same list for light mode
+  template/                        mode-neutral templates (niri, hypr, herdr, yazi)
+  template/dark/                   templates that read colors.<role>.dark
+  template/light/                  templates that read colors.<role>.light
 docs/NOCTALIA_SKILLS.md            template syntax, engine limits, testing
 ```
+
+Colour templates are split per mode, because the engine cannot branch on the
+mode: `lighten`/`darken` move a colour in one direction regardless of the
+background, so one shared file is always wrong in one of the two modes (a
+negative shift that dims a dark palette turns a light one nearly black). Each
+file names its mode explicitly (`colors.error.dark.hex`), which also makes the
+render independent of `--default-mode`.
 
 Template authoring rules and verified engine limits live in
 [`docs/NOCTALIA_SKILLS.md`](docs/NOCTALIA_SKILLS.md).

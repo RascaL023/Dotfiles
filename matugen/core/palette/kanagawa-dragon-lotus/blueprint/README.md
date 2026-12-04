@@ -16,7 +16,7 @@ Blueprint = **palet warna yang ditulis tangan**, bukan hasil matugen. Ini kebali
 |---|---|---|
 | Sumber warna | gambar wallpaper | JSON yang ditulis manusia |
 | Yang menentukan warna | matugen (Material You) | kamu, di editor |
-| Perintah | `matugen image <gambar> -c matugen/core/palette/wallpaper-based/config.toml` | `matugen json <blueprint.json> -c .../config.toml` |
+| Perintah | `matugen image <gambar> -c matugen/core/palette/wallpaper-based/config.<mode>.toml` | `matugen json <blueprint.json> -c .../config.toml` |
 | Kosakata template | `{{ colors.<role>.default.hex }}` | `{{ accent.primary }}`, `{{ syntax.keyword }}`, dst. |
 | Output | `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…` | `~/.myenv/theme/palette/generated/matugen/kanagawa-dragon-lotus/<tool>/…` |
 

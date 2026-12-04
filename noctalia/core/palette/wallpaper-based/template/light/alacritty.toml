@@ -1,0 +1,68 @@
+#############################
+## Generated with Noctalia ##
+#############################
+## Manual edit is not recommended,
+## Except for testing.
+
+
+[colors.vi_mode_cursor]
+text            = "CellBackground"
+cursor          = "CellForeground"
+
+
+############
+## Colors ##
+############
+
+[colors.primary]
+background              = "{{ colors.surface.light.hex }}"
+foreground              = "{{ colors.on_surface.light.hex }}"
+bright_foreground       = "{{ colors.on_surface.light.hex }}"
+
+[colors.cursor]
+text                    = "{{ colors.on_primary.light.hex }}"
+cursor                  = "{{ colors.primary.light.hex }}"
+
+[colors.selection]
+text                    = "{{ colors.on_secondary_container.light.hex }}"
+background              = "{{ colors.secondary_container.light.hex }}"
+
+[colors.normal]
+black                   = "{{ colors.surface_container_lowest.light.hex }}"
+red                     = "{{ colors.error.light.hex }}"
+green                   = "{{ colors.tertiary.light.hex }}"
+yellow                  = "{{ colors.secondary.light.hex }}"
+blue                    = "{{ colors.primary.light.hex }}"
+magenta                 = "{{ colors.tertiary.light.hex | lighten: 10 }}"
+cyan                    = "{{ colors.secondary.light.hex | lighten: 10 }}"
+white                   = "{{ colors.on_surface_variant.light.hex }}"
+
+[colors.bright]
+black                   = "{{ colors.outline.light.hex }}"
+red                     = "{{ colors.error.light.hex | lighten: 10 }}"
+green                   = "{{ colors.on_tertiary_container.light.hex }}"
+yellow                  = "{{ colors.on_secondary_container.light.hex }}"
+blue                    = "{{ colors.on_primary_container.light.hex }}"
+magenta                 = "{{ colors.tertiary.light.hex | lighten: -8 }}"
+cyan                    = "{{ colors.secondary.light.hex | lighten: -8 }}"
+white                   = "{{ colors.on_surface.light.hex }}"
+
+[colors.search.matches]
+foreground              = "{{ colors.on_secondary_container.light.hex }}"
+background              = "{{ colors.secondary_container.light.hex }}"
+
+[colors.search.focused_match]
+foreground              = "{{ colors.on_primary.light.hex }}"
+background              = "{{ colors.primary.light.hex }}"
+
+[colors.footer_bar]
+background              = "{{ colors.surface_container.light.hex }}"
+foreground              = "{{ colors.on_surface.light.hex }}"
+
+[colors.hints.start]
+foreground              = "{{ colors.on_secondary_container.light.hex }}"
+background              = "{{ colors.secondary.light.hex }}"
+
+[colors.hints.end]
+foreground              = "{{ colors.secondary.light.hex }}"
+background              = "{{ colors.surface.light.hex }}"

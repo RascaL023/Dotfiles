@@ -1,0 +1,29 @@
+{
+    "meta": "Generated with matugen",
+    "wallpaper": "{{ image }}",
+
+    "special": {
+        "background": "{{ colors.surface.light.hex }}",
+        "foreground": "{{ colors.on_surface.light.hex }}",
+        "cursor":     "{{ colors.primary.light.hex }}"
+    },
+    "colors": {
+        "color0":   "{{ colors.surface.light.hex }}",
+        "color1":   "{{ colors.error.light.hex }}",
+        "color2":   "{{ colors.tertiary.light.hex }}",
+        "color3":   "{{ colors.secondary.light.hex }}",
+        "color4":   "{{ colors.primary.light.hex }}",
+        "color5":   "{{ colors.tertiary_fixed.light.hex }}",
+        "color6":   "{{ colors.secondary_fixed.light.hex }}",
+        "color7":   "{{ colors.on_surface.light.hex }}",
+        "color8":   "{{ colors.outline.light.hex }}",
+        "color9":   "{{ colors.error.light.hex | lighten: 20.0 }}",
+        "color10":  "{{ colors.primary.light.hex | lighten: 12.0 }}",
+        "color11":  "{{ colors.secondary.light.hex | lighten: 12.0 }}",
+        "color12":  "{{ colors.primary_fixed.light.hex }}",
+        "color13":  "{{ colors.tertiary.light.hex | lighten: 8.0 }}",
+        "color14":  "{{ colors.secondary_fixed.light.hex }}",
+        "color15":  "{{ colors.on_surface.light.hex }}"
+    }
+
+}

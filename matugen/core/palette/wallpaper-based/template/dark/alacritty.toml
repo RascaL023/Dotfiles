@@ -1,0 +1,70 @@
+############################
+## Generated with Matugen ##
+############################
+## Manual edit is not recomended,
+## Except for testing.
+
+
+
+[colors.vi_mode_cursor]
+text            = "CellBackground"
+cursor          = "CellForeground"
+
+
+############
+## Colors ##
+############
+
+[colors.primary]
+background              = "{{ colors.surface.dark.hex }}"
+foreground              = "{{ colors.on_surface.dark.hex }}"
+bright_foreground       = "{{ colors.on_surface.dark.hex }}"
+
+[colors.cursor]
+text                    = "{{ colors.on_primary.dark.hex }}"
+cursor                  = "{{ colors.primary.dark.hex }}"
+
+[colors.selection]
+text                    = "{{ colors.on_secondary_container.dark.hex }}"
+background              = "{{ colors.secondary_container.dark.hex }}"
+
+[colors.normal]
+black                   = "{{ colors.surface.dark.hex }}"
+red                     = "{{ colors.error.dark.hex }}"
+green                   = "{{ colors.tertiary.dark.hex }}"
+yellow                  = "{{ colors.secondary.dark.hex }}"
+blue                    = "{{ colors.primary.dark.hex }}"
+magenta                 = "{{ colors.tertiary_fixed_dim.dark.hex }}"
+cyan                    = "{{ colors.secondary_fixed_dim.dark.hex }}"
+white                   = "{{ colors.on_surface.dark.hex }}"
+
+[colors.bright]
+black                   = "{{ colors.outline.dark.hex }}"
+red                     = "{{ colors.error.dark.hex | blend: {{ colors.primary.dark.hex }}, 0.1 | set_lightness: 65.0 }}"
+
+green                   = "{{ colors.tertiary_container.dark.hex }}"
+yellow                  = "{{ colors.secondary_container.dark.hex }}"
+blue                    = "{{ colors.primary_container.dark.hex }}"
+magenta                 = "{{ colors.tertiary_fixed.dark.hex }}"
+cyan                    = "{{ colors.secondary_fixed.dark.hex }}"
+white                   = "{{ colors.on_surface.dark.hex }}"
+
+[colors.search.matches]
+foreground              = "{{ colors.on_secondary_container.dark.hex }}"
+background              = "{{ colors.secondary_container.dark.hex }}"
+
+[colors.search.focused_match]
+foreground              = "{{ colors.on_primary.dark.hex }}"
+background              = "{{ colors.primary.dark.hex }}"
+
+[colors.footer_bar]
+background              = "{{ colors.surface_container.dark.hex }}"
+foreground              = "{{ colors.on_surface.dark.hex }}"
+
+[colors.hints.start]
+foreground              = "{{ colors.on_secondary_container.dark.hex }}"
+background              = "{{ colors.secondary.dark.hex }}"
+
+[colors.hints.end]
+foreground              = "{{ colors.secondary.dark.hex }}"
+background              = "{{ colors.surface.dark.hex }}"

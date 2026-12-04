@@ -32,8 +32,8 @@ Repo rules (from `AGENTS.md`):
 
 **A. Wallpaper-derived ("wallpaper-based") theme** — sections 1–11 below
 - Command: `~/.dotfile/matugen/matugen-ctl palette <wallpaper>` (`matugen image <wallpaper> --source-color-index 0 -c <config> -p <store>` underneath)
-- Config: `matugen/core/palette/wallpaper-based/config.toml` (`alacritty`, `kitty`, `lazygit`, `scss`, `rasi`, …)
-- Templates: `matugen/core/palette/wallpaper-based/template/*`, using Material roles `{{ colors.<role>.default.hex }}`.
+- Config: `matugen/core/palette/wallpaper-based/config.<mode>.toml` (`alacritty`, `kitty`, `lazygit`, `scss`, `rasi`, …) — one per mode.
+- Templates: `matugen/core/palette/wallpaper-based/template/<mode>/*` for the nine that differ per mode, using Material roles `{{ colors.<role>.<mode>.hex }}`; `…/template/*` for the five shared ones (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`, `niri`) on `{{ colors.<role>.default.hex }}`.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…`
 - Only run `matugen image` when the user asks for wallpaper theming. Always pass `--source-color-index 0`.
 
@@ -42,7 +42,7 @@ Repo rules (from `AGENTS.md`):
   - `syntax` uses **universal semantic names** (`comment`, `keyword`, `function`, `string`, `type`, …) so every tool template maps from the same vocabulary.
 - Templates: `matugen/core/palette/<theme>/template/*`.
 - Command: `~/.dotfile/matugen/matugen-ctl palette <theme>/blueprint/<variant>.json` (`matugen json <blueprint.json> -c <theme-config.toml> -p <store>` underneath). The JSON is exposed **at the template root**, so templates read root-level keys (`{{ accent.primary }}`, `{{ syntax.keyword }}`) — never `colors.*`, and there is no `dark.*`/`light.*` wrapper: the variant you pass is the variant you get.
-- Config: use a **separate config per theme** (`core/palette/kanagawa-dragon-lotus/config.toml`). Do NOT add fixed-theme templates to `matugen/core/palette/wallpaper-based/config.toml`, otherwise every `matugen image` run fails because `accent.*` / `syntax.*` only exist in `json` mode.
+- Config: use a **separate config per theme** (`core/palette/kanagawa-dragon-lotus/config.toml`). Do NOT add fixed-theme templates to `matugen/core/palette/wallpaper-based/config.<mode>.toml`, otherwise every `matugen image` run fails because `accent.*` / `syntax.*` only exist in `json` mode.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/<theme>/<tool>/…` (here: `generated/matugen/kanagawa-dragon-lotus/nvim/`).
 
 ### Engine facts verified on this machine (matugen 4.2.0)
@@ -93,7 +93,7 @@ must match 1:1. Repeat with `light.json`.
 ## 0.5 Environment facts
 
 - Target version: **matugen 4.2.0** (check with `matugen --version`).
-- Config file (Linux): `~/.config/matugen/core/palette/wallpaper-based/config.toml` (override with `-c <FILE>`).
+- Config file (Linux): `~/.config/matugen/core/palette/wallpaper-based/config.<mode>.toml` (override with `-c <FILE>`).
 - Recommended template directory in this repo: `matugen/core/palette/<flow>/template/` (one file per consumer).
 - Subcommands: `image <path>`, `color <hex|rgb|hsl> <value>`, `json <file>`.
 - Useful flags (all confirmed from `matugen --help` on the user's machine):
@@ -891,13 +891,14 @@ Use this procedure for any app not listed:
 
 ## 7. Registering templates in `config.toml`
 
-Read the existing `~/.config/matugen/core/palette/wallpaper-based/config.toml` first, then **add** entries. Do not remove existing ones.
+Read the existing `~/.config/matugen/core/palette/wallpaper-based/config.<mode>.toml` first (both modes), then **add** entries. Do not remove existing ones.
 
-> **In this repo:** `matugen/core/palette/wallpaper-based/config.toml` is only for the wallpaper-derived (`wallpaper-based`) theme. The fixed palette (`kanagawa-dragon-lotus`) has its **own config** at `matugen/core/palette/kanagawa-dragon-lotus/config.toml` and is rendered with `matugen json <blueprint.json>` — never add those templates here (section 0B).
+> **In this repo:** `matugen/core/palette/wallpaper-based/config.<mode>.toml` is only for the wallpaper-derived (`wallpaper-based`) theme. The fixed palette (`kanagawa-dragon-lotus`) has its **own config** at `matugen/core/palette/kanagawa-dragon-lotus/config.toml` and is rendered with `matugen json <blueprint.json>` — never add those templates here (section 0B).
 
 The block below mirrors this repo; replace `<flow>` with `wallpaper-based` or
 `kanagawa-dragon-lotus`. Templates live in
-`matugen/core/palette/<flow>/template/`, and `output_path` is relative:
+`matugen/core/palette/<flow>/template/` (`…/template/<mode>/` for the nine
+per-mode ones in Flow A), and `output_path` is relative:
 `matugen-ctl` supplies the store prefix and flips `current` after validation.
 Reloads are centralized in `matugen/script/palette.sh`, so the palette configs
 carry no `post_hook`.

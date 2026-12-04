@@ -6,7 +6,9 @@ timeout_s=${RELOAD_TIMEOUT:-5}
 root=${HOME}/.dotfile/noctalia
 engine=noctalia
 palette=wallpaper-based
-render_cfg=$root/core/palette/$palette/config.toml
+# One config per mode: the templates address colors.<role>.<mode> explicitly,
+# so the config follows the mode the desktop is in.
+render_cfg=""
 settings=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/settings.toml
 dump=${XDG_CACHE_HOME:-$HOME/.cache}/noctalia/palette.json
 theme_root=${THEME_ROOT:-$HOME/.myenv/theme/palette}
@@ -144,8 +146,10 @@ render() {
             return 1
             ;;
     esac
+    mode=$(theme_mode)
+    render_cfg=$root/core/palette/$palette/config.$mode.toml
     if [[ ! -f $render_cfg ]]; then
-        fail "config render tidak ada: $render_cfg"
+        fail "config render tidak ada untuk mode $mode: $render_cfg"
         return 1
     fi
     if ! have noctalia; then
@@ -155,7 +159,6 @@ render() {
 
     out=$generated/$engine/$palette
     tmp=$generated/$engine/.$palette.tmp
-    mode=$(theme_mode)
     if (( dry_run )); then
         if [[ $src == *.json ]]; then
             printf '[dry]  render %s/%s: noctalia theme --theme-json %s -c %s (cwd %s, mode %s)\n' \

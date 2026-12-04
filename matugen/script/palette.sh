@@ -66,10 +66,12 @@ render() {
             ;;
         *.png|*.jpg|*.jpeg|*.webp|*.gif|*.bmp)
             name=wallpaper-based
-            cfg=$root/core/palette/wallpaper-based/config.toml
-            cmd=(matugen image "$src" --source-color-index 0 -c "$cfg")
+            # One config per mode: the nine templates that differ per mode address
+            # colors.<role>.<mode> explicitly, so the config picks the mode and
+            # the five shared ones follow --mode.
+            cfg=$root/core/palette/wallpaper-based/config.$mode.toml
+            cmd=(matugen image "$src" --source-color-index 0 -c "$cfg" --mode "$mode")
             [[ -n $scheme ]] && cmd+=(--type "$scheme")
-            [[ -n $mode ]] && cmd+=(--mode "$mode")
             ;;
         *)
             fail "sumber harus gambar (png/jpg/webp) atau blueprint .json: $src"
@@ -109,7 +111,7 @@ render() {
         return 1
     fi
     [[ -n $scheme ]] && suffix=" (scheme $scheme)"
-    [[ -n $mode ]] && suffix+=" (mode $mode)"
+    suffix+=" (mode $mode)"
     ok "matugen/$name: $count berkas, current -> generated/matugen/$name$suffix"
 }
 
@@ -346,8 +348,8 @@ usage: palette.sh [options] [source] [consumer ...]
   -n, --dry-run     print the actions, change nothing
   -s, --scheme <nama>  skema matugen untuk sumber gambar, mis. scheme-vibrant
                     (default: skema yang sekarang, scheme-tonal-spot)
-  -m, --mode <light|dark>  mode palet untuk sumber gambar
-                    (default: dark, mode bawaan matugen)
+  -m, --mode <light|dark>  mode palet untuk sumber gambar; memilih
+                    config.<mode>.toml (default: dark)
   -l, --list        print known consumers
   -h, --help        this text
 
@@ -440,7 +442,8 @@ main() {
     esac
 
     # --scheme and --mode are matugen image options; a blueprint already
-    # carries its colours and mode.
+    # carries its colours and mode. Only an option the caller passed counts
+    # here; the dark default is applied afterwards, once a render is due.
     if [[ -n $scheme || -n $mode ]]; then
         option=""
         [[ -n $scheme ]] && option="--scheme"
@@ -460,6 +463,8 @@ main() {
                 ;;
         esac
     fi
+
+    mode=${mode:-dark}
 
     if [[ -n $source_path ]]; then
         render "$source_path" || return 1

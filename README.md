@@ -277,8 +277,9 @@ on-click waybar yang memanggilnya masih mati, dan binding `Mod+T` sudah dihapus.
 ~/.dotfile/matugen/matugen-ctl palette <wallpaper>
 ```
 
-- Config: `matugen/core/palette/wallpaper-based/config.toml`
-- Templates: `matugen/core/palette/wallpaper-based/template/*`
+- Config: `matugen/core/palette/wallpaper-based/config.<mode>.toml` (satu per mode)
+- Templates: `matugen/core/palette/wallpaper-based/template/<mode>/*` untuk
+  sembilan yang berubah warna antar mode, `…/template/*` untuk lima yang netral
 - Vocabulary: `{{ colors.<role>.<scheme>.<format> }}` (MD3 roles: `primary`,
   `surface`, `on_surface`, …)
 - Output: `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…`

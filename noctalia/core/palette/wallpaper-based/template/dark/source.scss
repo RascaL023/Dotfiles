@@ -1,0 +1,67 @@
+// #############################
+// ## Generated with Noctalia ##
+// #############################
+// ## Manual edit is not recommended,
+// ## Except for testing.
+
+
+$foreground:               {{ colors.on_surface.dark.hex }};
+$background:               {{ colors.surface.dark.hex }};
+
+$black:                    {{ colors.surface_container_lowest.dark.hex }};
+$red:                      {{ colors.error.dark.hex | lighten: -8 | desaturate: 25 }};
+$green:                    {{ colors.tertiary.dark.hex }};
+$yellow:                   {{ colors.secondary.dark.hex }};
+$blue:                     {{ colors.primary.dark.hex }};
+$magenta:                  {{ colors.tertiary.dark.hex | lighten: -10 }};
+$cyan:                     {{ colors.secondary.dark.hex | lighten: -10 }};
+$white:                    {{ colors.on_surface_variant.dark.hex }};
+
+$black-bright:             {{ colors.outline.dark.hex }};
+$red-bright:               {{ colors.error.dark.hex }};
+$green-bright:             {{ colors.tertiary_fixed.dark.hex }};
+$yellow-bright:            {{ colors.secondary_fixed.dark.hex }};
+$blue-bright:              {{ colors.primary_fixed.dark.hex | lighten: -6 }};
+$magenta-bright:           {{ colors.tertiary_fixed.dark.hex | desaturate: 30 }};
+$cyan-bright:              {{ colors.secondary_fixed.dark.hex | desaturate: 30 }};
+$white-bright:             {{ colors.on_surface.dark.hex }};
+
+
+$primary-accent:           {{ colors.primary.dark.hex }};
+$secondary-accent:         {{ colors.tertiary_fixed_dim.dark.hex }};
+$on-primary:               {{ colors.on_primary.dark.hex }};
+
+$text-primary:             {{ colors.on_surface.dark.hex }};
+$text-secondary:           {{ colors.on_surface_variant.dark.hex }};
+$text-muted:               {{ colors.outline.dark.hex }};
+$text-link:                {{ colors.primary.dark.hex }};
+$text-visited:             {{ colors.secondary_container.dark.hex }};
+
+
+$layer-base:               {{ colors.surface.dark.hex }};
+$layer-lowest:             {{ colors.surface_container_lowest.dark.hex }};
+$layer-low:                {{ colors.surface_container_low.dark.hex }};
+$layer-medium:             {{ colors.surface_container.dark.hex }};
+$layer-high:               {{ colors.surface_container_high.dark.hex }};
+$layer-highest:            {{ colors.surface_container_highest.dark.hex }};
+
+
+$border-default:           {{ colors.surface_container_high.dark.hex }};
+$border-active:            {{ colors.primary.dark.hex }};
+$border-medium:            {{ colors.outline_variant.dark.hex }};
+
+
+$status-success:           {{ colors.tertiary.dark.hex }};
+$status-warning:           {{ colors.secondary.dark.hex }};
+$status-error:             {{ colors.error.dark.hex }};
+$status-critical:          {{ colors.error.dark.hex }};
+$status-info:              {{ colors.primary.dark.hex }};
+
+
+$fg-dim:                   {{ colors.outline.dark.hex }};
+$fg-dim-muted:             {{ colors.on_surface_variant.dark.hex }};
+$fg-disabled:              {{ colors.outline_variant.dark.hex }};
+
+
+$bg-conflict:              {{ colors.secondary_container.dark.hex }};
+$bg-disk-usage:            {{ colors.surface_container_high.dark.hex }};

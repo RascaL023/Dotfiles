@@ -132,6 +132,7 @@ class MatugenCtlTests(unittest.TestCase):
         result = self.call("palette", "--dry-run", str(image), "--mode", "light")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--mode light", result.stdout)
+        self.assertIn("config.light.toml", result.stdout)
 
     def test_palette_mode_accepts_the_equals_form(self):
         image = self.root / "wall.png"
@@ -140,12 +141,13 @@ class MatugenCtlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--mode dark", result.stdout)
 
-    def test_palette_without_mode_keeps_the_matugen_default(self):
+    def test_palette_without_mode_renders_dark(self):
         image = self.root / "wall.png"
         image.write_bytes(b"")
         result = self.call("palette", "--dry-run", str(image))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("--mode", result.stdout)
+        self.assertIn("config.dark.toml", result.stdout)
+        self.assertIn("--mode dark", result.stdout)
 
     def test_palette_mode_rejects_unknown_values(self):
         image = self.root / "wall.png"

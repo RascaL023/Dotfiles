@@ -62,10 +62,15 @@ esac
 
 list_palettes() {
     local cfg name variants bp
-    for cfg in "$dir"/core/palette/*/config.toml; do
+    local -A listed=()
+    # Flow A has one config per mode (`config.dark.toml`, `config.light.toml`),
+    # Flow B one per theme (`config.toml`); list a palette once either way.
+    for cfg in "$dir"/core/palette/*/config*.toml; do
         [[ -f $cfg ]] || continue
-        name=${cfg%/config.toml}
+        name=${cfg%/config*.toml}
         name=${name##*/}
+        [[ -n ${listed[$name]:-} ]] && continue
+        listed[$name]=1
         variants=''
         for bp in "$dir"/core/palette/"$name"/blueprint/*.json; do
             [[ -f $bp ]] || continue

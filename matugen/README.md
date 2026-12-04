@@ -40,8 +40,12 @@ warnanya sudah tertulis di berkas; daftar nama yang sah ada di
 nilainya diteruskan sebagai `matugen image --mode`. Tanpa opsi itu matugen
 memakai `dark`, jadi perilaku lama tidak berubah. Blueprint `.json` menolak
 `--mode` (exit `2`) karena warnanya (dan modenya) sudah tertulis di berkas.
-Template alur A membaca `is_dark_mode`, jadi warna yang hanya cocok untuk satu
-mode bisa dibatasi ke mode itu.
+Alur A memisah per mode. Sembilan template yang warnanya berubah antar mode
+tinggal di `template/dark/` dan `template/light/`, dengan token mode tertulis
+(`{{ colors.primary.dark.hex }}`), jadi berkas yang Anda pilih adalah mode yang
+Anda dapat. Lima template sisanya (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`,
+`niri`) tetap di `template/` dan membaca `.default`, sehingga `--mode` masih
+menentukan warnanya. Tidak ada lagi blok `<* if {{ is_dark_mode }} *>`.
 
 Exit: `0` berhasil, `1` render/reload gagal, `2` salah pakai, `127` matugen tidak
 ada di `PATH`.
@@ -66,7 +70,7 @@ Dua sumbu terpisah; jangan mencampurnya dalam satu config matugen.
 
 | | A — wallpaper | B — palet tetap | C — rasa |
 |---|---|---|---|
-| Config | `core/palette/wallpaper-based/config.toml` | `core/palette/<tema>/config.toml` | `core/feel/config.apps.toml` + `config.hypr.toml` + `config.niri.toml` |
+| Config | `core/palette/wallpaper-based/config.<mode>.toml` | `core/palette/<tema>/config.toml` | `core/feel/config.apps.toml` + `config.hypr.toml` + `config.niri.toml` |
 | Sumber | gambar | `blueprint/<varian>.json` tulis tangan | `profiles/<profil>/{apps,hypr,niri}.json` |
 | Kosakata template | `{{ colors.<role>.<scheme>.<format> }}` | `{{ accent.primary }}`, `{{ syntax.keyword }}`, … | `{{ font.* }}`, `{{ chrome.* }}`, … |
 | Output | `~/.myenv/theme/palette/generated/matugen/wallpaper-based/` | `~/.myenv/theme/palette/generated/matugen/<tema>/` | `~/.myenv/theme/feel/generated/<profil>/` |
@@ -109,7 +113,7 @@ matugen/
 │   └── wm.sh                   # deteksi WM (hypr/niri/unknown)
 ├── core/
 │   ├── palette/
-│   │   ├── wallpaper-based/    # alur A: config.toml + template/
+│   │   ├── wallpaper-based/    # alur A: config.<mode>.toml + template/<mode>/
 │   │   └── kanagawa-dragon-lotus/
 │   │       ├── blueprint/      # dark.json, light.json (+ README key)
 │   │       └── template/

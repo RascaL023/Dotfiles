@@ -101,7 +101,7 @@ on its line takes the line with it.
 
 ```toml
 [templates.kitty]
-input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/kitty.conf"
+input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/dark/kitty.conf"
 output_path = "kitty/theme.conf"
 post_hook   = "kitty @ set-colors -a kitty/theme.conf 2>/dev/null || true"
 hook_async  = false
@@ -138,7 +138,30 @@ Path rules **[V]**:
 | Output file mtime unchanged | identical content is not rewritten (inotify reloads may not fire) |
 | `custom_colors` do not keep their hex | `blend = true` by default harmonises them into the palette |
 
-## 6. Testing
+## 6. Per-mode templates
+
+Conditionals do not work (see §5), so a colour template cannot adapt to the
+mode. `lighten`/`darken` are single-direction: the same `lighten: -14` that
+mutes a colour on a dark background pushes a light palette to L28 % — nearly
+black, hue gone. The fix is one template per mode, and the mode token spelled
+out:
+
+```
+template/dark/kitty.conf    color1  {{ colors.error.dark.hex | lighten: -8 | desaturate: 25 }}
+template/light/kitty.conf   color1  {{ colors.error.light.hex }}
+```
+
+- `colors.<role>.dark` and `.light` are both available in one palette, so the
+  file decides the mode: rendering it with the *other* `--default-mode` still
+  produces the mode the file names (verified).
+- `input_path` is fixed per file, so each mode needs its own config;
+  `noctalia-ctl` picks `config.<mode>.toml` from the active mode.
+- Only templates that carry mode-sensitive colours are duplicated. A file that
+  reads no colour does not need a second copy.
+- Keep the pair in sync: an edit to one mode's file must be repeated in the
+  other. There is no include mechanism.
+
+## 7. Testing
 
 Render to a scratch directory first; never point a test at a live path. This
 repo uses `/tmp/Dotfiles/Noctalia/` for scratch work.
@@ -162,12 +185,13 @@ Then validate with the target tool when it has a checker: `luac -p` for Lua,
 TOML/JSON/XML parsers for those formats, the app's own config test otherwise
 (`foot -c file -e true` reports colour-format errors even without Wayland).
 
-## 7. This repo
+## 8. This repo
 
 | Path | Content |
 |---|---|
-| `noctalia/core/palette/wallpaper-based/config.toml` | render config, one `[templates.*]` per consumer |
-| `noctalia/core/palette/wallpaper-based/template/` | template files |
+| `noctalia/core/palette/wallpaper-based/config.{dark,light}.toml` | render config per mode, one `[templates.*]` per consumer |
+| `noctalia/core/palette/wallpaper-based/template/` | mode-neutral templates (niri, hypr, herdr, yazi) |
+| `noctalia/core/palette/wallpaper-based/template/{dark,light}/` | colour templates, one copy per mode |
 | `noctalia/noctalia-ctl` | entry point (`palette …`): render, validate, flip `current`, reload |
 | `noctalia/script/palette.sh` | the palette workflow behind that entry point |
 | `noctalia/sync.toml` | user template + `post_hook` that sync the GUI palette |
