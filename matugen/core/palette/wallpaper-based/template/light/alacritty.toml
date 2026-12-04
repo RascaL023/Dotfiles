@@ -40,7 +40,7 @@ white                   = "{{ colors.on_surface_variant.light.hex }}"
 
 [colors.bright]
 black                   = "{{ colors.outline.light.hex }}"
-red                     = "{{ colors.error.light.hex | blend: {{ colors.primary.light.hex }}, 0.1 | lighten: 10.0 }}"
+red                     = "{{ colors.error.light.hex | blend: {{ colors.primary.light.hex }}, 0.1 | lighten: 7.0 }}"
 green                   = "{{ colors.on_tertiary_container.light.hex }}"
 yellow                  = "{{ colors.on_secondary_container.light.hex }}"
 blue                    = "{{ colors.on_primary_container.light.hex }}"
