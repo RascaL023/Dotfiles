@@ -192,33 +192,36 @@ TOML/JSON/XML parsers for those formats, the app's own config test otherwise
 | `noctalia/core/palette/wallpaper-based/config.{dark,light}.toml` | render config per mode, one `[templates.*]` per consumer |
 | `noctalia/core/palette/wallpaper-based/template/` | mode-neutral templates (niri, hypr, herdr, yazi) |
 | `noctalia/core/palette/wallpaper-based/template/{dark,light}/` | colour templates, one copy per mode |
-| `noctalia/noctalia-ctl` | entry point (`palette …`): render, validate, flip `current`, reload |
+| `noctalia/noctalia-ctl` | entry point (`palette …`): render and validate only |
 | `noctalia/script/palette.sh` | the palette workflow behind that entry point |
 | `noctalia/sync.toml` | user template + `post_hook` that sync the GUI palette |
 | `noctalia/core/palette/palette-dump.json` | dumps the resolved palette (dark + light) for that hook |
 | `noctalia/README.md` | usage, palette sources, and the store layout |
 
 ```bash
-noctalia-ctl palette "<wallpaper>"      # palette from an image, then render
-noctalia-ctl palette <palette>.json     # render an existing palette
-noctalia-ctl palette --list | --dry-run | --no-reload | --scheme <s> | --pure-black
+constellia theme palette --engine noctalia "<wallpaper>"  # render + flip + reload
+noctalia-ctl palette "<wallpaper>"                        # engine only
+noctalia-ctl palette <palette>.json                       # render an existing palette
+noctalia-ctl palette --dry-run | --scheme <s> | --pure-black
 ```
 
 `noctalia-ctl` exposes the palette workflow only: every call is
 `noctalia-ctl palette …`. It renders into
 `~/.myenv/theme/palette/generated/noctalia/.wallpaper-based.tmp`
 (a copy of the config lives there, so relative outputs land inside it),
-validates, moves the folder to `generated/noctalia/wallpaper-based`, then flips
-`current`. One folder per engine: matugen writes `generated/matugen/`, so both
-producers can ship a `wallpaper-based` palette without collision and flipping
-back is a symlink change. `THEME_ROOT` overrides the store. The wallpaper
+validates, and moves the folder to `generated/noctalia/wallpaper-based`. It does
+**not** flip `current`: `constellia theme palette --engine noctalia` does that,
+then reloads consumers. One folder per engine: matugen writes
+`generated/matugen/`, so both producers can ship a `wallpaper-based` palette
+without collision and flipping back is a symlink change. `THEME_ROOT` overrides
+the store. The wallpaper
 scheme and `pure_black_dark` are read from `[theme]` in
 `~/.local/state/noctalia/settings.toml`, falling back to `noctalia/config.toml`.
 
 GUI changes take the same path: `sync.toml` renders `palette-dump.json` to
 `~/.cache/noctalia/palette.json` and its `post_hook` runs
-`noctalia-ctl palette --from-shell`, which reads the active mode from IPC and
-re-renders the store exactly like a manual run.
+`constellia theme palette --from-shell --engine noctalia`, which reads the
+active mode from IPC, re-renders the store, flips `current`, and reloads.
 
 Generated output is never edited by hand: change the template, then re-render.
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# One entry point for matugen: palettes, feel profiles and reloads.
+# Render-only engine entry point: palettes and feel profiles. Flipping
+# `current` and reloading consumers belong to the flipper (constellia).
 set -u
 
 usage() {
@@ -7,26 +8,28 @@ usage() {
 Usage: matugen-ctl <command> [args...]
 
   palette <wallpaper|blueprint.json> [options]
-                     Render a palette, activate it, then reload consumers
+                     Render a palette into generated/matugen/<palette>
                      --scheme <nama> memilih skema matugen untuk sumber gambar
                      --mode <light|dark> memilih mode palet untuk sumber gambar
   feel <profile> [--wm auto|hypr|niri] [options]
-                     Render the profile part owned by the active WM, then reload
+                     Render the profile part owned by the active WM
                      auto (default) detects the session; --wm overrides it
-  reload [consumer ...]
-                     Reload consumers without rendering
-  list               Show palettes, feel profiles and consumers
-  status             Show the active palette and feel profile
+  list               Show palettes and feel profiles
   help               This text
 
-`palette` passes its options through to script/palette.sh (-n/--dry-run, --list,
+This is an engine: it writes generated/matugen/<palette> or
+generated/<profile> and stops. It never flips theme/palette/current or
+theme/feel/current and never reloads consumers; `constellia theme palette`
+and `constellia feel` do that.
+
+`palette` passes its options through to script/palette.sh (-n/--dry-run,
 -s/--scheme, -m/--mode). Tanpa --scheme, matugen memakai skema yang sekarang
 (scheme-tonal-spot); tanpa --mode, matugen memakai dark. Blueprint menolak
 keduanya karena warnanya (dan modenya) sudah tertulis di berkas.
-`feel` passes its options through to script/feel.sh (-n/--dry-run, --no-reload).
+`feel` passes its options through to script/feel.sh (-n/--dry-run).
 THEME_ROOT overrides the palette store (~/.myenv/theme/palette) and FEEL_ROOT
 the feel store (~/.myenv/theme/feel).
-Exit: 0 ok, 1 render/reload failed, 2 usage, 127 matugen is missing.
+Exit: 0 ok, 1 render failed, 2 usage, 127 matugen is missing.
 EOF
 }
 
@@ -39,8 +42,6 @@ fail() {
 dir=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd -P) || exit 1
 palette=$dir/script/palette.sh
 feel=$dir/script/feel.sh
-theme_store=${THEME_ROOT:-$HOME/.myenv/theme/palette}
-feel_store=${FEEL_ROOT:-$HOME/.myenv/theme/feel}
 
 # shellcheck source=script/wm.sh
 source "$dir/script/wm.sh"
@@ -93,16 +94,6 @@ list_feel() {
     done
 }
 
-list_consumers() {
-    local tool count=0
-    while read -r tool; do
-        printf '%s ' "$tool"
-        count=$((count + 1))
-    done < <("$palette" --list)
-    (( count )) && printf '\n'
-    return 0
-}
-
 case $command_name in
     palette)
         (( $# )) || fail 'palette needs a wallpaper or a blueprint .json'
@@ -142,35 +133,11 @@ case $command_name in
         fi
         exec "$feel" "$profile" --wm "$wm"
         ;;
-    reload)
-        exec "$palette" "$@"
-        ;;
     list)
         printf 'palettes:\n'
         list_palettes
         printf 'feel profiles:\n'
         list_feel
-        printf 'consumers:\n'
-        list_consumers
-        ;;
-    status)
-        status=0
-        palette_now=$(readlink -f -- "$theme_store/current" 2>/dev/null) || palette_now=''
-        feel_now=$(readlink -f -- "$feel_store/current" 2>/dev/null) || feel_now=''
-        if [[ -n $palette_now && -d $palette_now ]]; then
-            palette_engine=${palette_now%/*}
-            printf 'palette  %s/%s  (%s)\n' "${palette_engine##*/}" "${palette_now##*/}" "$palette_now"
-        else
-            printf 'palette  none\n'
-            status=1
-        fi
-        if [[ -n $feel_now && -d $feel_now ]]; then
-            printf 'feel     %s  (%s)\n' "${feel_now##*/}" "$feel_now"
-        else
-            printf 'feel     none\n'
-            status=1
-        fi
-        exit "$status"
         ;;
     *)
         fail "unknown command: $command_name (use --help)"

@@ -232,7 +232,7 @@ class ConstelliaTests(unittest.TestCase):
             fake.write_text(MOCK)
             fake.chmod(0o755)
         for name, body in (("pgrep", PGREP), ("pkill", PKILL),
-                           ("busctl", BUSCTL)):
+                           ("busctl", BUSCTL), ("dconf", MOCK)):
             fake = self.binaries / name
             fake.write_text(body)
             fake.chmod(0o755)
@@ -991,57 +991,120 @@ class ConstelliaTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.theme_state().exists())
 
-    def test_theme_palette_routes_to_matugen_on_atlanta(self):
-        self.set_shell("atlanta")
+    def test_theme_palette_defaults_to_matugen_regardless_of_shell(self):
+        self.set_shell("noctalia")
         self.reset()
-        result = self.call("theme", "palette", "/tmp/wall.png")
+        target = self.theme_root / "generated" / "matugen" / "wallpaper-based"
+        target.mkdir(parents=True)
+        result = self.call("theme", "palette", "/tmp/wall.png", "-N")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([row["argv"] for row in self.calls("matugen-ctl")],
                          [["palette", "/tmp/wall.png"]])
         self.assertFalse(self.calls("noctalia-ctl"))
+        self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
         self.assertIn("variant=dark", self.theme_state().read_text())
 
-    def test_theme_palette_routes_to_noctalia_and_passes_options(self):
-        self.set_shell("noctalia")
+    def test_theme_palette_engine_flag_selects_noctalia(self):
+        self.set_shell("atlanta")
         self.reset()
-        result = self.call("theme", "palette", "--from-shell", "-N")
+        target = self.theme_root / "generated" / "noctalia" / "wallpaper-based"
+        target.mkdir(parents=True)
+        result = self.call("theme", "palette", "--engine", "noctalia",
+                           "--from-shell", "-N")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             [row["argv"] for row in self.calls("noctalia-ctl")],
-            [["palette", "--from-shell", "-N"]])
+            [["palette", "--from-shell"]])
         self.assertFalse(self.calls("matugen-ctl"))
+        self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
         self.assertFalse(self.theme_state().exists())
+
+    def test_theme_palette_engine_flag_accepts_the_equals_form(self):
+        target = self.theme_root / "generated" / "noctalia" / "wallpaper-based"
+        target.mkdir(parents=True)
+        result = self.call("theme", "palette", "--engine=noctalia",
+                           "--from-shell", "-N")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            [row["argv"] for row in self.calls("noctalia-ctl")],
+            [["palette", "--from-shell"]])
+
+    def test_theme_palette_rejects_an_unknown_engine(self):
+        self.reset()
+        result = self.call("theme", "palette", "--engine", "sway", "/tmp/wall.png")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("engine tidak dikenal", result.stderr)
+        self.assertEqual(self.calls(), [])
 
     def test_theme_palette_writes_the_light_variant_from_a_blueprint(self):
-        self.set_shell("atlanta")
-        result = self.call("theme", "palette", "/tmp/kanagawa-light.json")
+        blueprint = self.root / "kanagawa" / "blueprint" / "kanagawa-light.json"
+        blueprint.parent.mkdir(parents=True)
+        blueprint.write_text("{}\n")
+        target = self.theme_root / "generated" / "matugen" / "kanagawa"
+        target.mkdir(parents=True)
+        result = self.call("theme", "palette", str(blueprint), "-N")
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([row["argv"] for row in self.calls("matugen-ctl")],
+                         [["palette", str(blueprint)]])
         self.assertIn("variant=light", self.theme_state().read_text())
+        self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
 
-    def test_theme_palette_reload_writes_nothing(self):
-        self.set_shell("atlanta")
-        self.reset()
-        result = self.call("theme", "palette")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(self.theme_state().exists())
-        self.assertEqual(self.calls("matugen-ctl")[0]["argv"], ["palette"])
+    def test_theme_palette_missing_render_fails_loudly(self):
+        result = self.call("theme", "palette", "/tmp/wall.png", "-N")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tidak menulis", result.stderr)
+        self.assertFalse((self.theme_root / "current").exists())
 
-    def test_theme_palette_list_writes_nothing(self):
+    def test_theme_palette_reload_does_not_call_an_engine(self):
         self.set_shell("noctalia")
+        self.reset()
+        result = self.call("theme", "palette", "-n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[dry] reload palette", result.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse(self.theme_state().exists())
+
+    def test_theme_palette_list_prints_consumers_without_an_engine(self):
+        self.reset()
         result = self.call("theme", "palette", "--list")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(self.theme_state().exists())
+        for consumer in ("kitty", "css", "hypr", "foot"):
+            with self.subTest(consumer=consumer):
+                self.assertIn(consumer, result.stdout)
+        self.assertEqual(self.calls(), [])
+
+    def test_theme_palette_reloads_gtk_even_under_noctalia(self):
+        self.set_shell("noctalia")
+        self.live("noctalia")
+        self.reset()
+        result = self.call("theme", "palette", "gtk")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("Noctalia yang mengurus", result.stdout)
+        writes = [row["argv"] for row in self.calls("dconf")
+                  if row["argv"][:1] == ["write"]]
+        self.assertEqual(len(writes), 2, writes)
+        self.assertTrue(all(argv[1].endswith("/gtk-theme") for argv in writes))
+        self.assertNotEqual(writes[0][2], writes[1][2])
+
+    def test_theme_palette_passes_named_consumers_to_the_reload(self):
+        target = self.theme_root / "generated" / "matugen" / "wallpaper-based"
+        target.mkdir(parents=True)
+        result = self.call("--dry-run", "theme", "palette", "/tmp/wall.png",
+                           "-N", "kitty")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), [])
 
     def test_theme_palette_local_dry_run_writes_nothing(self):
         self.set_shell("atlanta")
         result = self.call("theme", "palette", "-n", "/tmp/wall.png")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.theme_state().exists())
+        self.assertFalse((self.theme_root / "current").exists())
 
     def test_theme_palette_failure_keeps_the_recorded_variant(self):
         self.set_shell("atlanta")
         self.write_theme_state("light")
-        result = self.call("theme", "palette", "/tmp/wall.png",
+        result = self.call("theme", "palette", "/tmp/wall.png", "-N",
                            MOCK_MATUGEN_CTL_PALETTE_EXIT="1")
         self.assertEqual(result.returncode, 1)
         self.assertIn("variant=light", self.theme_state().read_text())
@@ -1052,19 +1115,29 @@ class ConstelliaTests(unittest.TestCase):
         result = self.call("--dry-run", "theme", "palette", "/tmp/wall.png")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("[dry] matugen-ctl palette /tmp/wall.png", result.stdout)
+        self.assertIn("[dry] flip generated/matugen/wallpaper-based", result.stdout)
         self.assertEqual(self.calls(), [])
         self.assertFalse(self.theme_state().exists())
 
-    def test_feel_always_routes_to_matugen(self):
+    def test_feel_is_rendered_by_matugen_then_flipped_by_constellia(self):
         for shell in ("atlanta", "noctalia"):
             with self.subTest(shell=shell):
                 self.set_shell(shell)
                 self.reset()
-                result = self.call("feel", "default")
+                target = self.feel_root / "generated" / "default"
+                target.mkdir(parents=True, exist_ok=True)
+                result = self.call("feel", "default", "-N")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(
                     [row["argv"] for row in self.calls("matugen-ctl")],
                     [["feel", "default", "--wm", "hypr"]])
+                self.assertEqual((self.feel_root / "current").resolve(),
+                                 target.resolve())
+
+    def test_feel_without_a_render_fails_loudly(self):
+        result = self.call("feel", "default", "-N")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tidak menulis", result.stderr)
 
     def test_feel_without_a_profile_is_usage(self):
         result = self.call("feel")

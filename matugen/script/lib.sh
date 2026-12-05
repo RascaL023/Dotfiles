@@ -57,12 +57,10 @@ validate_stage() {
     printf '%s' "${#files[@]}"
 }
 
-# activate <staged-dir> <target-dir> <current-link> — swap the target directory
-# and point `current` at it.
-activate() {
-    local staged=$1 target=$2 link=$3
+# publish <staged-dir> <target-dir> — move a validated render into place.
+# The engine never touches `current`; the flipper (constellia) owns that link.
+publish() {
+    local staged=$1 target=$2
     rm -rf -- "$target"
-    mv -- "$staged" "$target" || return 1
-    mkdir -p -- "${link%/*}"
-    ln -sfn -- "$target" "$link"
+    mv -- "$staged" "$target"
 }

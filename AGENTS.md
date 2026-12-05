@@ -41,10 +41,10 @@ script and the theming pipeline work with any compositor.
 ├── .synchronizer/{.sync.sh,state.tmp}
 ├── tools.list                    # tools the synchronizer manages
 ├── matugen/
-│   ├── matugen-ctl               # entry point: palette | feel | reload | list | status
+│   ├── matugen-ctl               # entry point: palette | feel | list (render only)
 │   ├── script/
-│   │   ├── palette.sh            # render palette → generated/matugen/<palette>, flip, reload
-│   │   └── feel.sh               # render a feel profile, flip feel/current
+│   │   ├── palette.sh            # render palette → generated/matugen/<palette>
+│   │   └── feel.sh               # render a feel profile → generated/<profile>
 │   ├── core/feel/                        #   numbers/booleans, per WM
 │   │   ├── config.apps.toml              #   shared apps/font config
 │   │   ├── config.hypr.toml              #   Hyprland config
@@ -66,8 +66,8 @@ script and the theming pipeline work with any compositor.
 │   ├── README.md                 # entry point, flows, and docs index
 │   └── docs/                     # theming docs
 ├── noctalia/
-│   ├── noctalia-ctl              # entry point: `palette …`
-│   ├── script/palette.sh         # render → generated/noctalia/wallpaper-based, flip, reload
+│   ├── noctalia-ctl              # entry point: `palette …` (render only)
+│   ├── script/palette.sh         # render → generated/noctalia/wallpaper-based
 │   ├── sync.toml                 # user template + hook: Noctalia GUI → same store
 │   ├── core/palette/{palette-dump.json,wallpaper-based/}
 │   └── README.md                 # usage + store layout
@@ -78,11 +78,11 @@ script and the theming pipeline work with any compositor.
 Entry points:
 
 - Config sync: `.synchronizer/.sync.sh`
-- Theming: `matugen/matugen-ctl` (`palette`, `feel`, `reload`, `list`, `status`);
-  scripts in `matugen/script/`, configs in `matugen/core/{palette,feel}/`
-- Noctalia palette: `noctalia/noctalia-ctl palette …` (only `palette`; render
-  config in `noctalia/core/palette/wallpaper-based/`, usage in
-  `noctalia/README.md`)
+- Theming flipper: `constellia theme palette` / `constellia feel` — renders,
+  flips `current`, then reloads consumers
+- Engines (render only): `matugen/matugen-ctl` (`palette`, `feel`, `list`; no
+  flip, no reload) and `noctalia/noctalia-ctl palette`; configs in
+  `matugen/core/{palette,feel}/`, usage in `noctalia/README.md`
 - Agent docs: this file + `matugen/docs/` + `noctalia/docs/`
 
 ---
@@ -109,20 +109,22 @@ bash ~/.dotfile/.synchronizer/.sync.sh
 ### Theming — matugen 4.x
 
 ```bash
-# Flow A: wallpaper-derived
-~/.dotfile/matugen/matugen-ctl palette <wallpaper>
+# Apply: render, flip current, reload consumers
+constellia theme palette <wallpaper>
+constellia theme palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
+constellia theme palette --engine noctalia --from-shell
+constellia feel default
 
-# Flow B: fixed palette (pick the variant with the file you pass)
-~/.dotfile/matugen/matugen-ctl palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
+# Reload consumers without rendering
+constellia theme palette
 
-# Feel: numbers/booleans, rendered per active WM
-~/.dotfile/matugen/matugen-ctl feel default
-
-# reload without rendering
-~/.dotfile/matugen/matugen-ctl reload [consumer ...]
+# Engine only: render into generated/, never flip
+~/.dotfile/matugen/matugen-ctl palette --dry-run <wallpaper>
+~/.dotfile/noctalia/noctalia-ctl palette --dry-run <palette>.json
 ```
 
-`matugen-ctl palette` always passes `--source-color-index 0` on `matugen image`. If you
+`--engine matugen|noctalia` picks the renderer and defaults to `matugen`; the
+recorded shell never decides it. `matugen-ctl palette` always passes `--source-color-index 0` on `matugen image`. If you
 call matugen directly, pass it yourself (or `--prefer …`), or matugen may open
 an interactive color picker and hang.
 
@@ -132,13 +134,18 @@ Test a template into `/tmp` before rendering over a live path — recipe in
 ### Palette Noctalia (engine kedua)
 
 ```bash
-~/.dotfile/noctalia/noctalia-ctl palette <wallpaper>      # token map → render → aktif
-~/.dotfile/noctalia/noctalia-ctl palette <palette>.json   # token map yang sudah ada
-~/.dotfile/noctalia/noctalia-ctl palette --list           # konsumen yang dikenal
+# Apply through the flipper
+constellia theme palette --engine noctalia <wallpaper>
+constellia theme palette --engine noctalia --from-shell
+
+# Engine only (render, no flip, no reload)
+~/.dotfile/noctalia/noctalia-ctl palette <wallpaper>
+~/.dotfile/noctalia/noctalia-ctl palette <palette>.json
 ```
 
-Tidak ada subcommand lain: seluruh workflow palette berada di `palette`. Store,
-validasi, dan delegasi reload dijelaskan di `noctalia/README.md`.
+Tidak ada subcommand lain: seluruh workflow palette berada di `palette`. Store
+dan validasi dijelaskan di `noctalia/README.md`; flip dan reload milik
+`constellia`.
 
 ---
 
@@ -148,7 +155,7 @@ validasi, dan delegasi reload dijelaskan di `noctalia/README.md`.
 |---|---|---|
 | Config | `matugen/core/palette/wallpaper-based/config.<mode>.toml` | `matugen/core/palette/<theme>/config.toml` |
 | Palette source | the image | `blueprint/<variant>.json` (hand-written) |
-| Command | `matugen-ctl palette <wallpaper>` | `matugen-ctl palette <blueprint>.json` |
+| Command | `constellia theme palette <wallpaper>` | `constellia theme palette <blueprint>.json` |
 | Template vocabulary | `{{ colors.<role>.<scheme>.<format> }}` | root-level keys: `{{ accent.primary }}`, `{{ syntax.keyword }}` |
 | Themes here | `wallpaper-based` | `kanagawa-dragon-lotus` |
 | Output | `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…` | `~/.myenv/theme/palette/generated/matugen/<theme>/<tool>/…` |
@@ -165,9 +172,10 @@ Rules:
   both copies, a shared edit in neither.
 - **`output_path` is relative** in both palette configs (`/kitty/theme.conf`),
   exactly like the feel configs: `matugen/script/palette.sh` supplies
-  `-p ~/.myenv/theme/palette/generated/matugen/<palette>`, validates the result, then flips
-  `palette/current`. Rendering one of these configs with bare `matugen` writes to
-  `/kitty/theme.conf` at the filesystem root.
+  `-p ~/.myenv/theme/palette/generated/matugen/<palette>` and validates the
+  result; `constellia theme palette` then flips `palette/current`. Rendering one
+  of these configs with bare `matugen` writes to `/kitty/theme.conf` at the
+  filesystem root.
 - **Feel is its own flow, not part of a palette.** Colors write
   `~/.myenv/theme/palette/current`, feel writes `~/.myenv/theme/feel/current`; no file is
   written by both. A profile is a directory of per-owner data:
@@ -176,10 +184,11 @@ Rules:
   `niri/feel.kdl`). `matugen-ctl feel` detects the active WM and renders only
   that part plus `apps.json`; adding a profile never touches the templates or
   `config.apps.toml` / `config.hypr.toml` / `config.niri.toml`.
-- **Render feel only through `matugen-ctl feel <profile>`** (script:
-  `matugen/script/feel.sh`). It renders into
-  `~/.myenv/theme/feel/generated/<profile>` and only then flips `theme/feel/current`, so a
-  failed render never leaves the desktop on a half-written profile. Matugen
+- **Render feel through `constellia feel <profile>`** (engine:
+  `matugen/script/feel.sh`). The engine renders into
+  `~/.myenv/theme/feel/generated/<profile>`, then constellia flips
+  `theme/feel/current`, so a failed render never leaves the desktop on a
+  half-written profile. Matugen
   cannot resolve a missing/empty key (no `default` filter, no conditionals), so
   a profile must carry every key the templates read, and empty-value semantics
   belong to the consumer or to `matugen/script/feel.sh` — never to the template.
@@ -191,20 +200,20 @@ Rules:
   them automatically.
 - **Noctalia is a separate producer, not a third flow.** It renders its own
   config in `noctalia/core/palette/wallpaper-based/` into
-  `generated/noctalia/wallpaper-based/` and flips the same `palette/current`;
-  never add its templates to a matugen config. Each producer owns its engine
-  folder (`generated/matugen/`, `generated/noctalia/`), so both can ship a
-  `wallpaper-based` palette without colliding, and `current` names the engine
-  that is live. A theme change in Noctalia's GUI re-renders through the same
-  path: `sync.toml` dumps the resolved palette to
+  `generated/noctalia/wallpaper-based/`; `constellia` flips the same
+  `palette/current`. Never add its templates to a matugen config. Each producer
+  owns its engine folder (`generated/matugen/`, `generated/noctalia/`), so both
+  can ship a `wallpaper-based` palette without colliding, and `current` names the
+  engine that is live. A theme change in Noctalia's GUI re-renders through the
+  same path: `sync.toml` dumps the resolved palette to
   `~/.cache/noctalia/palette.json`, and its `post_hook` runs
-  `noctalia-ctl palette --from-shell` (mode read over IPC).
+  `constellia theme palette --from-shell --engine noctalia` (mode read over IPC).
 - **Placeholder names are not shared** between flows — the same tool needs its
   own template per flow. Never assume a value exists; grep the template.
 - `~/.myenv` is the theme store **outside** this repo: this repo only renders
-  into it. Two independent axes live side by side: `theme/palette/` (colours,
-  flipped by `matugen/script/palette.sh`) and `theme/feel/` (look & feel,
-  flipped by `matugen/script/feel.sh`). Each has a `current` symlink to its
+  into it. Two independent axes live side by side: `theme/palette/` (colours)
+  and `theme/feel/` (look & feel), both flipped by `constellia` after the
+  engine renders. Each has a `current` symlink to its
   active `generated/<engine>/<name>` directory, so switching is one symlink
   flip and
   never re-renders. There is **no working theme switcher**: the old one in
@@ -245,8 +254,8 @@ Rules:
   - Flow A: `matugen/core/palette/wallpaper-based/template/nvim.lua` → `~/.myenv/theme/palette/generated/matugen/wallpaper-based/nvim/theme.lua`
   - Flow B: `matugen/core/palette/kanagawa-dragon-lotus/template/nvim.lua` → `~/.myenv/theme/palette/generated/matugen/kanagawa-dragon-lotus/nvim/theme.lua`
 - **Both flows write into their own generated folder; activation is the
-  `current` flip** that `matugen-ctl palette` performs after validation. The
-  loader only ever reads `current/nvim/theme.lua`.
+  `current` flip** that `constellia theme palette` performs after validation.
+  The loader only ever reads `current/nvim/theme.lua`.
 - **Both templates emit exactly the same key set** (verified: `background`,
   `foreground`, `cursor`, `colors[16]`, `extra.{accent,container,text,layer,
   border,status,fg,bg,syntax,ui}`; Flow B just omits `source`). So one mapping
@@ -317,10 +326,10 @@ Rules:
   `waybar/style.css` and `wlogout/style.css` read. Add colors to the theme,
   never to that stylesheet.
 - **`swaync-client -rs` reloads CSS; `-R` only reloads `config.json`.** Neither
-  config has a `post_hook` now; `matugen/script/palette.sh` calls `-rs` after a render,
-  and only when swaync is actually running.
-- **`post_hook` runs through `$SHELL` (fish here), not bash** — no hook is left in
-  this repo; reload lives in the bash script `matugen/script/palette.sh`. Keep hooks
+  config has a `post_hook` now; `constellia` calls `-rs` after a flip, and only
+  when swaync is actually running.
+- **`post_hook` runs through `$SHELL` (fish here), not bash** — the only hook left
+  is Noctalia's palette dump, and it calls `constellia` directly. Keep hooks
   shell-agnostic: `swaync-client -rs 2>/dev/null || true` is fine, `$?` is a
   fish syntax error and fails the whole hook.
 - A missing named color in GTK 4 is **silent** — it falls back to the widget
@@ -341,7 +350,7 @@ Rules:
 | `matugen/docs/WM_FEEL_MATRIX.md` | per-feature feel matrix: Hyprland-only, niri-only, differing semantics, app-level fallbacks, niri include gotchas |
 | `noctalia/README.md` | `noctalia-ctl palette` usage, palette sources, store layout |
 | `noctalia/docs/NOCTALIA_SKILLS.md` | Noctalia agent skill: palette sources, token/formats/filters, render config, verified engine limits, testing recipe, repo wiring |
-| `constellia/README.md` | shell selection per WM: verbs, capability matrix, switch/rollback contract, `doctor` |
+| `constellia/README.md` | theme flipper (`--engine`, flip, reload), shell selection per WM, capability matrix, switch/rollback contract, `doctor` |
 | `constellia/KEYBIND_DECISIONS.md` | behaviour decisions for the #13 keybinding migration and what stays unbound |
 | `atlanta/README.md` | desktop CLI: verbs, providers, bar selection, idle/nightlight |
 | `rofi/README.md` | `rofi-ctl`: launcher layouts, wallpaper gallery, shell picker |
@@ -373,7 +382,7 @@ verified against the repo, so a stale line is a bug.
 5. Ensure `matugen` (4.x) is on `PATH`.
 6. Render both axes so `~/.myenv/theme/palette/current` and
    `~/.myenv/theme/feel/current` exist:
-   `matugen-ctl palette <source>` and `matugen-ctl feel default`.
+   `constellia theme palette <source>` and `constellia feel default`.
 
 --- 
 

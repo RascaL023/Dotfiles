@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Render a feel profile into generated/<profile> and stop there. Flipping
+# feel/current and reloading apps/WM belong to the flipper (constellia), not to
+# this engine.
 
 set -euo pipefail
 
@@ -16,19 +19,19 @@ source "$script_dir/wm.sh"
 profile=""
 wm=auto
 dry_run=0
-do_reload=1
 
 usage() {
     cat <<'EOF'
 usage: feel.sh <profil> [options]
 
   --wm auto|hypr|niri   WM yang dirender (default: auto, dideteksi dari sesi)
-  -n, --dry-run         cetak perintah matugen, tidak menulis/mere-reload
-  --no-reload           render + aktifkan, tapi jangan reload konsumen
+  -n, --dry-run         cetak perintah matugen, tidak menulis
   -h, --help            teks ini
 
 Render per bagian: apps.json selalu, hypr.json hanya di sesi Hyprland,
-niri.json hanya di sesi niri.
+niri.json hanya di sesi niri. Hasilnya ditulis ke
+~/.myenv/theme/feel/generated/<profil>; `constellia feel <profil>` yang
+memindahkan feel/current dan me-reload konsumen.
 EOF
 }
 
@@ -41,7 +44,6 @@ while (( $# )); do
             ;;
         --wm=*) wm=${1#*=}; shift ;;
         -n|--dry-run) dry_run=1; shift ;;
-        --no-reload) do_reload=0; shift ;;
         -h|--help) usage; exit 0 ;;
         -*) fail "opsi tidak dikenal: $1"; usage >&2; exit 2 ;;
         *)
@@ -104,7 +106,7 @@ render_part() {
         return 0
     fi
     matugen json "$src" -c "$cfg" -p "$tmp" || {
-        fail "matugen gagal untuk ${part}.json; ${store}/current tidak diubah"
+        fail "matugen gagal untuk ${part}.json; $out tidak diubah"
         return 1
     }
 }
@@ -125,7 +127,7 @@ for part in "${parts[@]}"; do
 done
 
 if ! count=$(validate_stage "$tmp"); then
-    fail "render ditolak; ${store}/current tidak diubah"
+    fail "render ditolak; $out tidak diubah"
     rm -rf -- "$tmp"
     exit 1
 fi
@@ -146,90 +148,13 @@ if [[ $wm == niri ]] && have niri && [[ -f $tmp/niri/feel.kdl ]]; then
 fi
 
 if (( bad )); then
-    fail "render ditolak; ${store}/current tidak diubah"
+    fail "render ditolak; $out tidak diubah"
     rm -rf -- "$tmp"
     exit 1
 fi
 
-activate "$tmp" "$out" "$store/current" || {
+if ! publish "$tmp" "$out"; then
     fail "gagal memindahkan render ke $out"
     exit 1
-}
-ok "$count berkas, current -> generated/$profile"
-
-if (( ! do_reload )); then
-    skip "reload konsumen dimatikan (--no-reload)"
-    exit 0
 fi
-
-reload_apps() {
-    if running eww; then
-        if eww-ctl reload >/dev/null 2>&1; then
-            ok "eww-ctl reload"
-        else
-            skip "eww-ctl reload gagal (daemon jalan?)"
-        fi
-    else
-        skip "eww tidak jalan"
-    fi
-
-    if ! running waybar; then
-        skip "waybar tidak jalan"
-    elif pkill -SIGUSR2 waybar; then
-        ok "waybar reload"
-    else
-        skip "waybar: reload gagal"
-    fi
-
-    if ! running swaync; then
-        skip "swaync tidak jalan"
-    elif swaync-client -rs >/dev/null 2>&1; then
-        ok "swaync reload"
-    else
-        skip "swaync: reload gagal"
-    fi
-}
-
-reload_niri() {
-    if ! running niri; then
-        skip "niri tidak jalan"
-        return 0
-    fi
-    if touch "$repo/niri/config.kdl"; then
-        ok "niri reload (config disentuh)"
-    else
-        skip "niri: gagal menyentuh config"
-    fi
-}
-
-reload_hypr() {
-    local sig=${HYPRLAND_INSTANCE_SIGNATURE:-}
-    local runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
-    local feel_lua=$out/hypr/feel.lua
-
-    if [[ -z $sig || ! -d $runtime/hypr/$sig ]]; then
-        skip "hypr: sesi ini bukan Hyprland (atau instance mati)"
-        return 0
-    fi
-    if have luac && ! luac -p "$feel_lua" 2>/dev/null; then
-        fail "$feel_lua gagal luac -p; reload hypr dibatalkan"
-        return 1
-    fi
-    if timeout 5 hyprctl --instance "$sig" reload >/dev/null 2>&1; then
-        ok "hyprland reload"
-    else
-        skip "hypr: reload gagal"
-    fi
-}
-
-reload_wm() {
-    case $wm in
-        niri) reload_niri ;;
-        hypr) reload_hypr ;;
-    esac
-}
-
-reload_apps
-reload_wm || exit 1
-
-note "kitty/foot membaca font saat start; buka ulang terminalnya."
+ok "$count berkas, generated/$profile"

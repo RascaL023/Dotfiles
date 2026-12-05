@@ -59,7 +59,7 @@ constellia status | doctor | help
 | `bar` | `show`, `hide`, `toggle`, `status`, `use`, `switch` | `atlanta bar` | `bar-*`, `status`; `use`/`switch` unsupported |
 | `bar.panel` | `toggle <panel>` | `atlanta bar.panel` | unsupported |
 | `osd` | `volume`, `mic`, `brightness` | `atlanta osd` | `volume-osd`, `mic-volume-osd`; `brightness` unsupported |
-| `theme` | `palette [source] [options]`, `status [--json]` | `matugen-ctl palette` | `noctalia-ctl palette` |
+| `theme` | `palette [source] [--engine matugen\|noctalia] [options]`, `status [--json]` | both engines | both engines |
 | `feel` | `<profile>` | `matugen-ctl feel --wm` | same: feel always belongs to matugen |
 
 Examples:
@@ -155,11 +155,25 @@ Timing knobs, mainly for tests: `CONSTELLIA_BUS_TIMEOUT_MS` (3000),
 
 ## Theme and feel
 
-`constellia theme palette <source>` picks the engine from the shell:
-`matugen-ctl palette` on atlanta, `noctalia-ctl palette` on noctalia. Both write
-the same `theme/palette/current`, so switching shells does not require a
-re-render. Options (`--list`, `-n`, `-s`, `--from-shell`, consumer names) pass
-through unchanged.
+`constellia theme palette <source>` is the flipper. It renders through the
+engine named by `--engine matugen|noctalia` (default `matugen`), flips
+`theme/palette/current` to `generated/<engine>/<name>`, then reloads the
+consumers. The recorded shell never decides the engine; Noctalia's GUI hook
+passes `--engine noctalia` explicitly.
+
+Engines only render: `matugen-ctl palette …` writes
+`generated/matugen/<name>`, `noctalia-ctl palette …` writes
+`generated/noctalia/wallpaper-based`. Neither touches `current`.
+
+| Option | Effect |
+|---|---|
+| `--engine matugen\|noctalia` | renderer; default `matugen` |
+| `-l`, `--list` | print reloadable consumers, render nothing |
+| `-N`, `--no-reload` | flip `current` without reloading |
+| `-n`, `--dry-run` | print engine argv, flip and reload plan |
+| consumer names (`kitty`, `css`, …) | reload only those |
+
+A reload-only call (`theme palette` with no source) does not call an engine.
 
 `theme status` derives everything it can instead of storing it:
 
@@ -174,7 +188,8 @@ fields are `null` when the store is missing. A blueprint name ending in
 `-dark`/`-light` sets the variant; an image defaults to `dark`. A reload
 (`theme palette` with no source), `--list`, or `-n` writes nothing.
 
-`constellia feel <profile>` always calls `matugen-ctl feel <profile> --wm <wm>`.
+`constellia feel <profile>` calls `matugen-ctl feel <profile> --wm <wm>`, flips
+`theme/feel/current`, then reloads eww/waybar/swaync and the WM's feel file.
 Feel is not mapped onto Noctalia: its own radius/font/shadow settings stay in
 Noctalia's `settings.toml`.
 

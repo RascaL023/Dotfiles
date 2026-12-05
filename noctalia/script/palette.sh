@@ -13,21 +13,16 @@ settings=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/settings.toml
 dump=${XDG_CACHE_HOME:-$HOME/.cache}/noctalia/palette.json
 theme_root=${THEME_ROOT:-$HOME/.myenv/theme/palette}
 generated=$theme_root/generated
-current=$theme_root/current
-reload_script=$HOME/.dotfile/matugen/script/palette.sh
 
 dry_run=0
-do_reload=1
 from_shell=0
 scheme=""
 pure_black=""
 source_path=""
-wanted=()
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
 ok() { printf '[ok]   %s\n' "$*"; }
-skip() { printf '[skip] %s\n' "$*"; }
 fail() { printf '[FAIL] %s\n' "$*" >&2; }
 
 shell_theme_value() {
@@ -72,11 +67,11 @@ pure_black_enabled() {
 }
 
 usage() {
-    printf 'usage: noctalia-ctl palette <wallpaper|palette.json> [options] [consumer ...]\n'
-    printf '       noctalia-ctl palette --list\n\n'
-    printf 'options: -n/--dry-run, -N/--no-reload, -s/--scheme <name>, -b/--pure-black,\n'
-    printf '         --from-shell, -l/--list, -h/--help\n'
-    printf 'A palette with no source reloads consumers only.\n\n'
+    printf 'usage: noctalia-ctl palette <wallpaper|palette.json> [options]\n\n'
+    printf 'options: -n/--dry-run, -s/--scheme <name>, -b/--pure-black,\n'
+    printf '         --from-shell, -h/--help\n'
+    printf 'Renders into generated/noctalia/wallpaper-based and stops;\n'
+    printf '`constellia theme palette --engine noctalia` flips current and reloads.\n\n'
     printf 'See %s/README.md for palette sources and the store layout.\n' "$root"
 }
 
@@ -198,39 +193,7 @@ render() {
 
     rm -rf "$out"
     mv "$tmp" "$out"
-    ln -sfn "$out" "$current"
-    ok "$engine/$palette: $(find "$out" -type f | wc -l) berkas (mode $mode), current -> generated/$engine/$palette"
-}
-
-# Reload rules live in matugen/script/palette.sh; they read the same `current`
-# symlink, so consumers do not care who rendered the palette.
-reload() {
-    if (( ! do_reload )); then
-        skip "reload dimatikan (--no-reload)"
-        return 0
-    fi
-    if [[ ! -x $reload_script ]]; then
-        fail "script reload tidak ada: $reload_script"
-        return 1
-    fi
-    if (( dry_run )); then
-        printf '[dry]  reload: %s %s\n' "$reload_script" "${wanted[*]-}"
-        return 0
-    fi
-    if timeout "$timeout_s" "$reload_script" "${wanted[@]}"; then
-        ok "reload"
-    else
-        fail "reload gagal atau lewat ${timeout_s}s"
-        return 1
-    fi
-}
-
-list_consumers() {
-    if [[ -x $reload_script ]]; then
-        "$reload_script" --list
-        return
-    fi
-    printf '%s\n' alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri wal
+    ok "$engine/$palette: $(find "$out" -type f | wc -l) berkas (mode $mode), generated/$engine/$palette"
 }
 
 main() {
@@ -240,8 +203,6 @@ main() {
         shift
         case $arg in
             -n|--dry-run) dry_run=1 ;;
-            -N|--no-reload) do_reload=0 ;;
-            -l|--list) list_consumers; return 0 ;;
             -s|--scheme)
                 if (( ! $# )); then
                     fail "--scheme butuh nama generator"
@@ -253,7 +214,6 @@ main() {
             -b|--pure-black) pure_black=true ;;
             --from-shell) from_shell=1 ;;
             -h|--help) usage; return 0 ;;
-            --) while (( $# )); do wanted+=("$1"); shift; done ;;
             -*)
                 fail "opsi tidak dikenal: $arg"
                 usage >&2
@@ -263,7 +223,8 @@ main() {
                 if [[ -z $source_path && ( -f $arg || $arg == */* ) ]]; then
                     source_path=$arg
                 else
-                    wanted+=("$arg")
+                    fail "argumen berlebih: $arg"
+                    return 2
                 fi
                 ;;
         esac
@@ -272,10 +233,12 @@ main() {
     if (( from_shell )) && [[ -z $source_path ]]; then
         source_path=$dump
     fi
-    if [[ -n $source_path ]]; then
-        render "$source_path" || return 1
+    if [[ -z $source_path ]]; then
+        fail 'palette butuh gambar atau token map .json'
+        usage >&2
+        return 2
     fi
-    reload
+    render "$source_path"
 }
 
 main "$@"

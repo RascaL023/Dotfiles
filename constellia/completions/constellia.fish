@@ -53,7 +53,17 @@ complete -c constellia -n '__fish_seen_subcommand_from osd' -a 'volume mic brigh
 complete -c constellia -n '__fish_seen_subcommand_from theme' -a 'palette status'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
     -a '(__fish_complete_path)' -d 'Wallpaper or blueprint'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -l engine -r -a 'matugen noctalia' -d 'Renderer (default: matugen)'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -s N -l no-reload -d 'Flip current without reloading consumers'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -s l -l list -d 'List reloadable consumers'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -a 'alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri wal' -d 'Consumer'
 complete -c constellia -n '__fish_seen_subcommand_from feel' -a 'default'
+complete -c constellia -n '__fish_seen_subcommand_from feel' \
+    -s N -l no-reload -d 'Flip feel/current without reloading apps/WM'
 complete -c constellia -n '__fish_seen_subcommand_from shell' -a 'use select switch start stop status'
 complete -c constellia -n '__fish_seen_subcommand_from shell; and __fish_seen_subcommand_from use switch' \
     -a 'noctalia atlanta'

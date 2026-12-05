@@ -271,9 +271,9 @@ Tabel ini tidak lengkap untuk semua tool (ada tool yang memakai kombinasi sendir
    output_path = "/tool/theme.conf"
    ```
    Config matugen **wajib** diawali `[config]`. `output_path` sengaja relatif;
-   `matugen-ctl` menambahkan prefix store dan memvalidasi hasil sebelum
-   membalik `current`. Selalu uji ke `/tmp` dulu (bagian 2), baru render ke jalur
-   sebenarnya.
+   `matugen-ctl` menambahkan prefix store dan memvalidasi hasil, lalu
+   `constellia theme palette` membalik `current`. Selalu uji ke `/tmp` dulu
+   (bagian 2), baru render ke jalur sebenarnya.
 8. **Kontras tetap tanggung jawabmu.** Blueprint tidak mengoreksi kontras; pastikan pasangan `X` / `on_X` benar-benar terbaca.
 
 ---

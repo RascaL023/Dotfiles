@@ -1,4 +1,4 @@
-"""Exercise matugen-ctl's command, status and passthrough contract."""
+"""Exercise matugen-ctl's render-only command and passthrough contract."""
 import os
 from pathlib import Path
 import shutil
@@ -68,13 +68,16 @@ class MatugenCtlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("wallpaper-based", result.stdout)
 
-    def test_list_shows_palettes_profiles_and_consumers(self):
+    def test_list_shows_palettes_and_profiles_only(self):
         result = self.call("list")
         self.assertEqual(result.returncode, 0, result.stderr)
         for expected in ("wallpaper-based", "kanagawa-dragon-lotus", "dark",
-                         "light", "default", "kitty", "consumers:"):
+                         "light", "default"):
             with self.subTest(expected=expected):
                 self.assertIn(expected, result.stdout)
+        # Consumers belong to the flipper, not to the engine.
+        self.assertNotIn("consumers:", result.stdout)
+        self.assertNotIn("kitty", result.stdout)
 
     def test_palette_requires_a_source(self):
         result = self.call("palette")
@@ -185,16 +188,10 @@ class MatugenCtlTests(unittest.TestCase):
         self.assertIn("sumber tidak ada", result.stderr)
         self.assertFalse(self.theme_store.exists())
 
-    def test_reload_dry_run_stays_dry(self):
-        result = self.call("reload", "--dry-run", "scss")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("eww", result.stdout)
-        self.assertFalse(self.theme_store.exists())
-
-    def test_reload_rejects_unknown_consumer(self):
-        result = self.call("reload", "bogus")
+    def test_reload_is_not_an_engine_command(self):
+        result = self.call("reload", "scss")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("consumer tidak dikenal", result.stderr)
+        self.assertIn("unknown command: reload", result.stderr)
 
     def test_feel_dry_run_renders_the_hypr_part_only(self):
         result = self.call("feel", "default", "--wm", "hypr", "--dry-run")
@@ -223,24 +220,35 @@ class MatugenCtlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("wm tidak dikenal", result.stderr)
 
-    def test_status_reports_none_without_stores(self):
+    def test_status_is_not_an_engine_command(self):
         result = self.call("status")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("palette  none", result.stdout)
-        self.assertIn("feel     none", result.stdout)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("unknown command: status", result.stderr)
 
-    def test_status_reads_the_active_links(self):
-        palette_dir = self.theme_store / "generated" / "matugen" / "kanagawa-dragon-lotus"
-        feel_dir = self.feel_store / "generated" / "default"
-        palette_dir.mkdir(parents=True)
-        feel_dir.mkdir(parents=True)
-        (self.theme_store / "current").symlink_to(palette_dir)
-        (self.feel_store / "current").symlink_to(feel_dir)
+    def test_palette_renders_into_the_store_without_flipping_current(self):
+        image = self.root / "wall.png"
+        image.write_bytes(b"")
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        fake = bin_dir / "matugen"
+        fake.write_text(
+            "#!/usr/bin/env bash\n"
+            "out=''\n"
+            "while (( $# )); do\n"
+            "    case $1 in -p) out=$2; shift 2 ;; *) shift ;; esac\n"
+            "done\n"
+            "mkdir -p -- \"$out\"\n"
+            "printf 'theme\\n' > \"$out/theme.conf\"\n"
+        )
+        fake.chmod(0o755)
 
-        result = self.call("status")
+        result = self.call("palette", str(image),
+                           PATH=f"{bin_dir}:{os.environ['PATH']}")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"palette  matugen/kanagawa-dragon-lotus  ({palette_dir})", result.stdout)
-        self.assertIn(f"feel     default  ({feel_dir})", result.stdout)
+        target = self.theme_store / "generated" / "matugen" / "wallpaper-based"
+        self.assertTrue((target / "theme.conf").is_file())
+        self.assertFalse((self.theme_store / "current").exists())
+        self.assertIn("generated/matugen/wallpaper-based", result.stdout)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Palette engine follows the shell; both engines flip the same store symlink,
-# so switching shells never forces a re-render. Only the variant is stored.
+# The flipper. Engines render into generated/<engine>/<name>; this verb owns
+# theme/palette/current and the consumer reload. `--engine` picks the renderer
+# (default matugen); the recorded shell never decides it.
 set -u
 
 dir=${CONSTELLIA_DIR:-$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd -P)} || exit 1
@@ -8,6 +9,8 @@ dir=${CONSTELLIA_DIR:-$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "${BASH_SO
 source "$dir/lib/backend.sh"
 # shellcheck source=../lib/state.sh
 source "$dir/lib/state.sh"
+# shellcheck source=../lib/reload.sh
+source "$dir/lib/reload.sh"
 
 capability=${1:-theme}
 if (( $# > 0 )); then
@@ -29,14 +32,6 @@ case $verb in
     '') fail 'theme needs a verb (palette, status)' ;;
     *) fail "unknown theme verb: $verb (palette, status)" ;;
 esac
-
-theme_backend() {
-    if [[ $shell == noctalia ]]; then
-        printf 'noctalia-ctl'
-    else
-        printf 'matugen-ctl'
-    fi
-}
 
 # The first bare argument that looks like a palette source. Consumer names and
 # option values are skipped, so `palette -s vibrant img.png kitty` still works.
@@ -90,23 +85,86 @@ variant_from_source() {
 }
 
 theme_palette() {
-    local backend source variant status
-    backend=$(theme_backend)
-    if (( ${CONSTELLIA_DRY_RUN:-0} )); then
-        dry_print "$backend" palette "$@"
+    local engine=matugen no_reload=0 list=0 from_shell=0 dry=${CONSTELLIA_DRY_RUN:-0}
+    local arg source='' name target status
+    local -a engine_args consumer_args
+
+    while (( $# )); do
+        case $1 in
+            --engine)
+                (( $# >= 2 )) || fail '--engine butuh matugen atau noctalia'
+                engine=$2
+                shift 2
+                ;;
+            --engine=*) engine=${1#*=}; shift ;;
+            -N|--no-reload) no_reload=1; shift ;;
+            -l|--list) list=1; shift ;;
+            --) shift; while (( $# )); do engine_args+=("$1"); shift; done ;;
+            *) engine_args+=("$1"); shift ;;
+        esac
+    done
+    case $engine in
+        matugen|noctalia) ;;
+        *) fail "engine tidak dikenal: $engine (matugen|noctalia)" ;;
+    esac
+
+    if (( list )); then
+        reload_consumer_list
         return 0
     fi
-    source=$(palette_source "$@") || :
-    invoke "$backend" palette "$@"
-    status=$?
-    (( status == 0 )) || exit "$status"
-    [[ -n $source ]] || return 0
-    palette_no_exec "$@" && return 0
-    variant=$(variant_from_source "$source")
-    theme_save "$variant" || {
-        printf 'constellia: cannot write theme state in %s\n' "$constellia_state" >&2
-        exit 1
-    }
+
+    # Consumer names belong to the flipper; the engine only sees render args.
+    local -a render_args=()
+    for arg in "${engine_args[@]}"; do
+        case $arg in
+            --from-shell) from_shell=1 ;;
+        esac
+        if [[ ! -f $arg && $arg != */* && -n ${reload_handler[$arg]:-} ]]; then
+            consumer_args+=("$arg")
+            continue
+        fi
+        render_args+=("$arg")
+    done
+
+    source=$(palette_source "${render_args[@]}") || source=''
+    local renders=0
+    (( from_shell )) && renders=1
+    [[ -n $source ]] && renders=1
+    # A local -n is the same contract as --dry-run: print the whole plan.
+    palette_no_exec "${render_args[@]}" && dry=1
+
+    if (( dry )); then
+        (( renders )) && dry_print "$engine-ctl" palette "${render_args[@]}"
+        if (( renders )); then
+            name=$(palette_target_name "$engine" "$source")
+            dry_print flip "generated/$engine/$name" "->" "current"
+        fi
+        (( no_reload )) || dry_print reload palette "${consumer_args[@]}"
+        return 0
+    fi
+
+    if (( renders )); then
+        invoke "$engine-ctl" palette "${render_args[@]}"
+        status=$?
+        (( status == 0 )) || exit "$status"
+
+        name=$(palette_target_name "$engine" "$source")
+        target=$palette_store/generated/$engine/$name
+        store_flip "$palette_store/current" "$target" || {
+            printf 'constellia: %s tidak menulis %s\n' "$engine-ctl" "$target" >&2
+            exit 1
+        }
+        printf '[ok]   current -> generated/%s/%s\n' "$engine" "$name"
+        if [[ -n $source ]]; then
+            theme_save "$(variant_from_source "$source")" || {
+                printf 'constellia: cannot write theme state in %s\n' "$constellia_state" >&2
+                exit 1
+            }
+        fi
+    fi
+
+    (( no_reload )) && return 0
+    reload_palette "${consumer_args[@]}"
 }
 
 theme_status() {

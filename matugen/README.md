@@ -1,33 +1,35 @@
 # Matugen
 
-`matugen-ctl` adalah pintu masuk untuk warna dan rasa. Pemanggil cukup menyebut
-sumber palet atau profil rasa; path config, folder store, validasi, dan reload
-konsumen diurus di folder ini.
+`matugen-ctl` adalah **engine** untuk warna dan rasa. Pemanggil menyebut sumber
+palet atau profil rasa; `matugen-ctl` merender ke store lalu berhenti. Flip
+`current` dan reload konsumen milik flipper, `constellia theme palette` dan
+`constellia feel`.
 
 ## Pemanggilan
 
 ```bash
-~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png
+# Apply lewat flipper (render + flip + reload)
+constellia theme palette ~/Pictures/Wallpaper/nyx.png
+constellia theme palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
+constellia feel default
+
+# Engine saja (render ke generated/, tanpa flip/reload)
+~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png --dry-run
 ~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png --scheme scheme-vibrant
 ~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png --mode light
-~/.config/matugen/matugen-ctl palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
-~/.config/matugen/matugen-ctl feel default
-~/.config/matugen/matugen-ctl reload css
+~/.config/matugen/matugen-ctl feel default --wm hypr
 ~/.config/matugen/matugen-ctl list
-~/.config/matugen/matugen-ctl status
 ```
 
 | Perintah | Hasil |
 |---|---|
-| `palette <gambar>` | Palet turunan wallpaper (alur A), lalu aktifkan dan reload |
-| `palette <blueprint.json>` | Palet tetap dari `core/palette/<tema>/blueprint/<varian>.json` (alur B) |
-| `feel <profil>` | Rasa dari `core/feel/profiles/<profil>/`, dirender hanya untuk WM aktif, lalu aktifkan dan reload |
-| `reload [konsumen ...]` | Reload tanpa render; tanpa argumen = semua konsumen |
-| `list` | Palet + varian, profil rasa, daftar konsumen |
-| `status` | Palet dan rasa yang sedang aktif; exit `1` bila salah satunya kosong |
+| `palette <gambar>` | Render palet turunan wallpaper (alur A); tanpa flip/reload |
+| `palette <blueprint.json>` | Render palet tetap dari `core/palette/<tema>/blueprint/<varian>.json` (alur B) |
+| `feel <profil>` | Render rasa dari `core/feel/profiles/<profil>/` untuk WM aktif |
+| `list` | Palet + varian dan profil rasa |
 
-`palette` meneruskan opsi ke `script/palette.sh`, jadi `--dry-run` dan `--list`
-tetap sah. `THEME_ROOT` dan `FEEL_ROOT` mengarahkan kedua store ke tempat lain.
+`palette` meneruskan opsi ke `script/palette.sh`, jadi `--dry-run` tetap sah.
+`THEME_ROOT` dan `FEEL_ROOT` mengarahkan kedua store ke tempat lain.
 
 `--scheme <nama>` (atau `-s`) hanya berlaku untuk sumber gambar: nilainya
 diteruskan sebagai `matugen image --type`, mis. `scheme-vibrant`. Tanpa opsi
@@ -103,13 +105,13 @@ tidak disentuh. `--wm auto|hypr|niri` menimpa deteksi (untuk uji/cron).
 
 ```text
 matugen/
-├── matugen-ctl                 # titik masuk palet, rasa, dan reload
+├── matugen-ctl                 # titik masuk engine: palet, rasa, list
 ├── install.sh                  # pasang symlink matugen-ctl + completion fish
-├── completions/matugen-ctl.fish # completion fish (profil & konsumen dinamis)
+├── completions/matugen-ctl.fish # completion fish (profil dinamis)
 ├── script/
-│   ├── palette.sh              # render palet, validasi, flip palette/current, reload
-│   ├── feel.sh                 # render profil rasa, flip feel/current, reload CSS
-│   ├── lib.sh                  # helper bersama: running, stage, validate, activate
+│   ├── palette.sh              # render palet → generated/matugen/<nama>
+│   ├── feel.sh                 # render profil rasa → generated/<profil>
+│   ├── lib.sh                  # helper bersama: running, stage, validate, publish
 │   └── wm.sh                   # deteksi WM (hypr/niri/unknown)
 ├── core/
 │   ├── palette/
@@ -121,38 +123,40 @@ matugen/
 │                               # template/apps + template/hypr + template/niri
 │                               # config.apps.toml + config.hypr.toml + config.niri.toml
 ├── docs/                       # dokumen rinci (lihat daftar di bawah)
-└── tests/test_matugen_ctl.py   # kontrak perintah, status, dan passthrough
+└── tests/test_matugen_ctl.py   # kontrak perintah dan passthrough
 ```
 
 Completion fish ada di `completions/matugen-ctl.fish`; fish memuatnya hanya bila
 berkasnya terbaca sebagai `~/.config/fish/completions/matugen-ctl.fish`. Daftar
-profil rasa dan konsumen dibaca dari checkout tempat symlink `matugen-ctl`
-menunjuk, jadi tidak ikut basi saat blueprint atau konsumen ditambah.
+profil rasa dibaca dari checkout tempat symlink `matugen-ctl` menunjuk, jadi
+tidak ikut basi saat profil ditambah.
 
 ## Cara satu render menjadi aktif
 
 Config palet dan rasa menulis `output_path` **relatif** (`/kitty/theme.conf`).
 `palette.sh`/`feel.sh` yang menyuplai `-p` ke folder store, merender ke
 `generated/<engine>/.<nama>.tmp`, menolak hasil kosong atau placeholder tersisa,
-baru memindahkannya ke `generated/<engine>/<nama>` dan membalik `current`.
-`<engine>` adalah `matugen` atau `noctalia` — satu folder per engine, supaya
-keduanya bisa punya palet `wallpaper-based` tanpa bertabrakan. Render gagal
-tidak pernah mengganti tema yang sedang dipakai.
+baru memindahkannya ke `generated/<engine>/<nama>`. Flip `current` bukan tugas
+engine: `constellia theme palette` / `constellia feel` yang melakukannya, lalu
+me-reload konsumen. `<engine>` adalah `matugen` atau `noctalia` — satu folder per
+engine, supaya keduanya bisa punya palet `wallpaper-based` tanpa bertabrakan.
+Render gagal tidak pernah mengganti tema yang sedang dipakai.
 
 Store dari layout lama yang datar (`palette/generated/<nama>`) tidak dibaca
 lagi: pindahkan ke `palette/generated/matugen/<nama>` atau render ulang.
 `generated/noctalia-wallpaper/` juga tidak dipakai lagi; nama barunya
 `generated/noctalia/wallpaper-based/`.
 
-Reload berjalan sesudah aktivasi: hanya proses yang benar-benar hidup yang
-disentuh, setiap panggilan dibungkus `timeout`, dan `hyprctl reload` hanya
-dijalankan di sesi Hyprland. herdr memakai satu server per sesi, jadi reload
-disebut per sesi yang `running` (`--session <nama>`), bukan lewat socket
-`default` yang biasanya mati di luar pane herdr. `~/.myenv/theme/current-status.json` bukan milik
-folder ini: itu state lama untuk switcher dan tidak ditulis lagi, sementara yang
-benar-benar aktif adalah tujuan symlink `theme/palette/current` dan
-`theme/feel/current`. `constellia theme status [--json]` melaporkan engine,
-nama palet, varian, dan profil feel dari kedua symlink itu.
+Reload berjalan sesudah flip, di `constellia/lib/reload.sh`: hanya proses yang
+benar-benar hidup yang disentuh, setiap panggilan dibungkus `timeout`, dan
+`hyprctl reload` hanya dijalankan di sesi Hyprland. herdr memakai satu server
+per sesi, jadi reload disebut per sesi yang `running` (`--session <nama>`),
+bukan lewat socket `default` yang biasanya mati di luar pane herdr.
+`~/.myenv/theme/current-status.json` bukan milik folder ini: itu state lama
+untuk switcher dan tidak ditulis lagi, sementara yang benar-benar aktif adalah
+tujuan symlink `theme/palette/current` dan `theme/feel/current`.
+`constellia theme status [--json]` melaporkan engine, nama palet, varian, dan
+profil feel dari kedua symlink itu.
 
 ## Konsumen
 

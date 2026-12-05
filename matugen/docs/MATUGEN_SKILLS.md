@@ -31,7 +31,7 @@ Repo rules (from `AGENTS.md`):
 ### Two different theming flows — pick the right one
 
 **A. Wallpaper-derived ("wallpaper-based") theme** — sections 1–11 below
-- Command: `~/.dotfile/matugen/matugen-ctl palette <wallpaper>` (`matugen image <wallpaper> --source-color-index 0 -c <config> -p <store>` underneath)
+- Command: `constellia theme palette <wallpaper>` (engine: `matugen image <wallpaper> --source-color-index 0 -c <config> -p <store>` underneath)
 - Config: `matugen/core/palette/wallpaper-based/config.<mode>.toml` (`alacritty`, `kitty`, `lazygit`, `scss`, `rasi`, …) — one per mode.
 - Templates: `matugen/core/palette/wallpaper-based/template/<mode>/*` for the nine that differ per mode, using Material roles `{{ colors.<role>.<mode>.hex }}`; `…/template/*` for the five shared ones (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`, `niri`) on `{{ colors.<role>.default.hex }}`.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…`
@@ -41,13 +41,13 @@ Repo rules (from `AGENTS.md`):
 - Source of truth: `matugen/core/palette/<theme>/blueprint/<variant>.json` — **one file per variant**, and the file name carries only the variant (`dark.json`, `light.json`). The theme name lives in the directory name and `meta.name`; never encode it in the blueprint file name, so `<theme>/blueprint/<variant>.json` stays derivable. Hand-authored, **not** matugen-generated. Keys: `meta`, `background`, `foreground`, `cursor`, `colors` (16-entry array, ANSI order, index 0 = black), `color0`…`color15`, and the groups `accent`, `text`, `surface`, `border`, `status`, `effect`, `syntax`. Full reference: `core/palette/kanagawa-dragon-lotus/blueprint/README.md`.
   - `syntax` uses **universal semantic names** (`comment`, `keyword`, `function`, `string`, `type`, …) so every tool template maps from the same vocabulary.
 - Templates: `matugen/core/palette/<theme>/template/*`.
-- Command: `~/.dotfile/matugen/matugen-ctl palette <theme>/blueprint/<variant>.json` (`matugen json <blueprint.json> -c <theme-config.toml> -p <store>` underneath). The JSON is exposed **at the template root**, so templates read root-level keys (`{{ accent.primary }}`, `{{ syntax.keyword }}`) — never `colors.*`, and there is no `dark.*`/`light.*` wrapper: the variant you pass is the variant you get.
+- Command: `constellia theme palette <theme>/blueprint/<variant>.json` (engine: `matugen json <blueprint.json> -c <theme-config.toml> -p <store>` underneath). The JSON is exposed **at the template root**, so templates read root-level keys (`{{ accent.primary }}`, `{{ syntax.keyword }}`) — never `colors.*`, and there is no `dark.*`/`light.*` wrapper: the variant you pass is the variant you get.
 - Config: use a **separate config per theme** (`core/palette/kanagawa-dragon-lotus/config.toml`). Do NOT add fixed-theme templates to `matugen/core/palette/wallpaper-based/config.<mode>.toml`, otherwise every `matugen image` run fails because `accent.*` / `syntax.*` only exist in `json` mode.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/<theme>/<tool>/…` (here: `generated/matugen/kanagawa-dragon-lotus/nvim/`).
 
 ### Engine facts verified on this machine (matugen 4.2.0)
 - `matugen json <file> -c <cfg>` needs no source color. `-m dark|light` is irrelevant here: the variant comes from which blueprint file you pass.
-- **`output_path` is relative** in both palette configs (`/kitty/theme.conf`), like the feel config. `matugen -p <dir>` makes it `<dir>/kitty/theme.conf` (verified on 4.2.0); without `-p` the file lands at `/kitty/theme.conf` on the filesystem root. `matugen-ctl palette` supplies `-p ~/.myenv/theme/palette/generated/matugen/<palette>`, validates the result, then flips `theme/palette/current`.
+- **`output_path` is relative** in both palette configs (`/kitty/theme.conf`), like the feel config. `matugen -p <dir>` makes it `<dir>/kitty/theme.conf` (verified on 4.2.0); without `-p` the file lands at `/kitty/theme.conf` on the filesystem root. `matugen-ctl palette` supplies `-p ~/.myenv/theme/palette/generated/matugen/<palette>` and validates the result; `constellia theme palette` then flips `theme/palette/current`.
 - `--import-json <file>` adds the same JSON as render data for `matugen image` / `matugen color` runs.
 - Dotted access works even for keyword-like keys: `{{ syntax.function }}`, `.return`, `.class`, `.import` are all valid.
 - **Arrays cannot be indexed.** `colors[0]` and `colors.0` are parse errors. Loop instead:
@@ -899,9 +899,9 @@ The block below mirrors this repo; replace `<flow>` with `wallpaper-based` or
 `kanagawa-dragon-lotus`. Templates live in
 `matugen/core/palette/<flow>/template/` (`…/template/<mode>/` for the nine
 per-mode ones in Flow A), and `output_path` is relative:
-`matugen-ctl` supplies the store prefix and flips `current` after validation.
-Reloads are centralized in `matugen/script/palette.sh`, so the palette configs
-carry no `post_hook`.
+`matugen-ctl` supplies the store prefix and validates; `constellia theme
+palette` flips `current` and reloads. Reloads are centralized in
+`constellia/lib/reload.sh`, so the palette configs carry no `post_hook`.
 
 ```toml
 [config]

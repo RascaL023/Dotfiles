@@ -7,8 +7,9 @@ drift between machines.
 The theming layer ([matugen](https://github.com/InioX/matugen)) lives in
 [`matugen/`](matugen) and paints every tool from a single color source — either
 a wallpaper or a hand-written palette. A second engine, [`noctalia/`](noctalia),
-renders Noctalia templates from a token map into the same palette store and
-flips the same `current` symlink.
+renders Noctalia templates from a token map into the same palette store.
+[`constellia/`](constellia) is the flipper: it picks the engine, flips the
+shared `current` symlink and reloads consumers.
 
 Desktop actions go through [`atlanta/`](atlanta): one CLI that routes the
 launcher, bar, notifications, screenshots, session, idle, nightlight, and
@@ -49,10 +50,10 @@ state.
 ├── hypr/                   # compositor config (Lua)
 │   └── docs/               #   migrasi 0.57 + backlog fitur yang belum dipakai
 ├── noctalia/               # palette engine: Noctalia templates + noctalia-ctl
-│   ├── noctalia-ctl        #   entry point (`palette …`) + store flip
+│   ├── noctalia-ctl        #   entry point (`palette …`), render only
 │   └── docs/               #   template skill + verified engine limits
 ├── atlanta/                # desktop CLI: launcher, bar, session, wallpaper
-├── constellia/             # shell router: atlanta ↔ noctalia, one per WM
+├── constellia/             # theme flipper + shell router: atlanta ↔ noctalia, one per WM
 ├── shell/                  # LS_COLORS statis + loader fish/bash
 ├── nvim/ kitty/ foot/ alacritty/ …   # one directory per tool
 └── AGENTS.md               # rules for AI agents working in this repo
@@ -235,16 +236,17 @@ works and is resolved under `$XDG_CONFIG_HOME`.
 
 ## Theming
 
-Source of truth: [`matugen/`](matugen) (symlinked as `~/.config/matugen`). Entry
-point is `matugen/matugen-ctl` — `palette <source>` (Flow A/B), `feel <profile>`,
-`reload [consumer ...]`, `list`, `status`; the renderers live in `matugen/script/`.
+Source of truth: [`matugen/`](matugen) (symlinked as `~/.config/matugen`). The
+engine is `matugen/matugen-ctl` — `palette <source>` (Flow A/B), `feel <profile>`,
+`list`; it renders into the store and stops. Flipping `current` and reloading
+consumers is `constellia theme palette` / `constellia feel`.
 
 ```text
         ┌─ wallpaper ─┐
 color ──┤              ├─ matugen-ctl ─► template ─► ~/.myenv/theme/palette/generated/matugen/<palette>/
         └─ blueprint ──┘                                     │
                                                               ▼
-                                              ~/.myenv/theme/palette/current  ◄─ symlink
+                                        constellia flip ─► ~/.myenv/theme/palette/current  ◄─ symlink
                                                               │
                                           kitty, foot, alacritty, waybar, wlogout,
                                           swaync, rofi, eww, nvim, yazi, hypr, …
@@ -255,18 +257,19 @@ it. Colours and feel are stored side by side and switched independently:
 
 ```text
 ~/.myenv/theme/palette/generated/<engine>/<palette>/   ← colours, one folder per engine
-~/.myenv/theme/palette/current                         ← symlink, flipped by palette.sh
+~/.myenv/theme/palette/current                         ← symlink, flipped by constellia
 ~/.myenv/theme/feel/generated/<profile>/      ← look & feel
-~/.myenv/theme/feel/current                   ← symlink, flipped by feel.sh
+~/.myenv/theme/feel/current                   ← symlink, flipped by constellia
 ```
 
 Store layout lama yang datar (`palette/generated/<palette>`) tidak dibaca lagi;
 pindahkan ke `palette/generated/matugen/<palette>` atau render ulang.
 
-`matugen-ctl palette <source>` renders into `generated/matugen/<palette>`,
-validates, then flips the palette `current`; `matugen-ctl feel <profile>` does
-the same for feel.
-Nama engine, nama palet, dan profil feel diturunkan dari symlink `current`.
+`matugen-ctl palette <source>` renders into `generated/matugen/<palette>` and
+validates; `constellia theme palette` then flips the palette `current`.
+`matugen-ctl feel <profile>` renders into `generated/<profile>`; `constellia
+feel` flips the feel `current`. Nama engine, nama palet, dan profil feel
+diturunkan dari symlink `current`.
 Varian (dark/light) tidak bisa diturunkan dari path, jadi `constellia theme
 palette` menyimpannya di `~/.local/state/constellia/theme`; `constellia theme
 status [--json]` melaporkan keduanya saat diminta. `current-status.json` adalah
@@ -277,7 +280,7 @@ on-click waybar yang memanggilnya masih mati, dan binding `Mod+T` sudah dihapus.
 ### Flow A — wallpaper-derived (Material You)
 
 ```bash
-~/.dotfile/matugen/matugen-ctl palette <wallpaper>
+constellia theme palette <wallpaper>
 ```
 
 - Config: `matugen/core/palette/wallpaper-based/config.<mode>.toml` (satu per mode)
@@ -287,12 +290,13 @@ on-click waybar yang memanggilnya masih mati, dan binding `Mod+T` sudah dihapus.
   `surface`, `on_surface`, …)
 - Output: `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…`
 - Config writes **relative** paths (`/kitty/theme.conf`); `matugen-ctl palette` owns the
-  `-p ~/.myenv/theme/palette/generated/matugen/<palette>` prefix and the `current` flip
+  `-p ~/.myenv/theme/palette/generated/matugen/<palette>` prefix, and
+  `constellia theme palette` owns the `current` flip
 
 ### Flow B — fixed palette (a named theme)
 
 ```bash
-~/.dotfile/matugen/matugen-ctl palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
+constellia theme palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
 ```
 
 - Palette: `matugen/core/palette/kanagawa-dragon-lotus/blueprint/<variant>.json`
@@ -318,23 +322,24 @@ on-click waybar yang memanggilnya masih mati, dan binding `Mod+T` sudah dihapus.
 
 ### Engine palet Noctalia
 
-[`noctalia/`](noctalia) merender templatenya sendiri dari token map Noctalia,
-menulis `theme/palette/generated/noctalia/wallpaper-based/`, dan membalik symlink
-`current` yang sama:
+[`noctalia/`](noctalia) merender templatenya sendiri dari token map Noctalia dan
+menulis `theme/palette/generated/noctalia/wallpaper-based/`; `constellia` yang
+membalik symlink `current`.
 
 ```bash
-noctalia-ctl palette <wallpaper>          # token map dari gambar, render, aktifkan
-noctalia-ctl palette <palette>.json       # render token map yang sudah ada
-noctalia-ctl palette                      # reload konsumen saja
-noctalia-ctl palette --list | --dry-run | --no-reload | --scheme <s> | --pure-black
+constellia theme palette --engine noctalia <wallpaper>   # render + flip + reload
+constellia theme palette --engine noctalia --from-shell  # palet GUI Noctalia
+noctalia-ctl palette --dry-run <wallpaper>               # engine saja, tanpa flip
 ```
 
 Ganti tema lewat GUI juga mengalir ke store yang sama: `sync.toml` mendaftarkan
 user template yang men-dump palet aktif ke `~/.cache/noctalia/palette.json`, dan
-hook-nya memanggil `noctalia-ctl palette --from-shell`.
+hook-nya memanggil
+`constellia theme palette --from-shell --engine noctalia`.
 
-Layout store, validasi, dan delegasi reload dijelaskan di
-[`noctalia/README.md`](noctalia/README.md); aturan template di
+Layout store dan validasi dijelaskan di
+[`noctalia/README.md`](noctalia/README.md); flip dan reload di
+[`constellia/README.md`](constellia/README.md); aturan template di
 [`noctalia/docs/NOCTALIA_SKILLS.md`](noctalia/docs/NOCTALIA_SKILLS.md).
 
 ### Warna `ls` (fish + bash)
@@ -397,8 +402,8 @@ status` (state di `~/.local/state/constellia/theme`), bukan oleh berkas tema.
 wlogout do, because GTK 4 does support `@import` (verified with GTK 4.22 +
 swaync 0.12.6): the file holds one import line and then only derived colors and
 metrics, no palette literals. Neither flow has a `post_hook` any more: after a
-render, `matugen/script/palette.sh` runs `swaync-client -rs` (only when swaync is
-running) so the notification center repaints too (`-R` alone reloads
+flip, `constellia` runs `swaync-client -rs` (only when swaync is running) so the
+notification center repaints too (`-R` alone reloads
 `config.json` only and leaves the stylesheet alone).
 
 `nvim/lua/core/theme.lua` maps the generated palette onto TokyoNight keys and
@@ -419,7 +424,7 @@ back to plain TokyoNight and warns. See
 | [`matugen/docs/VOCABULARY.md`](matugen/docs/VOCABULARY.md) | Sample `matugen --show-colors` output and how to read it |
 | [`matugen/docs/NVIM_MAPPING.md`](matugen/docs/NVIM_MAPPING.md) | Which palette key colors which part of Neovim |
 | [`matugen/docs/WM_FEEL_MATRIX.md`](matugen/docs/WM_FEEL_MATRIX.md) | Per-feature feel matrix: Hyprland vs niri, app fallbacks, include gotchas |
-| [`constellia/README.md`](constellia/README.md) | Shell routing per WM: verbs, switch/rollback contract, `doctor` |
+| [`constellia/README.md`](constellia/README.md) | Theme flipper (`--engine`, flip, reload), shell routing per WM, switch/rollback contract, `doctor` |
 | [`constellia/KEYBIND_DECISIONS.md`](constellia/KEYBIND_DECISIONS.md) | Behaviour decisions for the #13 keybinding migration |
 | [`atlanta/README.md`](atlanta/README.md) | Desktop CLI: verbs, providers, bar selection, idle/nightlight |
 | [`atlanta/DEPENDENCIES.md`](atlanta/DEPENDENCIES.md) | Provider binaries and the install checklist |
@@ -450,10 +455,10 @@ available, since generated files are not committed:
 
 ```bash
 # wallpaper theme
-~/.dotfile/matugen/matugen-ctl palette <wallpaper>
+constellia theme palette <wallpaper>
 
 # or the fixed palette
-~/.dotfile/matugen/matugen-ctl palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
+constellia theme palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
 ```
 
 Requires `matugen` (4.x) on `PATH` and the store's `current` symlinks
