@@ -5,7 +5,7 @@ depan** angka sehingga sebagian digit tertutup. Efek kedalamannya bukan trik
 compositor: hanya tiga lapisan biasa.
 
 ```text
-awww            wallpaper asli                       (lapisan paling bawah)
+awww/Noctalia   wallpaper asli                       (lapisan paling bawah)
   ↓
 Eww (bg layer)  label jam hidup + PNG foreground     (jendela transparan)
   ↓
@@ -113,13 +113,15 @@ dengan tepi atas di ±23% tinggi layar.
 
 Jendela memakai `:stacking "bg"` (layer background Wayland), `:exclusive false`
 (tidak memesan ruang; `hyprctl` tetap melaporkan `reserved [0,34,0,0]` milik
-bar), dan `:focusable "none"` (tanpa fokus keyboard).
+bar Hyprland), dan `:focusable "none"` (tanpa fokus keyboard).
 
 **Offset bar.** Layer surface ditempatkan di dalam *usable area*, jadi selama
-bar memesan 34 px di atas, jendela dengan `y=0` mendarat di `y=34` dan seluruh
-foreground ikut turun 34 px dari wallpaper. `depth-ctl` membaca field `reserved`
-dari `hyprctl -j monitors` dan membuka jendela dengan `--pos 0x-<reserved>`,
-sehingga band tetap mulai di `y=0` layar. Kalau tinggi bar berubah, jalankan
+bar memesan ruang di atas, jendela dengan `y=0` mendarat di bawah bar dan
+seluruh foreground ikut turun sebesar ruang itu. `depth-ctl` membaca field
+`reserved` dari `hyprctl -j monitors` (Hyprland, mis. 34 px) atau memakai
+`DEPTH_TOP_RESERVED` di `config/depth-clock.conf` (niri + Noctalia bar: 35 px),
+lalu membuka jendela dengan `--pos 0x-<reserved>` sehingga band tetap mulai di
+`y=0` layar. Kalau tinggi bar berubah, sesuaikan nilainya lalu jalankan
 `depth-ctl refresh` supaya offset baru dipakai.
 
 ## Foreground: cara membuatnya
@@ -148,7 +150,8 @@ Semua langkah berjalan sekali per kombinasi wallpaper + ukuran layar, di
    dengan `[ERR]`.
 
 Semua langkah jalan di atas band saja, jadi wallpaper 8K tidak pernah diproses
-penuh. Hasilnya PNG kecil (484×580, ±390 KB), bukan wallpaper penuh.
+penuh. Hasilnya PNG kecil (umumnya 480×580, ±150–390 KB tergantung wallpaper),
+bukan wallpaper penuh.
 
 **Sekali proses, lalu dipakai ulang.** Setiap wallpaper punya direktori sendiri,
 `~/.cache/eww-depth-clock/assets/<slug>/`, dan `foreground.png` cuma symlink ke
@@ -249,7 +252,9 @@ stylesheet kedua untuk jam. Konsekuensinya:
 
 - Tema baru terbaca setelah `eww-ctl reload`, karena CSS hanya dimuat ulang saat
   reload. `depth-ctl refresh` kemudian memulihkan ukuran dan offset jendela.
-- Mengganti wallpaper **tidak** memicu render ulang tema; keduanya independen.
+- Pada palet berbasis wallpaper (Noctalia), ganti wallpaper ikut merender ulang
+  tema dan menjalankan `depth-ctl refresh`; clock yang sedang terbuka mengikuti
+  wallpaper baru, yang sudah tertutup tetap tertutup (lihat batasan di bawah).
 
 Cara tema dihasilkan (template, palet, hook render) berada di luar cakupan
 dokumentasi Eww ini.
@@ -271,6 +276,9 @@ dokumentasi Eww ini.
   diperbesar GTK dan ketajaman/presisinya menurun.
 - Satu output (yang fokus). Multi-monitor butuh `depth-ctl start` per output
   dengan `--screen`, belum diotomatiskan.
+- `refresh` hanya mengurus jendela yang sudah terbuka. Kalau jam sudah tertutup
+  (mis. karena wallpaper tanpa cutout), `refresh` tidak membukanya lagi; panggil
+  `depth-ctl wallpaper "<path>"` atau `depth-ctl use` sekali. Belum diperbaiki.
 - GTK menaikkan tinggi jendela ke minimum label, jadi tinggi nyata bisa lebih
   besar dari nilai `--size`; `depth-clock.yuck` dan `DEPTH_BAND_HEIGHT` sudah
   disetel ke padding + tinggi line box (49 + 520 px) plus margin.
@@ -279,8 +287,14 @@ dokumentasi Eww ini.
 
 ```sh
 ~/.dotfile/eww/script/depth-ctl status
-hyprctl -j layers | jq '.[] | .levels[][] | select(.namespace=="gtk-layer-shell")'
-hyprctl -j monitors | jq '.[] | {name, reserved}'     # harus tetap [0,34,0,0]
 timeout 5 eww --force-wayland -c ~/.dotfile/eww active-windows
 timeout 5 eww --force-wayland -c ~/.dotfile/eww get depth-clock-time
+
+# Hyprland
+hyprctl -j layers | jq '.[] | .levels[][] | select(.namespace=="gtk-layer-shell")'
+hyprctl -j monitors | jq '.[] | {name, reserved}'     # harus tetap [0,34,0,0]
+
+# niri (tidak melaporkan geometri surface; posisi dicek lewat screenshot)
+niri msg -j layers | jq '.[] | select(.namespace=="gtk-layer-shell")'
+niri msg -j focused-output | jq '{name, logical}'
 ```

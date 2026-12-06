@@ -410,6 +410,7 @@ back to plain TokyoNight and warns. See
 | [`eww/docs/bar/README.md`](eww/docs/bar/README.md) | Manual bar Eww: `eww-ctl bar island`, setelan, adapter, troubleshooting |
 | [`eww/docs/depth-clock/README.md`](eww/docs/depth-clock/README.md) | Jam wallpaper berlapis: kendali, layout, dan masker foreground |
 | [`eww/docs/depth-clock/GUIDE.md`](eww/docs/depth-clock/GUIDE.md) | Langkah konkret membuat depth clock untuk wallpaper baru |
+| [`eww/docs/depth-clock/MASK_TUNING.md`](eww/docs/depth-clock/MASK_TUNING.md) | Keputusan engine mask, biaya terukur, dan resep menyunting `final.png` |
 | [`…/blueprint/README.md`](matugen/core/palette/kanagawa-dragon-lotus/blueprint/README.md) | Every key of the fixed-palette JSON |
 | [`noctalia/README.md`](noctalia/README.md) | Noctalia palette engine: `noctalia-ctl palette`, sources, store layout |
 | [`noctalia/docs/NOCTALIA_SKILLS.md`](noctalia/docs/NOCTALIA_SKILLS.md) | writing/testing Noctalia templates + verified engine limits |

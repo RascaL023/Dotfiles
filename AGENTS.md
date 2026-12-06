@@ -326,6 +326,7 @@ Rules:
 | `eww/docs/bar/README.md` | the Eww bar: `eww-ctl bar island`, settings, adapter, troubleshooting |
 | `eww/docs/depth-clock/README.md` | the wallpaper depth clock: `depth-ctl`, layout knobs, foreground mask |
 | `eww/docs/depth-clock/GUIDE.md` | step-by-step build recipe for a new wallpaper |
+| `eww/docs/depth-clock/MASK_TUNING.md` | mask decisions: engine/model choice, measured cost, alpha-editing recipe |
 
 When behavior changes, update the document that states it — these files are
 verified against the repo, so a stale line is a bug.
