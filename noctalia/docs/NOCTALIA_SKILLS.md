@@ -202,7 +202,8 @@ TOML/JSON/XML parsers for those formats, the app's own config test otherwise
 constellia theme palette --engine noctalia "<wallpaper>"  # render + flip + reload
 noctalia-ctl palette "<wallpaper>"                        # engine only
 noctalia-ctl palette <palette>.json                       # render an existing palette
-noctalia-ctl palette --dry-run | --scheme <s> | --pure-black
+noctalia-ctl palette --dry-run | --scheme <s> | --mode <light|dark> | --pure-black
+noctalia-ctl palette --schemes    # the canonical scheme names, one per line
 ```
 
 `noctalia-ctl` exposes the palette workflow only: every call is
@@ -217,6 +218,8 @@ without collision and flipping back is a symlink change. `THEME_ROOT` overrides
 the store. The wallpaper
 scheme and `pure_black_dark` are read from `[theme]` in
 `~/.local/state/noctalia/settings.toml`, falling back to `noctalia/config.toml`.
+An explicit `--mode light|dark` skips that lookup and picks
+`config.<mode>.toml` plus `--default-mode`.
 
 GUI changes take the same path: `sync.toml` renders `palette-dump.json` to
 `~/.cache/noctalia/palette.json` and its `post_hook` runs

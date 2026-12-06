@@ -35,10 +35,11 @@ constellia feel default
 diteruskan sebagai `matugen image --type`, mis. `scheme-vibrant`. Tanpa opsi
 itu, matugen memakai skema yang sekarang (`scheme-tonal-spot`), jadi perilaku
 lama tidak berubah. Blueprint `.json` menolak `--scheme` (exit `2`) karena
-warnanya sudah tertulis di berkas; daftar nama yang sah ada di
-`matugen image --help`.
+warnanya sudah tertulis di berkas. `matugen-ctl palette --schemes` mencetak
+daftar kanoniknya (sepuluh nilai `scheme-*`); nilai lain ditolak (exit `2`)
+dengan daftar pilihannya.
 
-`--mode <light|dark>` (atau `-m`) juga hanya berlaku untuk sumber gambar:
+`--mode <light|dark>` (atau `-m`, tanpa `smart`) juga hanya berlaku untuk sumber gambar:
 nilainya diteruskan sebagai `matugen image --mode`. Tanpa opsi itu matugen
 memakai `dark`, jadi perilaku lama tidak berubah. Blueprint `.json` menolak
 `--mode` (exit `2`) karena warnanya (dan modenya) sudah tertulis di berkas.

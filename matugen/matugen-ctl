@@ -11,6 +11,7 @@ Usage: matugen-ctl <command> [args...]
                      Render a palette into generated/matugen/<palette>
                      --scheme <nama> memilih skema matugen untuk sumber gambar
                      --mode <light|dark> memilih mode palet untuk sumber gambar
+                     --schemes mencetak nama skema yang sah, satu per baris
   feel <profile> [--wm auto|hypr|niri] [options]
                      Render the profile part owned by the active WM
                      auto (default) detects the session; --wm overrides it
@@ -23,7 +24,7 @@ theme/feel/current and never reloads consumers; `constellia theme palette`
 and `constellia feel` do that.
 
 `palette` passes its options through to script/palette.sh (-n/--dry-run,
--s/--scheme, -m/--mode). Tanpa --scheme, matugen memakai skema yang sekarang
+-s/--scheme, -m/--mode, --schemes). Tanpa --scheme, matugen memakai skema yang sekarang
 (scheme-tonal-spot); tanpa --mode, matugen memakai dark. Blueprint menolak
 keduanya karena warnanya (dan modenya) sudah tertulis di berkas.
 `feel` passes its options through to script/feel.sh (-n/--dry-run).

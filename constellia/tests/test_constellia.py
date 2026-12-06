@@ -1075,6 +1075,29 @@ class ConstelliaTests(unittest.TestCase):
         self.assertIn("variant=light", self.theme_state().read_text())
         self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
 
+    def test_theme_palette_records_the_explicit_mode(self):
+        self.reset()
+        target = self.theme_root / "generated" / "matugen" / "wallpaper-based"
+        target.mkdir(parents=True)
+        result = self.call("theme", "palette", "/tmp/wall.png",
+                           "-m", "light", "-N")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([row["argv"] for row in self.calls("matugen-ctl")],
+                         [["palette", "/tmp/wall.png", "-m", "light"]])
+        self.assertIn("variant=light", self.theme_state().read_text())
+
+    def test_theme_palette_noctalia_keeps_its_variant_unknown(self):
+        self.write_theme_state("light")
+        target = self.theme_root / "generated" / "noctalia" / "wallpaper-based"
+        target.mkdir(parents=True)
+        result = self.call("theme", "palette", "--engine", "noctalia",
+                           "/tmp/wall.png", "--mode", "light", "-N")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            [row["argv"] for row in self.calls("noctalia-ctl")],
+            [["palette", "/tmp/wall.png", "--mode", "light"]])
+        self.assertFalse(self.theme_state().exists())
+
     def test_theme_palette_missing_render_fails_loudly(self):
         result = self.call("theme", "palette", "/tmp/wall.png", "-N")
         self.assertEqual(result.returncode, 1)

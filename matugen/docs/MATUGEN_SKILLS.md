@@ -101,7 +101,7 @@ must match 1:1. Repeat with `light.json`.
 | Flag | Meaning |
 |---|---|
 | `-m, --mode <light\|dark>` | Mode for the scheme. Default `dark`. |
-| `-t, --type <TYPE>` | Scheme type. Default `scheme-tonal-spot`. Others: `scheme-content`, `scheme-expressive`, `scheme-fidelity`, `scheme-fruit-salad`, `scheme-monochrome`, `scheme-neutral`, `scheme-rainbow`, `scheme-vibrant`. |
+| `-t, --type <TYPE>` | Scheme type. Default `scheme-tonal-spot`. Others: `scheme-content`, `scheme-expressive`, `scheme-fidelity`, `scheme-fruit-salad`, `scheme-monochrome`, `scheme-neutral`, `scheme-rainbow`, `scheme-vibrant`, `scheme-smart`. |
 | `--source-color-index <0-4>` | Picks the source color from an image **without the interactive prompt**. 0 = most dominant. |
 | `--contrast <-1..1>` | Contrast adjustment. 0 is standard. |
 | `--prefer <...>` | Non-interactive source color preference (`darkness`, `lightness`, `saturation`, `less-saturation`, `value`, `closest-to-fallback`). |

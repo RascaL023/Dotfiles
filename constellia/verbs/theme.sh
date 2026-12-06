@@ -43,11 +43,11 @@ palette_source() {
             continue
         fi
         case $arg in
-            -s|--scheme)
+            -s|--scheme|-m|--mode)
                 skip=1
                 continue
                 ;;
-            --scheme=*|-*)
+            --scheme=*|--mode=*|-*)
                 continue
                 ;;
         esac
@@ -72,6 +72,24 @@ palette_no_exec() {
     return 1
 }
 
+# The value of an explicit --mode, if the caller gave one.
+arg_mode() {
+    while (( $# )); do
+        case $1 in
+            -m|--mode)
+                if [[ -n ${2:-} ]]; then
+                    printf '%s\n' "$2"
+                    return 0
+                fi
+                shift
+                ;;
+            --mode=*) printf '%s\n' "${1#*=}"; return 0 ;;
+        esac
+        shift
+    done
+    return 1
+}
+
 # kanagawa-dark -> dark; kanagawa-light -> light; an image keeps dark.
 variant_from_source() {
     local base=${1##*/}
@@ -86,7 +104,7 @@ variant_from_source() {
 
 theme_palette() {
     local engine=matugen no_reload=0 list=0 from_shell=0 dry=${CONSTELLIA_DRY_RUN:-0}
-    local arg source='' name target status
+    local arg source='' name target status variant
     local -a engine_args consumer_args
 
     while (( $# )); do
@@ -169,7 +187,9 @@ theme_palette() {
         if [[ $engine == noctalia ]]; then
             theme_clear
         elif [[ -n $source ]]; then
-            theme_save "$(variant_from_source "$source")" || {
+            variant=$(arg_mode "${render_args[@]}") || variant=''
+            [[ -n $variant ]] || variant=$(variant_from_source "$source")
+            theme_save "$variant" || {
                 printf 'constellia: cannot write theme state in %s\n' "$constellia_state" >&2
                 exit 1
             }

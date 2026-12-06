@@ -175,6 +175,23 @@ class MatugenCtlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("--scheme butuh sumber gambar", result.stderr)
 
+    def test_palette_schemes_lists_the_canonical_names(self):
+        result = self.call("palette", "--schemes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        names = result.stdout.split()
+        self.assertEqual(len(names), 10)
+        self.assertIn("scheme-tonal-spot", names)
+        self.assertIn("scheme-smart", names)
+
+    def test_palette_scheme_rejects_an_unknown_name(self):
+        image = self.root / "wall.png"
+        image.write_bytes(b"")
+        result = self.call("palette", "--dry-run", str(image),
+                           "--scheme", "muted")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--scheme tidak dikenal: muted", result.stderr)
+        self.assertIn("scheme-vibrant", result.stderr)
+
     def test_palette_scheme_rejects_blueprints(self):
         blueprint = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/light.json"
         result = self.call("palette", str(blueprint),

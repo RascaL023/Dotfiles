@@ -8,6 +8,10 @@ function __matugen_ctl_root --description 'Directory of the installed matugen-ct
     path dirname (path resolve $bin)
 end
 
+function __matugen_schemes --description 'Scheme names from the wrapper itself'
+    matugen-ctl palette --schemes 2>/dev/null
+end
+
 function __matugen_feel_profiles --description 'Feel profiles from core/feel/profiles'
     set -l root (__matugen_ctl_root); or return
     set -l dirs $root/core/feel/profiles/*/
@@ -25,8 +29,9 @@ complete -c matugen-ctl -n '__fish_use_subcommand' -a help -d 'Show help'
 
 complete -c matugen-ctl -n '__fish_seen_subcommand_from palette' -F
 complete -c matugen-ctl -n '__fish_seen_subcommand_from palette' -s n -l dry-run -d 'Print the actions, write nothing'
-complete -c matugen-ctl -n '__fish_seen_subcommand_from palette' -s s -l scheme -r -a 'scheme-tonal-spot scheme-content scheme-expressive scheme-fidelity scheme-fruit-salad scheme-monochrome scheme-neutral scheme-rainbow scheme-vibrant scheme-smart' -d 'Skema matugen untuk sumber gambar'
+complete -c matugen-ctl -n '__fish_seen_subcommand_from palette' -s s -l scheme -r -a '(__matugen_schemes)' -d 'Skema matugen untuk sumber gambar'
 complete -c matugen-ctl -n '__fish_seen_subcommand_from palette' -s m -l mode -r -a 'light dark' -d 'Mode palet untuk sumber gambar'
+complete -c matugen-ctl -n '__fish_seen_subcommand_from palette' -l schemes -d 'Cetak nama skema yang sah'
 
 complete -c matugen-ctl -n '__fish_seen_subcommand_from feel' -a '(__matugen_feel_profiles)' -d 'Feel profile'
 complete -c matugen-ctl -n '__fish_seen_subcommand_from feel' -l wm -a 'auto hypr niri' -d 'WM yang dirender'

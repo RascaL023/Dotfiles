@@ -50,8 +50,40 @@ complete -c constellia -n '__fish_seen_subcommand_from bar.panel' -a 'toggle'
 complete -c constellia -n '__fish_seen_subcommand_from bar.panel; and __fish_seen_subcommand_from toggle' \
     -a 'profile distro calendar-popup music-popup'
 complete -c constellia -n '__fish_seen_subcommand_from osd' -a 'volume mic brightness'
+function __constellia_theme_engine --description 'Engine picked on the command line'
+    set -l tokens (commandline -opc)
+    set -l engine matugen
+    for i in (seq (count $tokens))
+        switch $tokens[$i]
+            case --engine
+                set -l next (math $i + 1)
+                if test $next -le (count $tokens)
+                    set engine $tokens[$next]
+                end
+            case '--engine=*'
+                set engine (string replace -- '--engine=' '' $tokens[$i])
+        end
+    end
+    printf '%s\n' $engine
+end
+
+function __constellia_theme_schemes --description 'Scheme names of the selected engine'
+    switch (__constellia_theme_engine)
+        case noctalia
+            noctalia-ctl palette --schemes 2>/dev/null
+        case '*'
+            matugen-ctl palette --schemes 2>/dev/null
+    end
+end
+
+function __constellia_theme_awaits_value --description 'The last token takes a value'
+    set -l tokens (commandline -opc)
+    test (count $tokens) -gt 0; or return 1
+    contains -- $tokens[-1] -s --scheme -m --mode --engine
+end
+
 complete -c constellia -n '__fish_seen_subcommand_from theme' -a 'palette status'
-complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette; and not __constellia_theme_awaits_value' \
     -a '(__fish_complete_path)' -d 'Wallpaper or blueprint'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
     -l engine -r -a 'matugen noctalia' -d 'Renderer (default: matugen)'
@@ -61,13 +93,15 @@ complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_su
     -s l -l list -d 'List reloadable consumers'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
     -s n -l dry-run -d 'Print the plan, change nothing'
-complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette; and test (__constellia_theme_engine) = noctalia' \
     -l from-shell -d 'Noctalia: render the desktop palette'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette; and test (__constellia_theme_engine) = noctalia' \
+    -s b -l pure-black -d 'Noctalia: re-anchor dark surfaces to true black'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
-    -s s -l scheme -r -d 'matugen scheme for an image'
+    -s s -l scheme -r -a '(__constellia_theme_schemes)' -d 'Scheme for an image'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
     -s m -l mode -r -a 'light dark' -d 'Palette mode for an image'
-complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette; and not __constellia_theme_awaits_value' \
     -a 'alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri wal' -d 'Consumer'
 complete -c constellia -n '__fish_seen_subcommand_from feel' -a 'default'
 complete -c constellia -n '__fish_seen_subcommand_from feel' \

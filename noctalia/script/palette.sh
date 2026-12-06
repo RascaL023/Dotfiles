@@ -14,9 +14,15 @@ dump=${XDG_CACHE_HOME:-$HOME/.cache}/noctalia/palette.json
 theme_root=${THEME_ROOT:-$HOME/.myenv/theme/palette}
 generated=$theme_root/generated
 
+schemes=(
+    m3-tonal-spot m3-content m3-fruit-salad m3-rainbow m3-monochrome
+    vibrant faithful soft dysfunctional muted
+)
+
 dry_run=0
 from_shell=0
 scheme=""
+mode=""
 pure_black=""
 source_path=""
 
@@ -68,8 +74,8 @@ pure_black_enabled() {
 
 usage() {
     printf 'usage: noctalia-ctl palette <wallpaper|palette.json> [options]\n\n'
-    printf 'options: -n/--dry-run, -s/--scheme <name>, -b/--pure-black,\n'
-    printf '         --from-shell, -h/--help\n'
+    printf 'options: -n/--dry-run, -s/--scheme <name>, -m/--mode <light|dark>,\n'
+    printf '         -b/--pure-black, --schemes, --from-shell, -h/--help\n'
     printf 'Renders into generated/noctalia/wallpaper-based and stops;\n'
     printf '`constellia theme palette --engine noctalia` flips current and reloads.\n\n'
     printf 'See %s/README.md for palette sources and the store layout.\n' "$root"
@@ -121,7 +127,7 @@ render_palette() {
 # the config is copied into the staging directory, and the folder is moved into
 # place only after it validates.
 render() {
-    local src=$1 palette_json out tmp mode
+    local src=$1 palette_json out tmp palette_mode
     local -a cmd
     if [[ ! -f $src ]]; then
         if (( from_shell )) && [[ $src == "$dump" ]]; then
@@ -141,10 +147,10 @@ render() {
             return 1
             ;;
     esac
-    mode=$(theme_mode)
-    render_cfg=$root/core/palette/$palette/config.$mode.toml
+    palette_mode=${mode:-$(theme_mode)}
+    render_cfg=$root/core/palette/$palette/config.$palette_mode.toml
     if [[ ! -f $render_cfg ]]; then
-        fail "config render tidak ada untuk mode $mode: $render_cfg"
+        fail "config render tidak ada untuk mode $palette_mode: $render_cfg"
         return 1
     fi
     if ! have noctalia; then
@@ -157,11 +163,11 @@ render() {
     if (( dry_run )); then
         if [[ $src == *.json ]]; then
             printf '[dry]  render %s/%s: noctalia theme --theme-json %s -c %s (cwd %s, mode %s)\n' \
-                "$engine" "$palette" "$src" "$render_cfg" "$tmp" "$mode"
+                "$engine" "$palette" "$src" "$render_cfg" "$tmp" "$palette_mode"
         else
             render_palette "$src" "$tmp/palette.json"
             printf '[dry]  render %s/%s: noctalia theme --theme-json %s/palette.json -c %s (cwd %s, mode %s)\n' \
-                "$engine" "$palette" "$tmp" "$render_cfg" "$tmp" "$mode"
+                "$engine" "$palette" "$tmp" "$render_cfg" "$tmp" "$palette_mode"
         fi
         return 0
     fi
@@ -177,7 +183,7 @@ render() {
         render_palette "$src" "$palette_json" || { rm -rf "$tmp"; return 1; }
     fi
 
-    cmd=(noctalia theme --theme-json "$palette_json" -c ./config.toml --default-mode "$mode")
+    cmd=(noctalia theme --theme-json "$palette_json" -c ./config.toml --default-mode "$palette_mode")
     if ! ( cd "$tmp" && "${cmd[@]}" ); then
         fail "noctalia gagal merender; $out tidak diubah"
         rm -rf "$tmp"
@@ -193,7 +199,7 @@ render() {
 
     rm -rf "$out"
     mv "$tmp" "$out"
-    ok "$engine/$palette: $(find "$out" -type f | wc -l) berkas (mode $mode), generated/$engine/$palette"
+    ok "$engine/$palette: $(find "$out" -type f | wc -l) berkas (mode $palette_mode), generated/$engine/$palette"
 }
 
 main() {
@@ -211,6 +217,29 @@ main() {
                 scheme=$1
                 shift
                 ;;
+            --scheme=*)
+                scheme=${arg#*=}
+                if [[ -z $scheme ]]; then
+                    fail "--scheme butuh nama generator"
+                    return 2
+                fi
+                ;;
+            -m|--mode)
+                if (( ! $# )); then
+                    fail "--mode butuh light atau dark"
+                    return 2
+                fi
+                mode=$1
+                shift
+                ;;
+            --mode=*)
+                mode=${arg#*=}
+                if [[ -z $mode ]]; then
+                    fail "--mode butuh light atau dark"
+                    return 2
+                fi
+                ;;
+            --schemes) printf '%s\n' "${schemes[@]}"; return 0 ;;
             -b|--pure-black) pure_black=true ;;
             --from-shell) from_shell=1 ;;
             -h|--help) usage; return 0 ;;
@@ -229,6 +258,14 @@ main() {
                 ;;
         esac
     done
+
+    case $mode in
+        ''|light|dark) ;;
+        *)
+            fail "--mode hanya light atau dark: $mode"
+            return 2
+            ;;
+    esac
 
     if (( from_shell )) && [[ -z $source_path ]]; then
         source_path=$dump

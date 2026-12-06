@@ -13,10 +13,24 @@ theme_root=${THEME_ROOT:-$HOME/.myenv/theme/palette}
 generated=$theme_root/generated
 store=$generated/matugen
 
+schemes=(
+    scheme-content scheme-expressive scheme-fidelity scheme-fruit-salad
+    scheme-monochrome scheme-neutral scheme-rainbow scheme-tonal-spot
+    scheme-vibrant scheme-smart
+)
+
 dry_run=0
 scheme=""
 mode=""
 source_path=""
+
+scheme_valid() {
+    local candidate
+    for candidate in "${schemes[@]}"; do
+        [[ $candidate == "$1" ]] && return 0
+    done
+    return 1
+}
 
 # --- palette ---------------------------------------------------------------
 
@@ -105,6 +119,7 @@ usage: palette.sh [options] <wallpaper|blueprint.json>
                     (default: skema yang sekarang, scheme-tonal-spot)
   -m, --mode <light|dark>  mode palet untuk sumber gambar; memilih
                     config.<mode>.toml (default: dark)
+  --schemes         cetak nama skema yang sah, satu per baris
   -h, --help        this text
 
 A render goes to ~/.myenv/theme/palette/generated/matugen/<palette>. It never
@@ -154,6 +169,7 @@ main() {
                     return 2
                 fi
                 ;;
+            --schemes) printf '%s\n' "${schemes[@]}"; return 0 ;;
             -h|--help) usage; return 0 ;;
             -*) fail "opsi tidak dikenal: $arg"; usage >&2; return 2 ;;
             *)
@@ -201,6 +217,12 @@ main() {
     if [[ -z $source_path ]]; then
         fail 'palette butuh gambar atau blueprint .json'
         usage >&2
+        return 2
+    fi
+
+    if [[ -n $scheme ]] && ! scheme_valid "$scheme"; then
+        fail "--scheme tidak dikenal: $scheme"
+        printf '  pilihan: %s\n' "${schemes[*]}" >&2
         return 2
     fi
 

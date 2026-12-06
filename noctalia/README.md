@@ -26,6 +26,8 @@ noctalia-ctl palette --from-shell
 |---|---|
 | `-n`, `--dry-run` | print the commands, change nothing |
 | `-s`, `--scheme <name>` | wallpaper generator (default: `[theme].wallpaper_scheme`, else `m3-tonal-spot`) |
+| `-m`, `--mode <light\|dark>` | render config and default mode (default: the mode Noctalia reports) |
+| `--schemes` | print the valid scheme names, one per line |
 | `-b`, `--pure-black` | force the OLED surface ramp |
 | `--from-shell` | render the palette Noctalia currently resolved (GUI sync) |
 | `-h`, `--help` | usage |
@@ -67,6 +69,11 @@ A render is staged in `generated/noctalia/.wallpaper-based.tmp`, validated
 (non-empty files, no leftover `{{ }}` or `<* *>`), then moved into place. The
 engine never flips `current`; `constellia` does it only after the engine exits
 `0`. `THEME_ROOT` overrides the store.
+
+`--scheme` names come from `noctalia-ctl palette --schemes`. Without `--mode`
+the mode is read from `noctalia msg theme-mode-get`, then `[theme].mode`, then
+`dark`; an explicit `--mode` selects `config.<mode>.toml` and
+`--default-mode` directly.
 
 Noctalia has no `-p <store>` flag and resolves `output_path` against the render
 config's directory, so the config is copied into the staging directory.
