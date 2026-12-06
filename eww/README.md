@@ -14,6 +14,7 @@ dokumentasi Eww.
 |---|---|
 | [`docs/depth-clock/README.md`](docs/depth-clock/README.md) | referensi jam wallpaper berlapis: cara kerja, setelan, pemakaian `depth-ctl`, catatan Niri |
 | [`docs/depth-clock/GUIDE.md`](docs/depth-clock/GUIDE.md) | resep langkah demi langkah membuat depth clock untuk wallpaper baru |
+| [`docs/depth-clock/MASK_TUNING.md`](docs/depth-clock/MASK_TUNING.md) | keputusan engine/model mask, biayanya, dan resep menyunting alpha |
 | [`docs/bar/README.md`](docs/bar/README.md) | manual modul island: `eww-ctl bar island`, setelan, adapter, troubleshooting |
 | [`docs/bar/VERIFICATION.md`](docs/bar/VERIFICATION.md) | rekaman pengujian island (historis) |
 

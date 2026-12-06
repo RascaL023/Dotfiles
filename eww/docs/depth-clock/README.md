@@ -5,7 +5,7 @@ depan** angka sehingga sebagian digit tertutup. Efek kedalamannya bukan trik
 compositor: hanya tiga lapisan biasa.
 
 ```text
-awww            wallpaper asli                       (lapisan paling bawah)
+awww/Noctalia   wallpaper asli                       (lapisan paling bawah)
   ↓
 Eww (bg layer)  label jam hidup + PNG foreground     (jendela transparan)
   ↓
@@ -32,9 +32,11 @@ literal di stylesheet jam.
 |---|---|
 | [`window/depth-clock.yuck`](../../window/depth-clock.yuck) | `deflisten` jam, `overlay` jam + gambar, `defwindow` |
 | [`style/_depth-clock.scss`](../../style/_depth-clock.scss) | warna, font, ukuran, bayangan |
-| [`config/depth-clock.conf`](../../config/depth-clock.conf) | tinggi band + daftar wallpaper yang punya mask |
-| [`script/depth-ctl`](../../script/depth-ctl) | generate foreground dan kendali jendela |
-| `~/.cache/eww-depth-clock/foreground.png` | artefak hasil (di luar repo, git-ignored by nature) |
+| [`config/depth-clock.conf`](../../config/depth-clock.conf) | tinggi band + default engine/model mask |
+| [`script/depth-ctl`](../../script/depth-ctl) | bangun/pasang cutout dan kendali jendela |
+| [`MASK_TUNING.md`](MASK_TUNING.md) | keputusan engine/model, biayanya, dan resep sunting alpha |
+| `~/.cache/eww-depth-clock/assets/<slug>/` | `build.png`, `final.png`, `meta.json` per wallpaper |
+| `~/.cache/eww-depth-clock/foreground.png` | symlink ke cutout yang aktif, dibaca yuck |
 
 Jam memakai daemon Eww utama yang dikelola `eww-ctl` — tidak ada daemon kedua
 dan tidak ada konflik dengan modul island di [`bar/island/`](../../bar/island/).
@@ -49,25 +51,29 @@ mesin lain. `depth-ctl` sendiri selalu memakai `$XDG_CACHE_HOME` atau
 ## Menjalankan
 
 ```sh
-~/.dotfile/eww/script/depth-ctl start      # buka untuk wallpaper aktif
-~/.dotfile/eww/script/depth-ctl stop       # tutup jendela, daemon tetap hidup
+~/.dotfile/eww/script/depth-ctl use [gambar]       # tampilkan cutout yang sudah ada
+~/.dotfile/eww/script/depth-ctl generate [gambar]  # hanya bikin build.png
+~/.dotfile/eww/script/depth-ctl list               # wallpaper tersimpan + cutout aktif
+~/.dotfile/eww/script/depth-ctl stop               # tutup jendela, daemon tetap hidup
 ~/.dotfile/eww/script/depth-ctl toggle
-~/.dotfile/eww/script/depth-ctl reload     # bangun ulang aset lalu buka lagi
+~/.dotfile/eww/script/depth-ctl reload             # buka lagi untuk wallpaper aktif
 ~/.dotfile/eww/script/depth-ctl status
-~/.dotfile/eww/script/depth-ctl generate   # hanya bangun ulang foreground
-~/.dotfile/eww/script/depth-ctl refresh    # reposisi jendela yang sudah terbuka
+~/.dotfile/eww/script/depth-ctl refresh            # reposisi jendela yang sudah terbuka
 ~/.dotfile/eww/script/depth-ctl wallpaper "<path gambar>"
 ```
 
-`start` membaca wallpaper yang sedang ditampilkan (`awww query`, atau
+`use` membaca wallpaper yang sedang ditampilkan (`awww query`, atau
 `noctalia msg wallpaper-get` bila awww tidak memegang wallpaper), mengukur
 output yang fokus (`hyprctl -j monitors` atau `niri msg -j focused-output`),
-membangun foreground bila cache-nya basi, lalu membuka jendela dengan ukuran
-yang tepat untuk output itu. Sebelum membuka, `start`, `reload`, `refresh`, dan
-`wallpaper` memastikan daemon lewat `eww-ctl daemon start`; daemon yang lahir di
-luar `eww-ctl` tidak punya `EWW_ISLAND_EVENTS` maupun pid file, jadi ditolak dan
-harus diadopsi dengan `eww-ctl daemon restart`. `stop` hanya menutup jendela;
-daemon, widget profil, dan bar tetap hidup.
+memakai cutout yang sudah ada (`final.png`, atau `build.png` hasil `generate`),
+lalu membuka jendela dengan ukuran yang tepat untuk output itu. `use` tidak
+pernah membangun: kalau wallpaper belum punya cutout, perintah berhenti dengan
+pesan untuk menjalankan `generate`. `start` adalah aliasnya. Sebelum membuka, `use`,
+`reload`, `refresh`, dan `wallpaper` memastikan daemon lewat `eww-ctl daemon
+start`; daemon yang lahir di luar `eww-ctl` tidak punya `EWW_ISLAND_EVENTS`
+maupun pid file, jadi ditolak dan harus diadopsi dengan `eww-ctl daemon
+restart`. `stop` hanya menutup jendela; daemon, widget profil, dan bar tetap
+hidup.
 
 Jangan memakai `eww open depth-clock` langsung untuk pemakaian normal: geometri
 di Yuck adalah fallback (1366×768) dan tidak membawa ukuran band dari
@@ -109,13 +115,15 @@ dengan tepi atas di ±23% tinggi layar.
 
 Jendela memakai `:stacking "bg"` (layer background Wayland), `:exclusive false`
 (tidak memesan ruang; `hyprctl` tetap melaporkan `reserved [0,34,0,0]` milik
-bar), dan `:focusable "none"` (tanpa fokus keyboard).
+bar Hyprland), dan `:focusable "none"` (tanpa fokus keyboard).
 
 **Offset bar.** Layer surface ditempatkan di dalam *usable area*, jadi selama
-bar memesan 34 px di atas, jendela dengan `y=0` mendarat di `y=34` dan seluruh
-foreground ikut turun 34 px dari wallpaper. `depth-ctl` membaca field `reserved`
-dari `hyprctl -j monitors` dan membuka jendela dengan `--pos 0x-<reserved>`,
-sehingga band tetap mulai di `y=0` layar. Kalau tinggi bar berubah, jalankan
+bar memesan ruang di atas, jendela dengan `y=0` mendarat di bawah bar dan
+seluruh foreground ikut turun sebesar ruang itu. `depth-ctl` membaca field
+`reserved` dari `hyprctl -j monitors` (Hyprland, mis. 34 px) atau memakai
+`DEPTH_TOP_RESERVED` di `config/depth-clock.conf` (niri + Noctalia bar: 35 px),
+lalu membuka jendela dengan `--pos 0x-<reserved>` sehingga band tetap mulai di
+`y=0` layar. Kalau tinggi bar berubah, sesuaikan nilainya lalu jalankan
 `depth-ctl refresh` supaya offset baru dipakai.
 
 ## Foreground: cara membuatnya
@@ -125,59 +133,101 @@ Semua langkah berjalan sekali per kombinasi wallpaper + ukuran layar, di
 
 1. Wallpaper di-resize dan di-crop persis seperti `awww` (`--resize crop`,
    gravity center), lalu diambil band atas setinggi `DEPTH_BAND_HEIGHT`.
-2. Selisih warna terhadap warna latar → threshold → silhouette awal.
-3. Lubang latar yang tertutup subjek diisi (`floodfill` dari pojok).
-4. Bintik debu kertas dibuang lewat filter luas komponen
-   (`area-threshold`).
-5. Masker di-erode 1 px lalu di-blur 0.8 px: tepi lembut tanpa garis latar.
-6. Masker dipakai sebagai alpha kanal pada potongan wallpaper, lalu di-crop
+2. Masker dibuat oleh **engine** yang dipakai untuk build itu (`DEPTH_ENGINE`,
+   atau `--engine` saat generate):
+   - `key` — selisih warna terhadap warna latar → threshold → silhouette,
+     lubang latar di dalam subjek diisi (`floodfill` dari pojok), bintik debu
+     dibuang (`area-threshold`). Tanpa model, sekejap, butuh latar rata dan
+     `--bg`.
+   - `rembg` — model AI membuat masker (default `u2netp`, `--model
+     isnet-anime` untuk tepi lebih halus). Model dijalankan dua kali: probe
+     kecil mencari kotak subjek, lalu pass sebenarnya pada crop itu (padding
+     10%) supaya rambut dapat lebih banyak piksel model. Hasilnya dibersihkan
+     dengan `-level`, `-morphology Close` (menutup sliver latar di rambut),
+     erode 1 px, dan feather. Latar ramai/gradien tetap terpotong.
+3. Masker dipakai sebagai alpha kanal pada potongan wallpaper, lalu di-crop
    simetris terhadap tengah layar.
-7. Hasil divalidasi: cakupan masker harus 2–60% (kalau tidak, keying gagal dan
-   skrip berhenti dengan `[ERR]`), kanal alpha harus ada, pojok harus transparan.
+4. Hasil divalidasi: cakupan masker harus 2–60% (`key`) / 2–90% (`rembg`),
+   kanal alpha harus ada, pojok harus transparan; kalau tidak, skrip berhenti
+   dengan `[ERR]`.
 
-Hasilnya PNG kecil (484×580, ±390 KB), bukan wallpaper penuh.
+Semua langkah jalan di atas band saja, jadi wallpaper 8K tidak pernah diproses
+penuh. Hasilnya PNG kecil (umumnya 480×580, ±150–390 KB tergantung wallpaper),
+bukan wallpaper penuh.
 
-### Menambah wallpaper baru
+**Sekali proses, lalu dipakai ulang.** Setiap wallpaper punya direktori sendiri,
+`~/.cache/eww-depth-clock/assets/<slug>/`, dan `foreground.png` cuma symlink ke
+direktori aktif. Jadi ganti wallpaper = flip symlink (≈0,09 s), bukan bangun
+ulang. `<slug>` adalah nama berkas + 8 heksadesimal dari path-nya, jadi stabil
+walau berkasnya disunting: build basi dideteksi dari `meta.json` (mtime/ukuran,
+geometri output, engine, dan parameter), bukan dari nama folder.
 
-Tambahkan satu baris ke `DEPTH_MASKS` di [`config/depth-clock.conf`](../../config/depth-clock.conf):
+### Siapa yang memiliki apa
+
+| Berkas | Ditulis oleh | Boleh ditimpa |
+|---|---|---|
+| `build.png` | `depth-ctl generate` | ya, kapan saja |
+| `final.png` | tangan | tidak, `depth-ctl` hanya membacanya |
+| `meta.json` | `depth-ctl generate` | ya |
+
+`depth-ctl` memakai `final.png` bila ada; `build.png` hanya fallback. Artinya
+hasil rapikan tangan tidak pernah hilang karena wallpaper, engine, atau
+toleransi berubah — `generate` hanya mengganti `build.png`.
+
+Detail model, angka ukur RAM/waktu, dan cara mengejar presisi ada di
+[`MASK_TUNING.md`](MASK_TUNING.md).
+
+### Wallpaper baru
+
+Tidak ada yang perlu didaftarkan. Jalankan generate untuk gambarnya:
 
 ```sh
-DEPTH_MASKS=(
-  "Nyx Bright.png|#F0EBD9|5|500"
-)
+~/.dotfile/eww/script/depth-ctl generate ~/Pictures/Wallpaper/"Flower Girl.jpg"
+~/.dotfile/eww/script/depth-ctl use      # opsional: langsung tampilkan
 ```
 
-Format: `nama berkas|warna latar|toleransi %|luas bintik px`.
+Engine dan parameter diambil dari `config/depth-clock.conf`; flag per build
+menimpanya dan ikut tersimpan di `meta.json`:
 
-- **Warna latar**: warna dominan di belakang subjek. Ambil dengan
-  `magick "<wallpaper>" -format %c histogram:info:- | sort -rn | head -3`.
-- **Toleransi**: 5 berhasil untuk latar kertas Nyx. Naikkan bila sisa latar
-  masih ikut; turunkan bila rambut/objek terang ikut terpotong.
-- **Luas bintik**: komponen lebih kecil dari ini dibuang, dihitung dalam
-  piksel wallpaper **asli** lalu diskala ke resolusi layar. `0` mematikan
-  filter.
+| Flag | Arti |
+|---|---|
+| `--engine rembg|key` | engine mask untuk build ini |
+| `--model u2netp|isnet-anime` | model rembg (default `u2netp`) |
+| `--bg <#hex>` | warna latar, wajib untuk `--engine key` |
+| `--fuzz <0-100>` | toleransi keying |
+| `--area <px>` | buang bintik lebih kecil dari ini (piksel wallpaper asli) |
+| `--force` | bangun ulang `build.png` walau tanda tangannya cocok |
 
-Wallpaper dengan latar ramai (foto, gradien, banyak objek) **tidak** akan
-ter-key dengan baik. Skrip akan menolak bila cakupan masker di luar 2–60%, dan
-lapisan jam tetap tersembunyi untuk wallpaper itu (tidak ada masker = tidak ada
-foreground yang salah posisi).
+Contoh latar rata (Nyx, tanpa model):
+
+```sh
+~/.dotfile/eww/script/depth-ctl generate ~/Pictures/Wallpaper/"Nyx Bright.png" \
+  --engine key --bg '#F0EBD9' --fuzz 5 --area 1000
+```
+
+Wallpaper dengan latar ramai **tidak** akan ter-key dengan baik — pakai
+`rembg`. Kalau masker gagal, skrip menolak hasilnya (cakupan di luar rentang),
+dan jam tetap tersembunyi untuk wallpaper itu sampai build-nya dibetulkan.
 
 ### Koreksi manual
 
-Kalau keying otomatis hampir benar, cara tercepat adalah mengedit masker hasil
-sekali dan menyimpannya sebagai masker manual:
+Rapikan `build.png` di editor gambar (GIMP, Krita, `magick`), lalu simpan
+sebagai `final.png` di direktori yang sama. `depth-ctl use` langsung memakainya;
+`generate` berikutnya tidak pernah menyentuhnya. Resep berbasis `magick` untuk
+sisa latar yang membandel ada di [`MASK_TUNING.md`](MASK_TUNING.md), bagian
+*Hand-editing `final.png`*.
+
+Sebelum menyunting tangan, coba dulu naikkan `DEPTH_REFINE_LO` /
+`DEPTH_REFINE_CLOSE`; keduanya menutup sisa latar tanpa menyentuh berkas.
+
+Membangun ulang satu wallpaper (misalnya setelah mengubah `DEPTH_REFINE_LO`):
 
 ```sh
-# hasil antara ada di direktori sementara; untuk koreksi, jalankan langkah
-# yang sama secara manual ke /tmp, edit dengan editor gambar (GIMP/Krita),
-# lalu simpan sebagai PNG grayscale selebar band.
-magick "<wallpaper>" -resize '1366x768^' -gravity center -extent '1366x768' \
-  -crop 1366x580+0+0 +repage /tmp/depth-band.png
+~/.dotfile/eww/script/depth-ctl generate "<wallpaper>" --force
 ```
 
-Selama masker manual belum didukung sebagai input, ubah `toleransi` dan
-`luas bintik` lebih dulu; keduanya cukup untuk wallpaper bergaya ilustrasi
-dengan latar rata seperti Nyx.
+`--force` hanya mengganti `build.png` wallpaper itu; `final.png` dan entri
+wallpaper lain tidak pernah ikut dihapus.
 
 ## Ganti wallpaper
 
@@ -187,9 +237,10 @@ dan `pick`). Binding `Mod+W` memakai `constellia wallpaper pick`, yang di
 atlanta berakhir di jalur ini; `hypr/sources/scripts/nextwall.sh` adalah skrip
 lama dan tidak lagi dipanggil binding. Perilakunya:
 
-- wallpaper punya masker → foreground dibangun/dipakai ulang, jam dibuka;
-- wallpaper tanpa masker → jam ditutup, jadi PNG lama tidak pernah tertinggal
-  di atas wallpaper lain;
+- wallpaper sudah punya cutout (`final.png` atau `build.png`) → cutout itu
+  dipasang, jam dibuka;
+- wallpaper tanpa cutout → jam ditutup, jadi PNG lama tidak pernah tertinggal
+  di atas wallpaper lain (jalankan `generate` dulu untuk wallpaper baru);
 - transisi `awww` tidak diubah; panggilan berjalan setelahnya dan tidak pernah
   menggagalkan skrip (`|| true`).
 
@@ -203,7 +254,9 @@ stylesheet kedua untuk jam. Konsekuensinya:
 
 - Tema baru terbaca setelah `eww-ctl reload`, karena CSS hanya dimuat ulang saat
   reload. `depth-ctl refresh` kemudian memulihkan ukuran dan offset jendela.
-- Mengganti wallpaper **tidak** memicu render ulang tema; keduanya independen.
+- Pada palet berbasis wallpaper (Noctalia), ganti wallpaper ikut merender ulang
+  tema dan menjalankan `depth-ctl refresh`; clock yang sedang terbuka mengikuti
+  wallpaper baru, yang sudah tertutup tetap tertutup (lihat batasan di bawah).
 
 Cara tema dihasilkan (template, palet, hook render) berada di luar cakupan
 dokumentasi Eww ini.
@@ -225,6 +278,9 @@ dokumentasi Eww ini.
   diperbesar GTK dan ketajaman/presisinya menurun.
 - Satu output (yang fokus). Multi-monitor butuh `depth-ctl start` per output
   dengan `--screen`, belum diotomatiskan.
+- `refresh` hanya mengurus jendela yang sudah terbuka. Kalau jam sudah tertutup
+  (mis. karena wallpaper tanpa cutout), `refresh` tidak membukanya lagi; panggil
+  `depth-ctl wallpaper "<path>"` atau `depth-ctl use` sekali. Belum diperbaiki.
 - GTK menaikkan tinggi jendela ke minimum label, jadi tinggi nyata bisa lebih
   besar dari nilai `--size`; `depth-clock.yuck` dan `DEPTH_BAND_HEIGHT` sudah
   disetel ke padding + tinggi line box (49 + 520 px) plus margin.
@@ -233,8 +289,14 @@ dokumentasi Eww ini.
 
 ```sh
 ~/.dotfile/eww/script/depth-ctl status
-hyprctl -j layers | jq '.[] | .levels[][] | select(.namespace=="gtk-layer-shell")'
-hyprctl -j monitors | jq '.[] | {name, reserved}'     # harus tetap [0,34,0,0]
 timeout 5 eww --force-wayland -c ~/.dotfile/eww active-windows
 timeout 5 eww --force-wayland -c ~/.dotfile/eww get depth-clock-time
+
+# Hyprland
+hyprctl -j layers | jq '.[] | .levels[][] | select(.namespace=="gtk-layer-shell")'
+hyprctl -j monitors | jq '.[] | {name, reserved}'     # harus tetap [0,34,0,0]
+
+# niri (tidak melaporkan geometri surface; posisi dicek lewat screenshot)
+niri msg -j layers | jq '.[] | select(.namespace=="gtk-layer-shell")'
+niri msg -j focused-output | jq '{name, logical}'
 ```
