@@ -35,7 +35,7 @@ the install checklist.
 | `idle` | `swayidle` | Hyprland, Niri | exits `3` elsewhere; toggle posts a state bubble |
 | `nightlight` | `wlsunset` | Hyprland, Niri | static `-t`, no coordinates; toggle posts a state bubble |
 | `wallpaper` | `awww` + running daemon | any | `awww init` starts it when missing |
-| `wallpaper` depth sync | `depth-ctl` (optional) | any | best-effort, from this checkout |
+| `wallpaper` depth sync | `depth-ctl` (optional) | any | best-effort; only shows an existing cutout, never builds one |
 | `osd`, `volume`, `mic` | `wpctl` (WirePlumber) | any | parses `Volume: 0.65 [MUTED]` |
 | `brightness` | `brightnessctl` | any | `get` and `max` |
 | OSD feedback | `notify-send` + running notification daemon | any | SwayNC owns the bubble |

@@ -215,21 +215,23 @@ resolve_params() {
 build_signature() {
   local wallpaper=$1 width=$2 height=$3 stat
   stat=$(stat -c '%Y:%s' -- "$wallpaper") || die "cannot stat $wallpaper"
-  printf '%s|%s|%sx%s|%s|%s|%s|%s|%s|%s|%s|%s|%s' \
+  printf '%s|%s|%sx%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s' \
     "$wallpaper" "$stat" "$width" "$height" "$DEPTH_BAND_HEIGHT" \
     "$ENGINE" "$MODEL" "$BG" "$FUZZ" "$AREA" "$DEPTH_REMBG_FLAGS" \
-    "$DEPTH_REMBG_WIDTH" "$DEPTH_REFINE_LO-$DEPTH_REFINE_HI-$DEPTH_REFINE_CLOSE"
+    "$DEPTH_REMBG_WIDTH" "$DEPTH_REFINE_LO-$DEPTH_REFINE_HI-$DEPTH_REFINE_CLOSE" \
+    "$FEATHER_STEP" "$FEATHER_BLUR"
 }
 
 write_meta() {
-  local dir=$1 signature=$2
+  local dir=$1 signature=$2 tmp
+  tmp=$(mktemp --tmpdir="$dir" .meta.XXXXXX)
   jq -n --arg signature "$signature" --arg wallpaper "$WALLPAPER" \
     --arg engine "$ENGINE" --arg model "$MODEL" --arg bg "$BG" \
     --arg fuzz "$FUZZ" --arg area "$AREA" --arg built "$(date -Is)" \
     '{wallpaper: $wallpaper, engine: $engine, model: $model, bg: $bg,
       fuzz: $fuzz, area: $area, built: $built, signature: $signature}' \
-    >"$dir/meta.json.tmp"
-  mv -f -- "$dir/meta.json.tmp" "$dir/meta.json"
+    >"$tmp"
+  mv -f -- "$tmp" "$dir/meta.json"
 }
 
 build_current() {
@@ -255,6 +257,7 @@ ensure_build() {
 
 link_asset() {
   local png=$1 tmp=$CACHE_DIR/.foreground.$$
+  mkdir -p -- "$CACHE_DIR"
   ln -sfn "$png" "$tmp"
   mv -Tf "$tmp" "$ASSET"
 }
@@ -472,9 +475,6 @@ open_window() {
   (( top > 0 )) && pos="0x-${top}"
 
   dir=$(asset_dir "$wallpaper")
-  if [[ ! -f $dir/final.png ]]; then
-    ensure_build "$wallpaper" "$dir" "$width" "$height"
-  fi
   png=$(live_asset "$dir") || die "no cutout for ${wallpaper##*/}; run: depth-ctl generate \"$wallpaper\""
   link_asset "$png"
 
@@ -635,7 +635,7 @@ usage() {
   cat <<'EOF'
 usage: depth-ctl <command> [wallpaper] [options]
 
-  use [image]        build if needed, show the clock for one wallpaper
+  use [image]        show an existing cutout; generate builds one
   generate [image] [--engine rembg|key] [--model M] [--bg C]
                      [--fuzz N] [--area N] [--force]
                      build/replace build.png only; final.png is never touched

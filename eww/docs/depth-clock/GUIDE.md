@@ -344,7 +344,7 @@ wallpaper ber-cutout lewat jalur render tema tidak membuka jam lagi; panggil
 ## 8. Perintah harian
 
 ```sh
-~/.dotfile/eww/script/depth-ctl use|start                   # tampilkan (bangun bila perlu)
+~/.dotfile/eww/script/depth-ctl use|start                   # tampilkan cutout yang sudah ada
 ~/.dotfile/eww/script/depth-ctl stop|toggle|status
 ~/.dotfile/eww/script/depth-ctl generate "<gambar>"         # bikin/ganti build.png
 ~/.dotfile/eww/script/depth-ctl generate "<gambar>" --force  # paksa bangun ulang

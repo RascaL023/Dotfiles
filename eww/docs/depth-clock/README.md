@@ -51,7 +51,7 @@ mesin lain. `depth-ctl` sendiri selalu memakai `$XDG_CACHE_HOME` atau
 ## Menjalankan
 
 ```sh
-~/.dotfile/eww/script/depth-ctl use [gambar]       # bangun bila perlu, tampilkan
+~/.dotfile/eww/script/depth-ctl use [gambar]       # tampilkan cutout yang sudah ada
 ~/.dotfile/eww/script/depth-ctl generate [gambar]  # hanya bikin build.png
 ~/.dotfile/eww/script/depth-ctl list               # wallpaper tersimpan + cutout aktif
 ~/.dotfile/eww/script/depth-ctl stop               # tutup jendela, daemon tetap hidup
@@ -65,8 +65,10 @@ mesin lain. `depth-ctl` sendiri selalu memakai `$XDG_CACHE_HOME` atau
 `use` membaca wallpaper yang sedang ditampilkan (`awww query`, atau
 `noctalia msg wallpaper-get` bila awww tidak memegang wallpaper), mengukur
 output yang fokus (`hyprctl -j monitors` atau `niri msg -j focused-output`),
-membangun `build.png` bila belum ada, lalu membuka jendela dengan ukuran yang
-tepat untuk output itu. `start` adalah aliasnya. Sebelum membuka, `use`,
+memakai cutout yang sudah ada (`final.png`, atau `build.png` hasil `generate`),
+lalu membuka jendela dengan ukuran yang tepat untuk output itu. `use` tidak
+pernah membangun: kalau wallpaper belum punya cutout, perintah berhenti dengan
+pesan untuk menjalankan `generate`. `start` adalah aliasnya. Sebelum membuka, `use`,
 `reload`, `refresh`, dan `wallpaper` memastikan daemon lewat `eww-ctl daemon
 start`; daemon yang lahir di luar `eww-ctl` tidak punya `EWW_ISLAND_EVENTS`
 maupun pid file, jadi ditolak dan harus diadopsi dengan `eww-ctl daemon
