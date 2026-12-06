@@ -49,7 +49,7 @@ Anda dapat. Lima template sisanya (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`,
 `niri`) tetap di `template/` dan membaca `.default`, sehingga `--mode` masih
 menentukan warnanya. Tidak ada lagi blok `<* if {{ is_dark_mode }} *>`.
 
-Exit: `0` berhasil, `1` render/reload gagal, `2` salah pakai, `127` matugen tidak
+Exit: `0` berhasil, `1` render gagal, `2` salah pakai, `127` matugen tidak
 ada di `PATH`.
 
 ## Registrasi ke PATH
@@ -111,7 +111,7 @@ matugen/
 ├── script/
 │   ├── palette.sh              # render palet → generated/matugen/<nama>
 │   ├── feel.sh                 # render profil rasa → generated/<profil>
-│   ├── lib.sh                  # helper bersama: running, stage, validate, publish
+│   ├── lib.sh                  # helper bersama: stage, validate, publish
 │   └── wm.sh                   # deteksi WM (hypr/niri/unknown)
 ├── core/
 │   ├── palette/

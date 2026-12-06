@@ -79,16 +79,24 @@ reload_lazygit() { reload_skip "lazygit: dibaca saat start (tanpa reload)"; }
 
 reload_gtk() {
     local key=/org/gnome/desktop/interface/gtk-theme current away
+    local restore=write
     if ! reload_have dconf; then
         reload_skip "gtk: dconf tidak tersedia"
         return 0
     fi
     current=$(dconf read "$key" 2>/dev/null) || current=''
-    [[ -n $current ]] || current="'Adwaita'"
+    if [[ -z $current ]]; then
+        restore=reset
+        current="'Adwaita'"
+    fi
     away="'Adwaita'"
     [[ $current == "$away" ]] && away="''"
     reload_run "gtk theme" dconf write "$key" "$away" || return 1
-    reload_run "gtk theme" dconf write "$key" "$current"
+    if [[ $restore == reset ]]; then
+        reload_run "gtk theme" dconf reset "$key"
+    else
+        reload_run "gtk theme" dconf write "$key" "$current"
+    fi
     return 0
 }
 
@@ -156,18 +164,20 @@ reload_yazi() { reload_skip "yazi: dibaca saat start (flavor menunjuk current)";
 
 # Baca [colors] dari theme.ini aktif, keluarkan OSC 10/11/4.
 foot_sequences() {
-local ini=$1 key val i
-declare -A c
-while IFS='=' read -r key val; do
-key=${key//[[:space:]]/}; val=${val%%[[:space:]#;]*}; val=${val//[[:space:]]/}
-[[ $key =~ ^(foreground|background|regular[0-7]|bright[0-7])$ && $val =~ ^[0-9a-fA-F]{6}$ ]] && c[$key]=$val
-done < <(sed -n '/^\[colors\]/,/^\[/p' "$ini")
-[[ -n ${c[foreground]:-} ]] && printf '\033]10;#%s\033\\' "${c[foreground]}"
-[[ -n ${c[background]:-} ]] && printf '\033]11;#%s\033\\' "${c[background]}"
-for i in {0..7}; do
-[[ -n ${c[regular$i]:-} ]] && printf '\033]4;%d;#%s\033\\' "$i" "${c[regular$i]}"
-[[ -n ${c[bright$i]:-}  ]] && printf '\033]4;%d;#%s\033\\' "$((i+8))" "${c[bright$i]}"
-done
+    local ini=$1 key val i
+    declare -A c
+    while IFS='=' read -r key val; do
+        key=${key//[[:space:]]/}
+        val=${val%%[[:space:]#;]*}
+        val=${val//[[:space:]]/}
+        [[ $key =~ ^(foreground|background|regular[0-7]|bright[0-7])$ && $val =~ ^[0-9a-fA-F]{6}$ ]] && c[$key]=$val
+    done < <(sed -n '/^\[colors\]/,/^\[/p' "$ini")
+    [[ -n ${c[foreground]:-} ]] && printf '\033]10;#%s\033\\' "${c[foreground]}"
+    [[ -n ${c[background]:-} ]] && printf '\033]11;#%s\033\\' "${c[background]}"
+    for i in {0..7}; do
+        [[ -n ${c[regular$i]:-} ]] && printf '\033]4;%d;#%s\033\\' "$i" "${c[regular$i]}"
+        [[ -n ${c[bright$i]:-} ]] && printf '\033]4;%d;#%s\033\\' "$((i+8))" "${c[bright$i]}"
+    done
 }
 
 reload_foot() {

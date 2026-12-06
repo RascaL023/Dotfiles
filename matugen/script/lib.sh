@@ -2,28 +2,7 @@
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# Nix wraps binaries (`.kitty-wrapped`), so comm and argv0 rarely match the name
-# a user types; strip both shapes before comparing.
-clean_name() {
-    local name=${1##*/}
-    name=${name#.}
-    printf '%s' "${name%-wrapped}"
-}
-
-# running <name> — true when a live process starts with <name> in comm or argv0.
-running() {
-    local want=$1 pid comm argv0
-    while read -r pid; do
-        [[ $pid == "$$" ]] && continue
-        comm=$(clean_name "$(cat "/proc/$pid/comm" 2>/dev/null)")
-        argv0=$(clean_name "$(tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | head -n1)")
-        [[ $comm == "$want"* || $argv0 == "$want"* ]] && return 0
-    done < <(pgrep -f -- "$want" 2>/dev/null)
-    return 1
-}
-
 ok() { printf '[ok]   %s\n' "$*"; }
-skip() { printf '[skip] %s\n' "$*"; }
 note() { printf '[note] %s\n' "$*"; }
 fail() { printf '[FAIL] %s\n' "$*" >&2; }
 

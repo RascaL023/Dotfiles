@@ -420,10 +420,11 @@ color15 {{ colors.on_surface.default.hex }}
   colour defaults at every `hyprctl reload`. Field names are the merge keys, so keep
   them stable. Colors are `rgba(<hex_stripped>ee)` strings; `format: rgba` is
   **not** usable here because it prints CSS decimals. Check a render without
-  reloading: `luac -p ~/.myenv/theme/palette/current/hypr/theme.lua`. Reload is **not**
-  a post_hook any more: `matugen/script/palette.sh` reloads Hyprland only when
-  `HYPRLAND_INSTANCE_SIGNATURE` points at a running instance (a render under
-  niri must never touch Hyprland), and it validates that file first.
+  reloading: `luac -p ~/.myenv/theme/palette/current/hypr/theme.lua`. Reload is
+  neither a post_hook nor the engine's job: the engine stops after publishing
+  `generated/matugen/<name>`, and `constellia/lib/reload.sh` reloads Hyprland
+  only when `HYPRLAND_INSTANCE_SIGNATURE` points at a running instance (a render
+  under niri must never touch Hyprland), after validating that file.
 
   The palette module is **colours only** now. Look & feel (radius, gaps,
   opacity, blur, shadow, motion, layer blur, groupbar) is owned per WM by the
@@ -562,7 +563,7 @@ Notes:
 - **A missing named color is silent in GTK 4.** Unlike a syntax error, `@undeclared` produces no warning; it just falls back to the widget default. Do not "verify" an import by grepping the log — render a probe rule (e.g. `.control-center { background: @accent; }`) and read the pixel, or check the app's own reload output.
 - `swaync` details: stylesheet is `~/.config/swaync/style.css`, palette comes from the shared `css/theme.css`; reload with `swaync-client -rs` — `-R` only reloads `config.json` and leaves the stylesheet untouched.
 - **In this repo:** `waybar`, `wlogout` and `swaync` keep **no** local `colors.css`. All three `@import` the generated `~/.myenv/theme/palette/current/css/theme.css` (78 `@define-color`s, same names in both flows). Add a template entry for a new app rather than a second palette file, and if you must add keys, add them to `source.css` in **both** flows (`palette/wallpaper-based/` and `palette/kanagawa-dragon-lotus/template/`) so both palettes stay in sync.
-- `post_hook` is executed through the user's `$SHELL` (fish on this machine), not bash: keep hooks shell-agnostic. `swaync-client -rs 2>/dev/null || true` works; `$?` is a fish syntax error and fails the whole hook. **This repo stopped using hooks entirely** — both configs have none, and `matugen/script/palette.sh` (bash) owns the reload step, driven by process presence instead of a blind call.
+- `post_hook` is executed through the user's `$SHELL` (fish on this machine), not bash: keep hooks shell-agnostic. `swaync-client -rs 2>/dev/null || true` works; `$?` is a fish syntax error and fails the whole hook. **This repo stopped using hooks entirely** — both configs have none; after the engine publishes, `constellia/lib/reload.sh` reloads each consumer that is actually running instead of making a blind call.
 
 Template `waybar-colors.css`:
 
@@ -817,7 +818,7 @@ palette = 15={{ colors.on_surface.default.hex }}
 - Format: `RRGGBB` (`hex_stripped`), **no `#`**.
 - **VERIFY** the section name for the installed foot version (`[colors]` versus newer `[colors-dark]`/`[colors-light]`), and adapt.
 - Keys: `foreground`, `background`, `selection-foreground`, `selection-background`, `urls`, `regular0`-`regular7`, `bright0`-`bright7`.
-- Reload: `palette.sh` sends OSC 10/11/4 to the pty of running `foot`/`footclient`; do **not** use `pkill -SIGUSR1 foot` (foot does not handle it).
+- Reload: `constellia/lib/reload.sh` sends OSC 10/11/4 to the pty of running `foot`/`footclient`; do **not** use `pkill -SIGUSR1 foot` (foot does not handle it).
 
 ### 6.13 btop
 
@@ -929,7 +930,7 @@ Notes:
 - A template used only via `<* include "name" *>` can omit `output_path`.
 - Matugen's `-p, --prefix <PATH>` adds a prefix before paths. Do not rely on it for testing. Use a temporary config (section 8).
 - Create parent directories of every `output_path` if they do not exist.
-- Add a `post_hook` only when `palette.sh` cannot reload the consumer; keep it shell-agnostic (see `AGENTS.md`).
+- Add a `post_hook` only when `constellia/lib/reload.sh` cannot reload the consumer; keep it shell-agnostic (see `AGENTS.md`).
 
 ---
 
@@ -986,7 +987,7 @@ Only after the sandbox passes:
 matugen image "<wallpaper>" --source-color-index 0 -m dark
 ```
 
-Confirm the real output files exist and the app picked up the colors. If a reload hook is slow or the process is missing, that is fine because hooks end with `|| true`.
+Confirm the real output files exist and the app picked up the colors. A missing process is skipped by `constellia/lib/reload.sh`; a slow or failing reload is reported per consumer.
 
 ---
 

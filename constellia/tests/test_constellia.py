@@ -1019,6 +1019,32 @@ class ConstelliaTests(unittest.TestCase):
         self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
         self.assertFalse(self.theme_state().exists())
 
+    def test_from_shell_requires_the_noctalia_engine(self):
+        self.reset()
+        result = self.call("theme", "palette", "--from-shell")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--from-shell hanya untuk --engine noctalia", result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_theme_palette_noctalia_clears_an_underivable_variant(self):
+        self.write_theme_state("light")
+        target = self.theme_root / "generated" / "noctalia" / "wallpaper-based"
+        target.mkdir(parents=True)
+        result = self.call("theme", "palette", "--engine", "noctalia",
+                           "--from-shell", "-N")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.theme_state().exists())
+
+    def test_theme_palette_refuses_a_real_current_directory(self):
+        target = self.theme_root / "generated" / "matugen" / "wallpaper-based"
+        target.mkdir(parents=True)
+        (self.theme_root / "current").mkdir()
+        result = self.call("theme", "palette", "/tmp/wall.png", "-N")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("bukan symlink", result.stderr)
+        self.assertFalse((self.theme_root / "current").is_symlink())
+        self.assertEqual(list((self.theme_root / "current").iterdir()), [])
+
     def test_theme_palette_engine_flag_accepts_the_equals_form(self):
         target = self.theme_root / "generated" / "noctalia" / "wallpaper-based"
         target.mkdir(parents=True)
@@ -1082,9 +1108,25 @@ class ConstelliaTests(unittest.TestCase):
         self.assertNotIn("Noctalia yang mengurus", result.stdout)
         writes = [row["argv"] for row in self.calls("dconf")
                   if row["argv"][:1] == ["write"]]
+        resets = [row["argv"] for row in self.calls("dconf")
+                  if row["argv"][:1] == ["reset"]]
+        self.assertEqual(len(writes), 1, writes)
+        self.assertEqual(len(resets), 1, resets)
+        self.assertEqual(writes[0][1], "/org/gnome/desktop/interface/gtk-theme")
+        self.assertEqual(resets[0][1], writes[0][1])
+
+    def test_theme_palette_gtk_restores_the_recorded_theme(self):
+        self.reset()
+        result = self.call("theme", "palette", "gtk",
+                           MOCK_DCONF_READ_OUT="'Kanagawa-Dark-Dragon'")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        writes = [row["argv"] for row in self.calls("dconf")
+                  if row["argv"][:1] == ["write"]]
         self.assertEqual(len(writes), 2, writes)
-        self.assertTrue(all(argv[1].endswith("/gtk-theme") for argv in writes))
+        self.assertEqual(writes[1][2], "'Kanagawa-Dark-Dragon'")
         self.assertNotEqual(writes[0][2], writes[1][2])
+        self.assertFalse([row for row in self.calls("dconf")
+                          if row["argv"][:1] == ["reset"]])
 
     def test_theme_palette_passes_named_consumers_to_the_reload(self):
         target = self.theme_root / "generated" / "matugen" / "wallpaper-based"

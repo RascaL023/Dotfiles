@@ -2,7 +2,7 @@
 
 set -u
 
-timeout_s=${RELOAD_TIMEOUT:-5}
+ipc_timeout_s=${NOCTALIA_IPC_TIMEOUT:-5}
 root=${HOME}/.dotfile/noctalia
 engine=noctalia
 palette=wallpaper-based
@@ -40,7 +40,7 @@ shell_theme_value() {
 theme_mode() {
     local value
     if have noctalia; then
-        value=$(timeout "$timeout_s" noctalia msg theme-mode-get 2>/dev/null) || value=""
+        value=$(timeout "$ipc_timeout_s" noctalia msg theme-mode-get 2>/dev/null) || value=""
         case $value in
             dark|light) printf '%s' "$value"; return 0 ;;
         esac

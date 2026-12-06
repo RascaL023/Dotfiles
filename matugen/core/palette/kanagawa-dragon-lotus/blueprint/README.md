@@ -28,7 +28,7 @@ Karena warnanya sudah ditetapkan di sini, alur `matugen json …` cukup **mengir
 
 1. **Blueprint → matugen context:** `matugen json dark.json` memuat isi JSON ini ke dalam konteks render.
 2. **Template → file keluaran:** setiap `[templates.<tool>]` di `config.toml` ini mengambil file template dan mengisi placeholder-nya.
-3. **Post-hook:** bila ada, dijalankan setelah file tertulis (mis. `pkill -SIGUSR1 kitty`, `herdr server reload-config`). Foot tidak memakai post-hook: `palette.sh` mengirim OSC 10/11/4 langsung ke pty foot yang sedang berjalan.
+3. **Post-hook:** bila ada, dijalankan setelah file tertulis (mis. `pkill -SIGUSR1 kitty`, `herdr server reload-config`). Foot tidak memakai post-hook: flipper (`constellia/lib/reload.sh`) mengirim OSC 10/11/4 langsung ke pty foot yang sedang berjalan.
 4. **Konsumen:** file yang dihasilkan lalu di-*include* oleh alat bersangkutan (atau disalin/disinlink oleh alur tema di pihak lain).
 
 Catatan teknis penting:
@@ -309,7 +309,7 @@ Pola render Foot sederhana:
 
 Format yang sudah diverifikasi pada foot 1.22.3 (`foot --check-config -c ~/.dotfile/foot/foot.ini` → exit 0): section `[colors]` (bukan `[colors-dark]`/`[colors-light]`) dan nilai `RRGGBB` tanpa `#` (`hex_stripped`) diterima apa adanya.
 
-Foot tidak punya sinyal reload: jangan memberi post-hook `pkill -SIGUSR1 foot` — SIGUSR1 tidak ditangani foot, jadi prosesnya berhenti, bukan me-reload. `palette.sh` menangani foot lewat OSC 10/11/4 ke pty proses `foot`/`footclient` yang hidup; bila tidak ada foot berjalan, warna baru muncul di jendela berikutnya.
+Foot tidak punya sinyal reload: jangan memberi post-hook `pkill -SIGUSR1 foot` — SIGUSR1 tidak ditangani foot, jadi prosesnya berhenti, bukan me-reload. Flipper (`constellia/lib/reload.sh`) menangani foot lewat OSC 10/11/4 ke pty proses `foot`/`footclient` yang hidup; bila tidak ada foot berjalan, warna baru muncul di jendela berikutnya.
 
 Jangan menambah layout `[group]` atau key non-standar ke template Foot; Foot memuat ini sebagai konfigurasi `foot.ini`, jadi strukturnya harus tetap merupakan file `foot.ini` yang sah.
 

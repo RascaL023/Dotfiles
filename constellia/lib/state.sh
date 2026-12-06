@@ -108,6 +108,10 @@ theme_save() {
         && mv -f -- "$constellia_state/.theme.tmp" "$constellia_theme_state"
 }
 
+theme_clear() {
+    rm -f -- "$constellia_theme_state"
+}
+
 # --- Flipper ----------------------------------------------------------------
 # Engines only render into generated/<engine>/<name>; constellia owns `current`.
 
@@ -115,25 +119,32 @@ theme_save() {
 # Must match script/palette.sh in each engine.
 palette_target_name() {
     local engine=$1 src=${2:-} dir name
-    if [[ $engine == matugen && $src == *.json ]]; then
-        dir=$(dirname -- "$src")
-        dir=$(CDPATH= cd -- "$dir" 2>/dev/null && pwd) || dir=''
-        if [[ -n $dir ]]; then
-            name=${dir%/*}
-            name=${name##*/}
-            [[ -n $name ]] && {
-                printf '%s\n' "$name"
-                return 0
-            }
-        fi
-    fi
-    printf 'wallpaper-based\n'
+    case $engine in
+        matugen)
+            if [[ $src == *.json ]]; then
+                dir=$(dirname -- "$src")
+                dir=$(CDPATH= cd -- "$dir" 2>/dev/null && pwd) || dir=''
+                if [[ -n $dir ]]; then
+                    name=${dir%/*}
+                    name=${name##*/}
+                    if [[ -n $name ]]; then
+                        printf '%s\n' "$name"
+                        return 0
+                    fi
+                fi
+            fi
+            printf 'wallpaper-based\n'
+            ;;
+        noctalia) printf 'wallpaper-based\n' ;;
+        *) return 1 ;;
+    esac
 }
 
 # store_flip <link> <target-dir> — point a store link at a published render.
 store_flip() {
     local link=$1 target=$2
     [[ -d $target ]] || return 1
+    [[ -e $link && ! -L $link ]] && return 1
     mkdir -p -- "${link%/*}" || return 1
     ln -sfn -- "$target" "$link"
 }

@@ -60,10 +60,20 @@ complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_su
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
     -s l -l list -d 'List reloadable consumers'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -s n -l dry-run -d 'Print the plan, change nothing'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -l from-shell -d 'Noctalia: render the desktop palette'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -s s -l scheme -r -d 'matugen scheme for an image'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -s m -l mode -r -a 'light dark' -d 'Palette mode for an image'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
     -a 'alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri wal' -d 'Consumer'
 complete -c constellia -n '__fish_seen_subcommand_from feel' -a 'default'
 complete -c constellia -n '__fish_seen_subcommand_from feel' \
     -s N -l no-reload -d 'Flip feel/current without reloading apps/WM'
+complete -c constellia -n '__fish_seen_subcommand_from feel' \
+    -s n -l dry-run -d 'Print the plan, change nothing'
 complete -c constellia -n '__fish_seen_subcommand_from shell' -a 'use select switch start stop status'
 complete -c constellia -n '__fish_seen_subcommand_from shell; and __fish_seen_subcommand_from use switch' \
     -a 'noctalia atlanta'

@@ -54,10 +54,15 @@ invoke matugen-ctl feel "$profile" --wm "$wm" "${args[@]}"
 status=$?
 (( status == 0 )) || exit "$status"
 
-store_flip "$feel_store/current" "$target" || {
+if [[ ! -d $target ]]; then
     printf 'constellia: matugen-ctl tidak menulis %s\n' "$target" >&2
     exit 1
-}
+fi
+if [[ -e $feel_store/current && ! -L $feel_store/current ]]; then
+    printf 'constellia: %s bukan symlink; pindahkan dulu\n' "$feel_store/current" >&2
+    exit 1
+fi
+store_flip "$feel_store/current" "$target" || exit 1
 printf '[ok]   current -> generated/%s\n' "$profile"
 
 (( no_reload )) && exit 0

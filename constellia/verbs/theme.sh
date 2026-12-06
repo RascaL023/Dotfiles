@@ -126,11 +126,14 @@ theme_palette() {
         render_args+=("$arg")
     done
 
+    if (( from_shell )) && [[ $engine != noctalia ]]; then
+        fail '--from-shell hanya untuk --engine noctalia'
+    fi
+
     source=$(palette_source "${render_args[@]}") || source=''
     local renders=0
     (( from_shell )) && renders=1
     [[ -n $source ]] && renders=1
-    # A local -n is the same contract as --dry-run: print the whole plan.
     palette_no_exec "${render_args[@]}" && dry=1
 
     if (( dry )); then
@@ -148,14 +151,24 @@ theme_palette() {
         status=$?
         (( status == 0 )) || exit "$status"
 
-        name=$(palette_target_name "$engine" "$source")
+        name=$(palette_target_name "$engine" "$source") || fail "engine tidak dikenal: $engine"
         target=$palette_store/generated/$engine/$name
-        store_flip "$palette_store/current" "$target" || {
+        if [[ ! -d $target ]]; then
             printf 'constellia: %s tidak menulis %s\n' "$engine-ctl" "$target" >&2
+            exit 1
+        fi
+        if [[ -e $palette_store/current && ! -L $palette_store/current ]]; then
+            printf 'constellia: %s bukan symlink; pindahkan dulu\n' "$palette_store/current" >&2
+            exit 1
+        fi
+        store_flip "$palette_store/current" "$target" || {
+            printf 'constellia: gagal menunjuk %s\n' "$palette_store/current" >&2
             exit 1
         }
         printf '[ok]   current -> generated/%s/%s\n' "$engine" "$name"
-        if [[ -n $source ]]; then
+        if [[ $engine == noctalia ]]; then
+            theme_clear
+        elif [[ -n $source ]]; then
             theme_save "$(variant_from_source "$source")" || {
                 printf 'constellia: cannot write theme state in %s\n' "$constellia_state" >&2
                 exit 1

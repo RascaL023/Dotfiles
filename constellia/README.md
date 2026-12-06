@@ -171,6 +171,7 @@ Engines only render: `matugen-ctl palette …` writes
 | `-l`, `--list` | print reloadable consumers, render nothing |
 | `-N`, `--no-reload` | flip `current` without reloading |
 | `-n`, `--dry-run` | print engine argv, flip and reload plan |
+| `--from-shell` | Noctalia only: render the palette the shell resolved |
 | consumer names (`kitty`, `css`, …) | reload only those |
 
 A reload-only call (`theme palette` with no source) does not call an engine.
@@ -181,12 +182,14 @@ A reload-only call (`theme palette` with no source) does not call an engine.
 |---|---|
 | engine, palette | `readlink theme/palette/current` → `generated/<engine>/<name>` |
 | feel | `readlink theme/feel/current` → `generated/<profile>` |
-| variant | `constellia/theme` (`variant=dark`), written only after a successful render with a source |
+| variant | `constellia/theme` (`variant=dark`), written after a matugen render with a source |
 
 `theme status --json` prints `{engine, palette, variant, feel, wm, shell}`;
 fields are `null` when the store is missing. A blueprint name ending in
-`-dark`/`-light` sets the variant; an image defaults to `dark`. A reload
-(`theme palette` with no source), `--list`, or `-n` writes nothing.
+`-dark`/`-light` sets the variant; an image defaults to `dark`. Noctalia never
+names its mode, so a noctalia render clears the recorded variant instead of
+keeping a stale one. A reload (`theme palette` with no source), `--list`, or
+`-n` writes nothing.
 
 `constellia feel <profile>` calls `matugen-ctl feel <profile> --wm <wm>`, flips
 `theme/feel/current`, then reloads eww/waybar/swaync and the WM's feel file.
