@@ -2,7 +2,7 @@ return {
   "sphamba/smear-cursor.nvim",
   event = "VeryLazy",
   opts = function()
-    local colors = require("core.theme").colors
+    local colors = require("appearance").colors
 
     return {
       cursor_color = colors.magenta,

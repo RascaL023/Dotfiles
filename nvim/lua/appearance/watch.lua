@@ -1,17 +1,7 @@
--- Hot reload tema.
---
--- Dua hal dipantau:
---
---   1. ROOT (~/.myenv/theme/palette): untuk mendeteksi symlink `current` dipindah.
---   2. "Inner": folder nyata tempat theme.lua berada SAAT INI.
---
--- Kenapa tidak cukup memantau ~/.myenv/theme/palette/current/nvim saja?
--- inotify menempel pada inode folder yang sudah di-resolve, bukan pada
--- string path. Begitu `current` dipindah ke tema lain, watcher masih
--- menempel di folder lama yang tidak pernah ditulis lagi, dan penulisan
--- matugen ke folder tema baru tidak terdengar sama sekali.
--- Solusinya: pantau symlink-nya dari folder induk, lalu pasang ulang
--- watcher "inner" ke tujuan baru setiap kali ada perubahan.
+-- Watches the palette root for the `current` symlink and the resolved theme
+-- directory. inotify binds to an inode, not a path, so watching
+-- `current/nvim` alone goes silent as soon as the symlink moves; the inner
+-- watcher is re-armed against the new target instead.
 local uv = vim.uv or vim.loop
 
 local M = {}
@@ -25,26 +15,23 @@ local DEBOUNCE_MS = 300
 local root_handle, inner_handle, timer
 local inner_dir, inner_name
 
-local function close(h)
-  if h and not h:is_closing() then
-    h:close()
+local function close(handle)
+  if handle and not handle:is_closing() then
+    handle:close()
   end
 end
 
 local debounced
 
--- Tentukan apa yang harus dipantau sekarang.
---   current/nvim ada      -> pantau folder itu untuk theme.lua
---   hanya current ada     -> pantau current untuk munculnya "nvim"
---                            (tema yang baru pertama kali dirender)
---   tidak ada             -> tidak ada yang bisa dipantau
 local function resolve_inner()
   local nvim_dir = uv.fs_realpath(ROOT .. "/" .. LINK .. "/" .. SUBDIR)
+
   if nvim_dir then
     return nvim_dir, FILE
   end
 
   local link_dir = uv.fs_realpath(ROOT .. "/" .. LINK)
+
   if link_dir then
     return link_dir, SUBDIR
   end
@@ -76,21 +63,21 @@ local function arm_inner()
   end)
 end
 
--- Jalan di main loop setelah event berhenti DEBOUNCE_MS.
--- Urutan penting: pasang watcher DULU, baru reload. Tulisan yang masuk
--- sebelum watcher terpasang ikut terbaca oleh reload; tulisan sesudahnya
--- memicu event baru.
+-- Re-arm before reloading: writes that land before the watcher exists are
+-- picked up by the reload, later ones fire a new event.
 local function fire()
   arm_inner()
 
   local real_nvim = uv.fs_realpath(ROOT .. "/" .. LINK .. "/" .. SUBDIR)
+
   if not (real_nvim and uv.fs_stat(real_nvim .. "/" .. FILE)) then
-    return -- theme.lua belum ada (mis. matugen belum selesai menulis)
+    return
   end
 
-  local theme = require("core.theme")
-  if theme.reload then
-    theme.reload()
+  local appearance = require("appearance")
+
+  if appearance.reload then
+    appearance.reload()
   end
 end
 
@@ -100,11 +87,7 @@ debounced = function()
 end
 
 function M.start()
-  if root_handle then
-    return
-  end
-
-  if not uv.fs_stat(ROOT) then
+  if root_handle or not uv.fs_stat(ROOT) then
     return
   end
 

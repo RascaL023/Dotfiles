@@ -2,7 +2,7 @@ return {
   "folke/twilight.nvim",
   cmd = "Twilight",
   opts = function()
-    local colors = require("core.theme").colors
+    local colors = require("appearance").colors
 
     return {
       dimming = {
