@@ -1,7 +1,6 @@
 return {
   "mbbill/undotree",
   config = function()
-    -- Set keymap to toggle undotree
-    vim.keymap.set("n", "<leader>u", vim.cmd.UndotreeToggle, { desc = "Toggle Undotree" })
+    vim.keymap.set("n", "<leader>ut", vim.cmd.UndotreeToggle, { desc = "UI: toggle undo tree" })
   end,
 }

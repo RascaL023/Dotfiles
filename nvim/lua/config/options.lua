@@ -17,6 +17,7 @@ opt.expandtab = true
 opt.smartindent = true
 opt.autoindent = true
 
+opt.clipboard = "unnamedplus"
 opt.undofile = true
 vim.o.guicursor = "n-v-c-sm:block,i-ci-ve:ver25,r-cr-o:hor20"
 

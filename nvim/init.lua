@@ -8,8 +8,3 @@ require("config.keymaps")
 require("core.theme_watch").start()
 require("core.lazy")
 require("core.livereload")
-
-vim.g.VM_maps = {
-  ["Find Under"] = "<C-d>",
-  ["Find Subword Under"] = "<C-d>",
-}

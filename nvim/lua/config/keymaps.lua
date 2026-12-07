@@ -1,317 +1,154 @@
+local close = require("features.close")
+
+require("features.lsp_toggle").setup()
+
 local map = vim.keymap.set
 
--- state per-proses: ft -> { managed = { [server_name] = true }, nonmanaged = boolean }
-local lsp_disabled_ft = {}
+local function toggle_wrap()
+  local enabled = not vim.wo.wrap
 
--- Mencegat vim.lsp.start: filetype yang di-disable tidak pernah attach
-local lsp_start = vim.lsp.start
-vim.lsp.start = function(config, opts)
-  local bufnr = opts and opts.bufnr or vim.api.nvim_get_current_buf()
-  if lsp_disabled_ft[vim.bo[bufnr].filetype] then
-    return nil
-  end
-  return lsp_start(config, opts)
+  vim.wo.wrap = enabled
+  vim.wo.linebreak = enabled
+  vim.wo.breakindent = enabled
 end
 
-local function zen_close()
-  local ok, view = pcall(require, "zen-mode.view")
-  if ok and view.is_open() then
-    require("zen-mode").close()
-  end
-end
+map("n", "<Space>", "<Nop>", { desc = "Editor: disable space" })
 
-map("n", "<Space>", "<Nop>", { desc = "Disable default space" })
+map({ "n", "v" }, "<C-s>", "<cmd>write<CR>", { desc = "File: save" })
+map("i", "<C-s>", "<Esc>:w<CR>i", { desc = "File: save" })
+map("n", "<leader>w", close.window, { desc = "Window: close" })
+map("n", "<leader>q", close.buffer, { desc = "Buffer: close" })
 
--- Tools
-map("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "NvimTree: toggle" })
-local telescope_show_ignored = false
+map("n", "<C-h>", "<C-w>h", { desc = "Window: focus left" })
+map("n", "<C-j>", "<C-w>j", { desc = "Window: focus down" })
+map("n", "<C-k>", "<C-w>k", { desc = "Window: focus up" })
+map("n", "<C-l>", "<C-w>l", { desc = "Window: focus right" })
+map("n", "<A-Left>", "<C-w>h", { desc = "Window: focus left" })
+map("n", "<A-Down>", "<C-w>j", { desc = "Window: focus down" })
+map("n", "<A-Up>", "<C-w>k", { desc = "Window: focus up" })
+map("n", "<A-Right>", "<C-w>l", { desc = "Window: focus right" })
+map("n", "<C-Left>", "<C-w><", { desc = "Window: resize left" })
+map("n", "<C-Right>", "<C-w>>", { desc = "Window: resize right" })
 
-local function open_find_files()
-  require("telescope.builtin").find_files({ no_ignore = telescope_show_ignored })
-end
+map("n", "<A-k>", ":m .-2<CR>==", { desc = "Line: move up" })
+map("n", "<A-j>", ":m .+1<CR>==", { desc = "Line: move down" })
+map("v", "<A-k>", ":m '<-2<CR>gv=gv", { desc = "Line: move up" })
+map("v", "<A-j>", ":m '>+1<CR>gv=gv", { desc = "Line: move down" })
+map("i", "<A-k>", "<Esc>:m .-2<CR>==gi", { desc = "Line: move up" })
+map("i", "<A-j>", "<Esc>:m .+1<CR>==gi", { desc = "Line: move down" })
 
-map("n", "<leader>ff", open_find_files, { desc = "Telescope: cari file" })
-map("n", "<leader>fF", function()
-  telescope_show_ignored = not telescope_show_ignored
-  if telescope_show_ignored then
-    vim.notify("find_files: tampilkan file ignored git", vim.log.levels.INFO)
-  else
-    vim.notify("find_files: sembunyikan file ignored git", vim.log.levels.WARN)
-  end
-end, { desc = "Telescope: toggle file ignored git" })
-map("n", "<leader>fg", "<cmd>Telescope live_grep<CR>", { desc = "Telescope: cari teks" })
-map("n", "<leader>fb", "<cmd>Telescope buffers<CR>", { desc = "Telescope: daftar buffer" })
-map("n", "<leader>fh", "<cmd>Telescope help_tags<CR>", { desc = "Telescope: cari help" })
-map("n", "<leader>fd", "<cmd>Telescope diagnostics<CR>", { desc = "Telescope: cari diagnostik" })
-map("n", "<leader>fs", "<cmd>Telescope lsp_document_symbols<CR>", { desc = "Telescope: cari function/type dalam file" })
-map("n", "<leader>fS", "<cmd>Telescope lsp_workspace_symbols<CR>", { desc = "Telescope: cari simbol dalam workspace" })
-map("n", "<leader>fc", "<cmd>Telescope colorscheme<CR>", { desc = "Telescope: preview colorscheme" })
-map("n", "<leader>fr", "<cmd>Telescope resume<CR>", { desc = "Telescope: resume telescope" })
+map("n", "]b", "<cmd>bnext<CR>", { desc = "Buffer: next" })
+map("n", "[b", "<cmd>bprevious<CR>", { desc = "Buffer: previous" })
+map("v", "<Tab>", ">gv", { desc = "Indent: increase" })
+map("v", "<S-Tab>", "<gv", { desc = "Indent: decrease" })
 
-map("n", "<leader>gs", "<cmd>Telescope git_status<CR>", { desc = "Telescope: cari file git diff" })
-map("n", "<leader>gf", "<cmd>Telescope git_files<CR>", { desc = "Telescope: cari file yang di track git" })
-
--- Copy - Paste
-map("v", "<C-c>", '"+yI', { desc = "Copy ke clipboard" })
-map("n", "<C-v>", '"+p', { desc = "Paste dari clipboard" })
-
--- Selections
-map("i", "<S-Left>", "<Esc>gh<Left>", { desc = "Select left" })
-map("i", "<S-Right>", "<Esc>gh<Right>", { desc = "Select right" })
-map("i", "<S-Up>", "<Esc>gh<Up>", { desc = "Select up" })
-map("i", "<S-Down>", "<Esc>gh<Down>", { desc = "Select down" })
-map("v", "<S-Left>", "<Left>", { desc = "Extend left" })
-map("v", "<S-Right>", "<Right>", { desc = "Extend right" })
-map("v", "<S-Up>", "<Up>", { desc = "Extend up" })
-map("v", "<S-Down>", "<Down>", { desc = "Extend down" })
-map({ "n", "i" }, "<S-End>", "<Esc>v<End>", { desc = "Select to end" })
-map({ "n", "i" }, "<S-Home>", "<Esc>v<Home>", { desc = "Select to home" })
+map("i", "<S-Left>", "<Esc>gh<Left>", { desc = "Selection: extend left" })
+map("i", "<S-Right>", "<Esc>gh<Right>", { desc = "Selection: extend right" })
+map("i", "<S-Up>", "<Esc>gh<Up>", { desc = "Selection: extend up" })
+map("i", "<S-Down>", "<Esc>gh<Down>", { desc = "Selection: extend down" })
+map("v", "<S-Left>", "<Left>", { desc = "Selection: extend left" })
+map("v", "<S-Right>", "<Right>", { desc = "Selection: extend right" })
+map("v", "<S-Up>", "<Up>", { desc = "Selection: extend up" })
+map("v", "<S-Down>", "<Down>", { desc = "Selection: extend down" })
+map({ "n", "i" }, "<S-End>", "<Esc>v<End>", { desc = "Selection: extend to end" })
+map({ "n", "i" }, "<S-Home>", "<Esc>v<Home>", { desc = "Selection: extend to home" })
 map({ "n", "i" }, "<C-a>", function()
   vim.cmd("normal! ggVG")
-end, { desc = "Select all" })
-map("n", "<leader>c", "ggVG\"+y", { desc = "Select all + copy (dipindah ke <leader>c)" })
+end, { desc = "Selection: select all" })
 
--- Save
-map({ "n", "v" }, "<C-s>", ":w<CR>", { desc = "Save file" })
-map("i", "<C-s>", "<Esc>:w<CR>i", { desc = "Save file (insert)" })
+map("i", "<C-BS>", "<C-w>", { desc = "Edit: delete word before" })
+map("i", "<C-H>", "<C-w>", { desc = "Edit: delete word before" })
+map("i", "<C-Del>", "<C-o>dw", { desc = "Edit: delete word after" })
 
--- AIChat
-map("v", "<leader>a", function()
-  require("core.aichat").ask()
-end, { desc = "AI Chat: tanya kode terpilih (terminal float)" })
-map("n", "<leader>at", function()
-  require("core.aichat").toggle()
-end, { desc = "AI Chat: toggle terminal" })
-
-
--- Undo - Redo
-map("n", "<C-z>", "u", { desc = "Undo" })
-map("i", "<C-z>", "<Esc>ua", { desc = "Undo (insert)" })
-map("v", "<C-z>", "<Esc>ugv", { desc = "Undo (visual)" })
-map("n", "<C-y>", "<C-r>", { desc = "Redo" })
-map("i", "<C-y>", "<Esc><C-r>a", { desc = "Redo (insert)" })
-map("v", "<C-y>", "<Esc><C-r>gv", { desc = "Redo (visual)" })
-
--- Delete Per Kata
-map("i", "<C-BS>", "<C-w>", { desc = "Hapus kata ke kiri" })
-map("i", "<C-H>", "<C-w>", { desc = "Hapus kata ke kiri (alt)" })
-map("i", "<C-Del>", "<C-o>dw", { desc = "Hapus kata ke kanan" })
-
--- Move baris
-map("n", "<A-Up>", ":m .-2<CR>==", { desc = "Pindah baris ke atas" })
-map("n", "<A-Down>", ":m .+1<CR>==", { desc = "Pindah baris ke bawah" })
-map("v", "<A-Up>", ":m '<-2<CR>gv=gv", { desc = "Pindah seleksi ke atas" })
-map("v", "<A-Down>", ":m '>+1<CR>gv=gv", { desc = "Pindah seleksi ke bawah" })
-map("i", "<A-Down>", "<Esc>:m .+1<CR>==gi", { desc = "Pindah baris ke bawah (insert)" })
-map("i", "<A-Up>", "<Esc>:m .-2<CR>==gi", { desc = "Pindah baris ke atas (insert)" })
-
--- Comment toggle
 map({ "n", "i" }, "<C-/>", function()
   require("Comment.api").toggle.linewise.current()
-end, { desc = "Toggle comment" })
+end, { desc = "Comment: toggle line" })
+map(
+  "v",
+  "<C-/>",
+  "<Esc><cmd>lua require('Comment.api').toggle.linewise(vim.fn.visualmode())<CR>i",
+  { desc = "Comment: toggle selection" }
+)
 
-map("v", "<C-/>", "<esc><cmd>lua require('Comment.api').toggle.linewise(vim.fn.visualmode())<CR>i", { desc = "Toggle comment (visual)" })
+map("n", "<leader>ff", function()
+  require("telescope.builtin").find_files({ no_ignore = false })
+end, { desc = "Telescope: find files" })
+map("n", "<leader>fF", function()
+  require("telescope.builtin").find_files({ no_ignore = true, hidden = true })
+end, { desc = "Telescope: find files including ignored" })
+map("n", "<leader>fg", "<cmd>Telescope live_grep<CR>", { desc = "Telescope: live grep" })
+map("n", "<leader>fb", "<cmd>Telescope buffers<CR>", { desc = "Telescope: buffers" })
+map("n", "<leader>fh", "<cmd>Telescope help_tags<CR>", { desc = "Telescope: help tags" })
+map("n", "<leader>fd", "<cmd>Telescope diagnostics<CR>", { desc = "Telescope: diagnostics" })
+map(
+  "n",
+  "<leader>fs",
+  "<cmd>Telescope lsp_document_symbols<CR>",
+  { desc = "Telescope: document symbols" }
+)
+map(
+  "n",
+  "<leader>fS",
+  "<cmd>Telescope lsp_workspace_symbols<CR>",
+  { desc = "Telescope: workspace symbols" }
+)
+map("n", "<leader>fc", "<cmd>Telescope colorscheme<CR>", { desc = "Telescope: colorschemes" })
+map("n", "<leader>fr", "<cmd>Telescope resume<CR>", { desc = "Telescope: resume" })
+map("n", "<leader>fk", function()
+  require("telescope.builtin").keymaps({ modes = { "n", "v", "i", "x" } })
+end, { desc = "Telescope: all keymaps" })
 
--- Close window
-map("n", "<leader>w", function()
-  zen_close()
-  if vim.bo.modified then
-    local input = vim.fn.input("Save before quit? (y/n): ")
-    if input == "y" then
-      vim.cmd("w | q")
-    elseif input == "n" then
-      vim.cmd("q!")
-    end
-  else
-    vim.cmd("q")
+map("n", "<leader>gg", function()
+  require("snacks").lazygit()
+end, { desc = "Git: open lazygit" })
+map("n", "<leader>gs", "<cmd>Telescope git_status<CR>", { desc = "Git: status" })
+map("n", "<leader>gf", "<cmd>Telescope git_files<CR>", { desc = "Git: tracked files" })
+
+map("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "Tree: toggle" })
+map("n", "<leader>E", function()
+  local path = vim.fn.input("Open tree at: ", vim.fn.getcwd() .. "/")
+
+  if path ~= "" then
+    require("nvim-tree.api").tree.open({ path = path })
   end
-end, { desc = "Tutup window" })
+end, { desc = "Tree: open at path" })
+map("n", "<leader>gi", function()
+  require("nvim-tree.api").tree.toggle_gitignore_filter()
+end, { desc = "Tree: toggle gitignore filter" })
 
--- Close buffer
-map("n", "<leader>q", function()
-  zen_close()
-  if vim.bo.modified then
-    local input = vim.fn.input("Save changes? (y/n): ")
-    if input == "y" then
-      vim.cmd("write")
-      vim.cmd("bdelete")
-    elseif input == "n" then
-      vim.cmd("bdelete!")
-    else
-      print("Canceled")
-    end
-  else
-    vim.cmd("bdelete")
-  end
-end, { desc = "Tutup buffer" })
-
--- Switch buffer
-map("n", "<Tab>", ":bnext<CR>", { desc = "Buffer next" })
-map("n", "<S-Tab>", ":bprevious<CR>", { desc = "Buffer previous" })
-
--- Window navigation
-map("n", "<A-Left>", "<C-w>h", { desc = "Window: kiri" })
-map("n", "<A-Down>", "<C-w>j", { desc = "Window: bawah" })
-map("n", "<A-Up>", "<C-w>k", { desc = "Window: atas" })
-map("n", "<A-Right>", "<C-w>l", { desc = "Window: kanan" })
-map("n", "<C-h>", "<C-w>h", { desc = "Window: kiri" })
-map("n", "<C-j>", "<C-w>j", { desc = "Window: bawah" })
-map("n", "<C-k>", "<C-w>k", { desc = "Window: atas" })
-map("n", "<C-l>", "<C-w>l", { desc = "Window: kanan" })
--- Resizing
-map("n", "<C-Up>", "<C-w>+", { desc = "Window: tambah tinggi" })
-map("n", "<C-Down>", "<C-w>-", { desc = "Window: kurangi tinggi" })
-map("n", "<C-Left>", "<C-w><", { desc = "Window: kurangi lebar" })
-map("n", "<C-Right>", "<C-w>>", { desc = "Window: tambah lebar" })
-
--- Indent & unindent 
-map("v", "<Tab>", ">gv", { desc = "Indent" })
-map("v", "<S-Tab>", "<gv", { desc = "Unindent" })
-
--- Tab Management
 map("n", "<leader>tt", function()
   local dir = vim.fn.input("Tab folder: ", "", "dir")
-  if dir ~= "" then
-    vim.cmd("tabnew")
-    vim.cmd("tcd " .. dir)
-    vim.cmd("Telescope find_files")
-  end
-end, { desc = "Tab: buka folder baru" })
 
--- NvimTree at path
-map("n", "<leader>tp", function()
-  local path = vim.fn.input("Open NvimTree at: ", vim.fn.getcwd() .. "/")
-  if path ~= "" then
-    vim.cmd("NvimTreeOpen " .. path)
-  end
-end, { desc = "NvimTree: buka di path" })
-
--- LSP Toggle
-map("n", "<leader>lt", function()
-  local bufnr = vim.api.nvim_get_current_buf()
-  local clients = vim.lsp.get_clients({ bufnr = bufnr })
-
-  if #clients > 0 then
-    for _, client in ipairs(clients) do
-      vim.lsp.buf_detach_client(bufnr, client.id)
-    end
-    vim.b.lsp_disabled = true
-    vim.notify("LSP detached (buffer)", vim.log.levels.WARN)
-  else
-    vim.b.lsp_disabled = false
-    vim.cmd("edit") -- reload buffer → LSP auto-attach
-    vim.notify("LSP re-attached", vim.log.levels.INFO)
-  end
-end, { desc = "LSP: toggle buffer" })
-
--- LSP Toggle Permanen (per filetype, session-only)
-map("n", "<leader>lT", function()
-  local ft = vim.bo.filetype
-
-  if ft == "" then
-    vim.notify("LSP: no filetype on current buffer", vim.log.levels.WARN)
+  if dir == "" then
     return
   end
 
-  local state = lsp_disabled_ft[ft]
+  vim.cmd("tabnew")
+  vim.cmd.tcd(dir)
+  require("telescope.builtin").find_files()
+end, { desc = "Tab: new at folder" })
 
-  if state then
-    -- ENABLE kembali: hapus blokir DULU agar wrapper tak memblokir re-attach
-    lsp_disabled_ft[ft] = nil
-    for name in pairs(state.managed) do
-      vim.lsp.enable(name, true)
-    end
-    if state.nonmanaged then
-      vim.api.nvim_exec_autocmds("FileType", { buffer = 0, modeline = false })
-    end
-    vim.notify("LSP enabled for filetype: " .. ft, vim.log.levels.INFO)
-  else
-    -- DISABLE: matikan semua server untuk filetype ini (FORCE, bukan graceful)
-    local managed = {}
-    for name in pairs(vim.lsp._enabled_configs) do
-      local config = vim.lsp.config[name]
-      if config and vim.tbl_contains(config.filetypes or {}, ft) then
-        managed[name] = true
-        vim.lsp.enable(name, false) -- hapus dari _enabled_configs (anti auto-start)
-        for _, client in ipairs(vim.lsp.get_clients({ name = name })) do
-          client:stop(true) -- SIGTERM: graceful shutdown meninggalkan zombie
-        end
-      end
-    end
-    -- force-stop client non-managed (mis. jdtls lewat ftplugin) yg masih nempel
-    local nonmanaged = false
-    for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-      if vim.bo[bufnr].filetype == ft then
-        for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
-          if not managed[client.name] then
-            nonmanaged = true
-            client:stop(true)
-          end
-        end
-      end
-    end
-    lsp_disabled_ft[ft] = { managed = managed, nonmanaged = nonmanaged }
-    vim.notify("LSP disabled for filetype: " .. ft, vim.log.levels.WARN)
-  end
-end, { desc = "LSP: toggle permanen (per filetype)" })
+map("v", "<leader>aa", function()
+  require("core.aichat").ask()
+end, { desc = "AI: ask about selection" })
+map("n", "<leader>at", function()
+  require("core.aichat").toggle()
+end, { desc = "AI: toggle terminal" })
 
--- Zen mode
-map("n", "<leader>z", "<cmd>ZenMode<CR>", { desc = "Zen mode toggle" })
-
--- Markdown preview
-map("n", "<leader>mm", "<CMD>Markview toggle<CR>", { desc = "Markdown: toggle preview" })
-
--- Text wrap
-map("n", "<leader>r", function()
-  if vim.wo.wrap then
-    vim.wo.wrap = false
-    vim.wo.linebreak = false
-    vim.wo.breakindent = false
-    vim.notify("Wrap OFF", vim.log.levels.INFO)
-  else
-    vim.wo.wrap = true
-    vim.wo.linebreak = true
-    vim.wo.breakindent = true
-    vim.notify("Wrap ON", vim.log.levels.INFO)
-  end
-end, { desc = "Toggle text wrap" })
-
--- Cheatsheet
-map("n", "<leader>?", function()
-  require("core.cheatsheet").show()
-end, { desc = "Cheatsheet: cari keymap" })
-
-map("n", "<leader>??", function()
-  require("telescope.builtin").keymaps({
-    modes = { "n", "v", "i", "x" },
-  })
-end, { desc = "Keymaps: semua (termasuk default)" })
-
--- Git ignore toggle
-map("n", "<leader>gi", function()
-  require("nvim-tree.api").tree.toggle_gitignore_filter()
-end, { desc = "NvimTree: toggle gitignore" })
-
--- LSP definitions
 map("n", "gd", vim.lsp.buf.definition, { desc = "LSP: go to definition" })
 map("n", "gD", vim.lsp.buf.declaration, { desc = "LSP: go to declaration" })
-map("n", "gi", vim.lsp.buf.implementation, { desc = "LSP: go to implementation" })
-map("n", "gr", vim.lsp.buf.references, { desc = "LSP: go to references" })
-map("n", "K", vim.lsp.buf.hover, { desc = "LSP: hover docs" })
+map("n", "<leader>lt", "<cmd>LspToggleBuffer<CR>", { desc = "LSP: toggle buffer" })
+map("n", "<leader>lT", "<cmd>LspToggleFiletype<CR>", { desc = "LSP: toggle filetype" })
 
--- Snacks
-map("n", "<leader>lg", function() require("snacks").lazygit() end, { desc = "Lazygit" })
+map("n", "<leader>uh", "<cmd>nohlsearch<CR><Esc>", { silent = true, desc = "UI: clear search highlight" })
+map("n", "<leader>uw", toggle_wrap, { desc = "UI: toggle wrap" })
+map("n", "<leader>tz", function()
+  require("zen-mode").toggle()
+end, { desc = "UI: toggle zen mode" })
 
--- NvimTree Refresh
-map("n", "<leader>tr", "<cmd>NvimTreeRefresh<CR>", {
-    desc = "Refresh NvimTree",
-})
+map("n", "<leader>mm", "<cmd>Markview toggle<CR>", { desc = "Markdown: toggle preview" })
+map("n", "<leader>?", function()
+  require("core.cheatsheet").show()
+end, { desc = "Help: open keymap cheatsheet" })
 
--- Remove search highlight
-map("n", "<Esc>", "<cmd>nohlsearch<CR><Esc>", {
-    silent = true,
-    desc = "Clear search highlight",
-})
-
--- Quit from terminal
-map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
+map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Terminal: leave terminal mode" })

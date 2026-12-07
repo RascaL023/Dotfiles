@@ -9,8 +9,7 @@ return {
     "ziontee113/color-picker.nvim",
     config = function()
       require("color-picker")
-      -- shortcut untuk memunculkan picker
-      vim.api.nvim_set_keymap('n', '<leader>cp', ':PickColor<CR>', { noremap = true, silent = true })
+      vim.keymap.set("n", "<leader>uc", "<cmd>PickColor<CR>", { desc = "UI: pick color" })
     end,
   },
   {

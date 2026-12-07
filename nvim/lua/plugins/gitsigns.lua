@@ -24,25 +24,25 @@ return {
         if vim.wo.diff then return "]h" end
         vim.schedule(function() gs.next_hunk() end)
         return "<Ignore>"
-      end, { expr = true, desc = "Next Hunk" })
+      end, { expr = true, desc = "Git: next hunk" })
 
       map("n", "[h", function()
         if vim.wo.diff then return "[h" end
         vim.schedule(function() gs.prev_hunk() end)
         return "<Ignore>"
-      end, { expr = true, desc = "Prev Hunk" })
+      end, { expr = true, desc = "Git: previous hunk" })
 
       -- Actions
-      map("n", "<leader>hs", gs.stage_hunk, { desc = "Stage Hunk" })
-      map("n", "<leader>hr", gs.reset_hunk, { desc = "Reset Hunk" })
-      map("v", "<leader>hs", function() gs.stage_hunk {vim.fn.line("."), vim.fn.line("v")} end, { desc = "Stage Selection" })
-      map("v", "<leader>hr", function() gs.reset_hunk {vim.fn.line("."), vim.fn.line("v")} end, { desc = "Reset Selection" })
-      map("n", "<leader>hS", gs.stage_buffer, { desc = "Stage Buffer" })
-      map("n", "<leader>hu", gs.undo_stage_hunk, { desc = "Undo Stage Hunk" })
-      map("n", "<leader>hR", gs.reset_buffer, { desc = "Reset Buffer" })
-      map("n", "<leader>hp", gs.preview_hunk, { desc = "Preview Hunk" })
-      map("n", "<leader>hb", function() gs.blame_line{full=true} end, { desc = "Blame Line" })
-      map("n", "<leader>hd", gs.diffthis, { desc = "Diff This" })
+      map("n", "<leader>hs", gs.stage_hunk, { desc = "Git: stage hunk" })
+      map("n", "<leader>hr", gs.reset_hunk, { desc = "Git: reset hunk" })
+      map("v", "<leader>hs", function() gs.stage_hunk {vim.fn.line("."), vim.fn.line("v")} end, { desc = "Git: stage selection" })
+      map("v", "<leader>hr", function() gs.reset_hunk {vim.fn.line("."), vim.fn.line("v")} end, { desc = "Git: reset selection" })
+      map("n", "<leader>hS", gs.stage_buffer, { desc = "Git: stage buffer" })
+      map("n", "<leader>hu", gs.undo_stage_hunk, { desc = "Git: undo stage" })
+      map("n", "<leader>hR", gs.reset_buffer, { desc = "Git: reset buffer" })
+      map("n", "<leader>hp", gs.preview_hunk, { desc = "Git: preview hunk" })
+      map("n", "<leader>hb", function() gs.blame_line{full=true} end, { desc = "Git: blame line" })
+      map("n", "<leader>hd", gs.diffthis, { desc = "Git: diff this" })
     end,
   },
 }

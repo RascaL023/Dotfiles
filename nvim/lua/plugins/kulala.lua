@@ -14,6 +14,6 @@ return {
 
     vim.keymap.set("n", "<leader>kr", function()
       require("kulala").run()
-    end, { desc = "Run Kulala API Request" })
+    end, { desc = "Kulala: run request" })
   end,
 }
