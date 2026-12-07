@@ -5,12 +5,12 @@ local M = {}
 
 local function build_buttons(dashboard)
   local buttons = {
-      dashboard.button("e", "   New File", ":ene<CR>"),
-      dashboard.button("f", "󰈞   Find File", ":Telescope find_files<CR>"),
-      dashboard.button("g", "   Live Grep", ":Telescope live_grep<CR>"),
-      dashboard.button("r", "   Recent", ":Telescope oldfiles<CR>"),
-      dashboard.button("c", "   Config", ":e ~/.config/nvim/init.lua<CR>"),
-      dashboard.button("q", "   Quit", ":qa<CR>"),
+    dashboard.button("e", "   New File", ":ene<CR>"),
+    dashboard.button("f", "󰈞   Find File", ":Telescope find_files<CR>"),
+    dashboard.button("g", "   Live Grep", ":Telescope live_grep<CR>"),
+    dashboard.button("r", "   Recent", ":Telescope oldfiles<CR>"),
+    dashboard.button("c", "   Config", ":e ~/.config/nvim/init.lua<CR>"),
+    dashboard.button("q", "   Quit", ":qa<CR>"),
   }
 
   for _, button in ipairs(buttons) do
@@ -22,8 +22,10 @@ local function build_buttons(dashboard)
 end
 
 local function bordered_group(dashboard)
-  local border_top = "┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"
-  local border_bottom = "┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+  local border_top =
+    "┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"
+  local border_bottom =
+    "┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
 
   return {
     type = "group",

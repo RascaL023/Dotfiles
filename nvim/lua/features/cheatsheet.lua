@@ -52,33 +52,35 @@ function M.show()
     },
   })
 
-  pickers.new({}, {
-    prompt_title = ("Keymaps (%d)"):format(#entries),
-    finder = finders.new_table({
-      results = entries,
-      entry_maker = function(entry)
-        return {
-          value = entry,
-          display = function(item)
-            return displayer({
-              { item.value.badge, item.value.hl_group },
-              item.value.lhs,
-              item.value.desc,
-            })
-          end,
-          ordinal = entry.desc .. " " .. entry.lhs .. " " .. entry.mode,
-        }
+  pickers
+    .new({}, {
+      prompt_title = ("Keymaps (%d)"):format(#entries),
+      finder = finders.new_table({
+        results = entries,
+        entry_maker = function(entry)
+          return {
+            value = entry,
+            display = function(item)
+              return displayer({
+                { item.value.badge, item.value.hl_group },
+                item.value.lhs,
+                item.value.desc,
+              })
+            end,
+            ordinal = entry.desc .. " " .. entry.lhs .. " " .. entry.mode,
+          }
+        end,
+      }),
+      sorter = conf.generic_sorter({}),
+      previewer = false,
+      attach_mappings = function(_, map)
+        map({ "i", "n" }, "<CR>", function(prompt_bufnr)
+          actions.close(prompt_bufnr)
+        end)
+        return true
       end,
-    }),
-    sorter = conf.generic_sorter({}),
-    previewer = false,
-    attach_mappings = function(_, map)
-      map({ "i", "n" }, "<CR>", function(prompt_bufnr)
-        actions.close(prompt_bufnr)
-      end)
-      return true
-    end,
-  }):find()
+    })
+    :find()
 end
 
 return M

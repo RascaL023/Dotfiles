@@ -48,9 +48,7 @@ local function blend(fg, bg, alpha)
   local function channels(hex)
     hex = hex:gsub("#", "")
 
-    return tonumber(hex:sub(1, 2), 16),
-      tonumber(hex:sub(3, 4), 16),
-      tonumber(hex:sub(5, 6), 16)
+    return tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)
   end
 
   local fr, fgc, fb = channels(fg)
@@ -66,14 +64,15 @@ end
 function M.container_roles(d)
   local accent = d.extra.accent
 
-  return d.extra.container or {
-    primary = accent.primary,
-    on_primary = d.background,
-    secondary = accent.secondary,
-    on_secondary = d.background,
-    tertiary = accent.tertiary or accent.secondary,
-    on_tertiary = d.background,
-  }
+  return d.extra.container
+    or {
+      primary = accent.primary,
+      on_primary = d.background,
+      secondary = accent.secondary,
+      on_secondary = d.background,
+      tertiary = accent.tertiary or accent.secondary,
+      on_tertiary = d.background,
+    }
 end
 
 local function check_palette(d)

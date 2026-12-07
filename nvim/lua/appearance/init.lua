@@ -117,10 +117,16 @@ if data then
     M.syntax = {}
     M.colors = palette.fallback_colors
 
-    vim.notify("[appearance] palette incomplete, fallback colors in use: " .. tostring(attach_err), vim.log.levels.WARN)
+    vim.notify(
+      "[appearance] palette incomplete, fallback colors in use: " .. tostring(attach_err),
+      vim.log.levels.WARN
+    )
   end
 else
-  vim.notify("[appearance] palette unavailable, fallback colors in use: " .. tostring(err), vim.log.levels.WARN)
+  vim.notify(
+    "[appearance] palette unavailable, fallback colors in use: " .. tostring(err),
+    vim.log.levels.WARN
+  )
 end
 
 return M
