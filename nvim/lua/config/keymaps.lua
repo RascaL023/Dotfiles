@@ -60,62 +60,6 @@ map("i", "<C-BS>", "<C-w>", { desc = "Edit: delete word before" })
 map("i", "<C-H>", "<C-w>", { desc = "Edit: delete word before" })
 map("i", "<C-Del>", "<C-o>dw", { desc = "Edit: delete word after" })
 
-map({ "n", "i" }, "<C-/>", function()
-  require("Comment.api").toggle.linewise.current()
-end, { desc = "Comment: toggle line" })
-map(
-  "v",
-  "<C-/>",
-  "<Esc><cmd>lua require('Comment.api').toggle.linewise(vim.fn.visualmode())<CR>i",
-  { desc = "Comment: toggle selection" }
-)
-
-map("n", "<leader>ff", function()
-  require("telescope.builtin").find_files({ no_ignore = false })
-end, { desc = "Telescope: find files" })
-map("n", "<leader>fF", function()
-  require("telescope.builtin").find_files({ no_ignore = true, hidden = true })
-end, { desc = "Telescope: find files including ignored" })
-map("n", "<leader>fg", "<cmd>Telescope live_grep<CR>", { desc = "Telescope: live grep" })
-map("n", "<leader>fb", "<cmd>Telescope buffers<CR>", { desc = "Telescope: buffers" })
-map("n", "<leader>fh", "<cmd>Telescope help_tags<CR>", { desc = "Telescope: help tags" })
-map("n", "<leader>fd", "<cmd>Telescope diagnostics<CR>", { desc = "Telescope: diagnostics" })
-map(
-  "n",
-  "<leader>fs",
-  "<cmd>Telescope lsp_document_symbols<CR>",
-  { desc = "Telescope: document symbols" }
-)
-map(
-  "n",
-  "<leader>fS",
-  "<cmd>Telescope lsp_workspace_symbols<CR>",
-  { desc = "Telescope: workspace symbols" }
-)
-map("n", "<leader>fc", "<cmd>Telescope colorscheme<CR>", { desc = "Telescope: colorschemes" })
-map("n", "<leader>fr", "<cmd>Telescope resume<CR>", { desc = "Telescope: resume" })
-map("n", "<leader>fk", function()
-  require("telescope.builtin").keymaps({ modes = { "n", "v", "i", "x" } })
-end, { desc = "Telescope: all keymaps" })
-
-map("n", "<leader>gg", function()
-  require("snacks").lazygit()
-end, { desc = "Git: open lazygit" })
-map("n", "<leader>gs", "<cmd>Telescope git_status<CR>", { desc = "Git: status" })
-map("n", "<leader>gf", "<cmd>Telescope git_files<CR>", { desc = "Git: tracked files" })
-
-map("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "Tree: toggle" })
-map("n", "<leader>E", function()
-  local path = vim.fn.input("Open tree at: ", vim.fn.getcwd() .. "/")
-
-  if path ~= "" then
-    require("nvim-tree.api").tree.open({ path = path })
-  end
-end, { desc = "Tree: open at path" })
-map("n", "<leader>gi", function()
-  require("nvim-tree.api").tree.toggle_gitignore_filter()
-end, { desc = "Tree: toggle gitignore filter" })
-
 map("n", "<leader>tt", function()
   local dir = vim.fn.input("Tab folder: ", "", "dir")
 
@@ -140,13 +84,14 @@ map("n", "gD", vim.lsp.buf.declaration, { desc = "LSP: go to declaration" })
 map("n", "<leader>lt", "<cmd>LspToggleBuffer<CR>", { desc = "LSP: toggle buffer" })
 map("n", "<leader>lT", "<cmd>LspToggleFiletype<CR>", { desc = "LSP: toggle filetype" })
 
-map("n", "<leader>uh", "<cmd>nohlsearch<CR><Esc>", { silent = true, desc = "UI: clear search highlight" })
+map(
+  "n",
+  "<leader>uh",
+  "<cmd>nohlsearch<CR><Esc>",
+  { silent = true, desc = "UI: clear search highlight" }
+)
 map("n", "<leader>uw", toggle_wrap, { desc = "UI: toggle wrap" })
-map("n", "<leader>tz", function()
-  require("zen-mode").toggle()
-end, { desc = "UI: toggle zen mode" })
 
-map("n", "<leader>mm", "<cmd>Markview toggle<CR>", { desc = "Markdown: toggle preview" })
 map("n", "<leader>?", function()
   require("core.cheatsheet").show()
 end, { desc = "Help: open keymap cheatsheet" })

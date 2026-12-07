@@ -1,5 +1,7 @@
 return {
   "hrsh7th/nvim-cmp",
+  event = "InsertEnter",
+  cmd = "CmpStatus",
   dependencies = {
     "L3MON4D3/LuaSnip",
     "hrsh7th/cmp-nvim-lsp",
@@ -19,7 +21,6 @@ return {
         end,
       },
 
-      -- ✨🎛️ Keymap tetap seperti punyamu
       mapping = cmp.mapping.preset.insert({
         ["<C-Space>"] = cmp.mapping.complete(),
         ["<CR>"] = cmp.mapping.confirm({ select = true }),
@@ -43,13 +44,11 @@ return {
         end, { "i", "s" }),
       }),
 
-      -- ✨ Source tetap clean
       sources = cmp.config.sources({
         { name = "nvim_lsp" },
         { name = "luasnip" },
       }),
 
-      -- ✨✨ Window styling (rounded + padding + border)
       window = {
         completion = cmp.config.window.bordered({
           border = "rounded",
@@ -66,4 +65,3 @@ return {
     })
   end,
 }
-

@@ -1,23 +1,6 @@
 return {
   "neovim/nvim-lspconfig",
-  dependencies = {
-    "hrsh7th/cmp-nvim-lsp",
-    "mfussenegger/nvim-jdtls",
-    {
-      "mattn/emmet-vim",
-      ft = { "html", "css", "javascript", "javascriptreact", "typescriptreact", "vue", "svelte" },
-      init = function()
-        vim.g.user_emmet_leader_key = '<C-l>' -- Trigger: Ctrl+z lalu koma
-        vim.g.user_emmet_mode = 'inv' 
-        vim.g.user_emmet_install_global = 0
-      end,
-      config = function()
-        vim.cmd([[
-          autocmd FileType html,css,javascript,javascriptreact,typescriptreact EmmetInstall
-        ]])
-      end,
-    },
-  },
+  dependencies = { "mfussenegger/nvim-jdtls" },
 
   config = function()
     local capabilities = require("cmp_nvim_lsp").default_capabilities()

@@ -3,6 +3,15 @@ return {
   version = "v5.3.4",
   ft = { "http", "rest" },
   cmd = { "Kulala" },
+  keys = {
+    {
+      "<leader>kr",
+      function()
+        require("kulala").run()
+      end,
+      desc = "Kulala: run request",
+    },
+  },
   config = function()
     require("kulala").setup({
       env_file = ".env",
@@ -11,9 +20,5 @@ return {
         json = { "jq" },
       },
     })
-
-    vim.keymap.set("n", "<leader>kr", function()
-      require("kulala").run()
-    end, { desc = "Kulala: run request" })
   end,
 }
