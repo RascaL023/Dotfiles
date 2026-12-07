@@ -13,11 +13,16 @@ hl.bind(mod .. " + SHIFT + F",      hl.dsp.window.fullscreen({ mode = "fullscree
 hl.bind(mod .. " + M",              hl.dsp.window.fullscreen({ mode = "maximized",  action = "toggle" }))
 hl.bind(mod .. " + ALT + W",        hl.dsp.group.toggle())
 
--- cycle_next only reorders the stack, bring_to_top makes the pick visible.
+-- overview toggle
 hl.bind("ALT + TAB", function()
-    hl.dispatch(hl.dsp.window.cycle_next())
-    hl.dispatch(hl.dsp.window.bring_to_top())
-end)
+    hl.plugin.overview.toggle()
+end, { description = "Toggle Hyprspace overview" })
+-- Overview on all monitors
+hl.bind(mod .. " + TAB", function()
+    hl.plugin.overview.toggle("all")
+end, {
+    description = "Toggle overview on all monitors"
+})
 
 -- -------------------------------------------------------------------- focus --
 local focus_keys = {

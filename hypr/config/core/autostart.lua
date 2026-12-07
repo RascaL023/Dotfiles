@@ -5,4 +5,5 @@ local home = os.getenv("HOME") or ""
 
 hl.on("hyprland.start", function()
     hl.exec_cmd(home .. "/.local/bin/constellia shell start")
+    hl.exec_cmd("load-hyprspace")
 end)

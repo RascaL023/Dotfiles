@@ -2,3 +2,4 @@
 
 require("config.appearance.look")
 require("config.appearance.motion")
+require("config.appearance.hyprspace")
