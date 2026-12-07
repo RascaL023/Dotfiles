@@ -296,7 +296,10 @@ diketahui supaya tidak bingung mencarinya di template:
 | `button` | `syntax.function` | Tombol di layar sambutan (`AlphaButtons`) |
 | `footer` | `syntax.comment` | Teks kaki layar sambutan (`AlphaFooter`) |
 | `smooth_body3` / `smooth_tail` | `teal` (ANSI 14) / `dim_muted` | Badan & ekor animasi kursor (SmoothCursor) |
-| `accent` / `accent2` | `accent.primary` / `accent.secondary` | `accent` belum ada konsumen; `accent2` = kepala SmoothCursor & badge mode Terminal |
+| `accent` / `accent2` | `accent.primary` / `accent.secondary` | Badge mode Normal di statusline / kepala SmoothCursor & badge mode Terminal |
+| `fg_gutter` | `blend(text.muted, ui.gutter, 0.3)` | **Nomor baris** (`LineNr`, `LineNrAbove/Below`), teks `SignColumn`, tab non-aktif, `IndentLine`, `CmpItemAbbrDeprecated`. TokyoNight memakai kunci ini sebagai *foreground*; `surface_container_high` murni hanya ~1.3:1 di atas latar, campuran ini menaikkannya ke ~2.6:1 |
+| `StatusLine` / `StatusLineNC` | `bg_statusline` + `fg` / `fg_dark` | Statusline di luar lualine, `TabLine`, `WinBar(NC)`. Bawaan TokyoNight memakai `fg_gutter` sebagai teks `StatusLineNC`, sehingga nama file window non-aktif cuma ~1.1:1 — ditimpa di `on_highlights` (~6:1) |
+| theme lualine | `appearance/statusline.lua` membangun tabel dari `colors` | Badge mode & section statusline: `a` = aksen mode (fg dipilih `bg`/`fg` lewat kontras ≥3:1), `b` = `bg_highlight` + aksen, `c` = `bg_statusline` + `fg`, `inactive` = `bg_statusline` + `fg_dark`. Jangan kembalikan `theme = "tokyonight"`: lualine tidak punya theme itu dan diam-diam jatuh ke `auto` |
 
 > **Jebakan — kenapa kode yang mati/belum dipakai bisa "menyatu" dengan latar?**
 >
@@ -322,7 +325,7 @@ diketahui supaya tidak bingung mencarinya di template:
 | Kunci | Isi | Jadi | Muncul di |
 |---|---|---|---|
 | `bg_statusline` | `surface_container` | `bg_statusline` | Latar **statusline bawah** & tab (lualine, bufferline, mini.tabline), `BufferOffset`, `BufferVisible*` |
-| `gutter` | `surface_container_high` | `fg_gutter` | **Nomor baris** (`LineNr`, `LineNrAbove/Below`), teks `SignColumn`, `StatusLineNC`, tab non-aktif, garis indentasi sidebar, `IndentLine`, `CmpItemAbbrDeprecated` |
+| `gutter` | `surface_container_high` (dicampur 30% `text.muted`) | `fg_gutter` | **Nomor baris** (`LineNr`, `LineNrAbove/Below`), teks `SignColumn`, tab non-aktif, garis indentasi sidebar, `IndentLine`, `CmpItemAbbrDeprecated`. `StatusLineNC` **tidak lagi** memakai kunci ini (lihat 8c) |
 
 ---
 

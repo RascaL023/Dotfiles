@@ -196,6 +196,18 @@ function M.tokyonight_opts()
         fg = c.fg,
       }
 
+      hl.StatusLine = {
+        bg = c.bg_statusline,
+        fg = c.fg,
+      }
+
+      -- TokyoNight inherits fg_gutter here, so the file name of an unfocused
+      -- window lands on the gutter surface and disappears.
+      hl.StatusLineNC = {
+        bg = c.bg_statusline,
+        fg = c.fg_dark,
+      }
+
       -- nvim_set_hl replaces the whole group, so every transparency override
       -- has to restate the foreground TokyoNight already set.
       hl.NvimTreeNormal = {

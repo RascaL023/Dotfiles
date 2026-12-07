@@ -146,6 +146,10 @@ function M.build_colors(d)
   local red = status.critical
   local dark5 = fg.dim_muted
 
+  -- TokyoNight paints line numbers and inactive statuslines with fg_gutter, so
+  -- the token has to read as text; the gutter surface alone sits on top of the
+  -- background.
+  local fg_gutter = blend(text.muted, ui.gutter, 0.9)
   local fg_faint = blend(text.muted, syntax.comment, FAINT_ALPHA)
 
   return {
@@ -155,7 +159,7 @@ function M.build_colors(d)
     bg_highlight = layer.surface_raised,
     fg = d.foreground,
     fg_dark = text.muted,
-    fg_gutter = ui.gutter,
+    fg_gutter = fg_gutter,
 
     comment = syntax.comment,
 

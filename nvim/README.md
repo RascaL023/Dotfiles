@@ -10,7 +10,7 @@ nvim/
 ├── init.lua                 # ordered requires only
 ├── lua/
 │   ├── config/              # startup: options, filetypes, ui, keymaps, lazy
-│   ├── appearance/          # palette, tokyonight mapping, plugin groups, icons, watcher
+│   ├── appearance/          # palette, tokyonight mapping, plugin groups, lualine theme, icons, watcher
 │   ├── lsp/                 # capabilities, server registry, toggle, java
 │   ├── features/            # aichat, cheatsheet, close, spring_reload, dashboard
 │   └── plugins/             # lazy specs, one plugin per file
@@ -66,6 +66,12 @@ this repo) is loaded eagerly by `lua/appearance/init.lua`. When it is missing or
 incomplete the module stays in fallback and the colorscheme falls back to plain
 tokyonight night. `appearance/watch.lua` re-arms on the `current` symlink and
 calls `reload()` on writes.
+
+`appearance/statusline.lua` builds the lualine theme from that palette and
+`appearance/theme.lua` overrides `StatusLine`/`StatusLineNC`, because TokyoNight
+paints inactive statusline text with `fg_gutter` (a gutter surface). Keep those
+two in sync with `palette.lua` rather than returning a theme name string, which
+would make lualine fall back to `auto`.
 
 ## Verification
 
