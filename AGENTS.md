@@ -226,21 +226,27 @@ Rules:
 
 ## Neovim theming
 
-- `nvim/lua/core/theme.lua` is the single source of truth for Neovim colors. It
-  loads the generated palette via
-  `package.path += "~/.myenv/theme/palette/current/nvim/?.lua"` → `require("theme")`,
-  maps it onto TokyoNight's keys, and owns all plugin highlight groups.
+- `nvim/lua/appearance/` owns Neovim colors, one module per job:
+  - `palette.lua` loads `~/.myenv/theme/palette/current/nvim/?.lua` →
+    `require("theme")`, validates it (`check_palette`), and owns
+    `FALLBACK_COLORS`, `blend()` and `build_colors()`.
+  - `theme.lua` turns the built colors into TokyoNight options plus the base
+    highlight and syntax overrides.
+  - `plugin_highlights.lua` owns every highlight group the plugins do not
+    define; it re-applies on `ColorScheme`.
+  - `icons.lua` holds the glyph set, `watch.lua` waits for palette writes and
+    calls `appearance.reload()`.
+  - `init.lua` loads the palette eagerly and exposes `colors`, `icons`,
+    `syntax`, `palettes`, `fallback`, `setup()` and `reload()`.
 - If that `require` fails — or the palette loads but is incomplete — the module
-  enters fallback mode: `M.fallback = true` and `M.colors` holds `FALLBACK_COLORS`
+  enters fallback mode: `fallback = true` and `colors` holds `FALLBACK_COLORS`
   (`fg`, `bg`, `bg_dark`, `bg_highlight`, `magenta`, identical to TokyoNight
-  `style = "night"`). `M.colors` and `M.syntax` are **always** tables, so
-  consumers such as `zen.lua` and `smear_cursor.lua` never index nil; the
-  internal overrides (`on_highlights`, `apply_plugin_highlights`,
-  `apply_syntax_highlights`) return early while `M.fallback` is set. Never assume
-  the real palette loaded — check `M.fallback`. Fallback only covers keys read at
-  startup (outside `on_highlights`/`build_colors`); add new ones to
-  `FALLBACK_COLORS`.
-- `M.reload()` always exists and validates with `pcall(build_colors, fresh)`
+  `style = "night"`). `colors` and `syntax` are **always** tables, so consumers
+  such as `zen.lua` and `smear_cursor.lua` never index nil; every override
+  returns early while `fallback` is set. Never assume the real palette loaded —
+  check `fallback`. Fallback only covers keys read at startup (outside
+  `on_highlights`/`build_colors`); add new ones to `FALLBACK_COLORS`.
+- `reload()` always exists and validates with `pcall(build_colors, fresh)`
   before attaching, so a broken, empty or half-written `theme.lua` never changes
   what is on screen — and a palette that appears later moves Neovim out of
   fallback without a restart. `build_colors` starts with `check_palette`: every
@@ -248,8 +254,8 @@ Rules:
   `colors` must hold 16 ANSI entries, so a palette with a silently missing key
   is rejected whole instead of installing empty highlight groups. `attach()`
   accepts the candidate colors already computed by that check and reuses them.
-  `nvim/init.lua` starts `core.theme_watch` **before** `core.lazy` so the
-  watcher survives a failing plugin spec.
+  `nvim/init.lua` loads `appearance` and starts `appearance.watch` **before**
+  `config.lazy` so the watcher survives a failing plugin spec.
 - Templates that produce it:
   - Flow A: `matugen/core/palette/wallpaper-based/template/nvim.lua` → `~/.myenv/theme/palette/generated/matugen/wallpaper-based/nvim/theme.lua`
   - Flow B: `matugen/core/palette/kanagawa-dragon-lotus/template/nvim.lua` → `~/.myenv/theme/palette/generated/matugen/kanagawa-dragon-lotus/nvim/theme.lua`
@@ -260,9 +266,10 @@ Rules:
   `foreground`, `cursor`, `colors[16]`, `extra.{accent,container,text,layer,
   border,status,fg,bg,syntax,ui}`; Flow B just omits `source`). So one mapping
   logic serves both — document new keys in `matugen/docs/NVIM_MAPPING.md`.
-- Keep **data** (generated palette) separate from **mapping** (theme.lua): the
-  template engine cannot do color arithmetic; `blend()` and every derived shade
-  belong in `theme.lua`.
+- Keep **data** (generated palette) separate from **mapping**
+  (`appearance/palette.lua` → `appearance/theme.lua`): the template engine cannot
+  do color arithmetic; `blend()` and every derived shade belong in
+  `appearance/palette.lua`.
 
 ---
 

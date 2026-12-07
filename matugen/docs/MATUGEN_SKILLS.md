@@ -63,10 +63,14 @@ Repo rules (from `AGENTS.md`):
   `~/.myenv/theme/palette/generated/matugen/wallpaper-based/nvim/theme.lua` and never straight into
   `current`; the palette reaches Neovim once `current` points at that folder.
 - The generated file is a **palette module only** and is consumed by
-  `nvim/lua/core/theme.lua`, which adds `~/.myenv/theme/palette/current/nvim/?.lua` to
-  `package.path` and calls `require("theme")` (with a TokyoNight fallback when
-  that fails). All tokyonight key mapping, `blend()` math and plugin highlights
-  stay in `theme.lua` (the template engine cannot do colour arithmetic).
+  `nvim/lua/appearance/palette.lua`, which adds
+  `~/.myenv/theme/palette/current/nvim/?.lua` to `package.path` and calls
+  `require("theme")` (with a TokyoNight fallback when that fails). All tokyonight
+  key mapping, `blend()` math and plugin highlights stay in
+  `nvim/lua/appearance/` (the template engine cannot do colour arithmetic).
+  Details: `appearance/palette.lua` builds the colour table,
+  `appearance/theme.lua` maps it onto TokyoNight, and
+  `appearance/plugin_highlights.lua` owns the plugin groups.
 - Both templates emit **the same key set**, so one mapping serves both flows;
   the mapping table lives in `NVIM_MAPPING.md`.
 - When adding a new tool/theme, mirror the comment header used in `matugen/core/palette/wallpaper-based/template/*`.
@@ -855,7 +859,7 @@ theme[cpu_end]="{{ colors.tertiary.default.hex }}"
 
 ### 6.14 Neovim / Lua targets
 
-- Generate a **palette module**, not a full colorscheme. In this repo the generated modules are `~/.myenv/theme/palette/generated/matugen/wallpaper-based/nvim/theme.lua` (flow A) and `~/.myenv/theme/palette/generated/matugen/kanagawa-dragon-lotus/nvim/theme.lua` (flow B); `nvim/lua/core/theme.lua` loads whichever one `~/.myenv/theme/palette/current` points at, through `require("theme")` (see section 0).
+- Generate a **palette module**, not a full colorscheme. In this repo the generated modules are `~/.myenv/theme/palette/generated/matugen/wallpaper-based/nvim/theme.lua` (flow A) and `~/.myenv/theme/palette/generated/matugen/kanagawa-dragon-lotus/nvim/theme.lua` (flow B); `nvim/lua/appearance/palette.lua` loads whichever one `~/.myenv/theme/palette/current` points at, through `require("theme")` (see section 0).
 - Beware the Lua `{{` collision: do not write nested table constructors that put two `{` together. Keep one key per line, and quote Lua keyword keys (`["function"]`, `["return"]`).
 
 ```lua

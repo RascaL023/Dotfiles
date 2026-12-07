@@ -31,13 +31,15 @@ wallpaper  ──►  matugen  ──►  template nvim.lua  ──►  theme.lu
    `~/.myenv/theme/palette/generated/matugen/wallpaper-based/nvim/theme.lua`, dan baru terbaca setelah
    `current` menunjuk folder tema itu. File template **hanya menyimpan
    nilai warna** — belum tahu warna itu akan dipakai untuk apa.
-3. **`nvim/lua/core/theme.lua`** membacanya, lalu memetakan tiap kunci ke
-   **highlight group** — nama-nama "cat" yang dipakai nvim untuk mewarnai bagian
-   tertentu di layar (teks, latar, seleksi, sidebar, dsb).
+3. **`nvim/lua/appearance/palette.lua`** membacanya dan membangun tabel warna,
+   lalu **`nvim/lua/appearance/theme.lua`** memetakan tiap kunci ke **highlight
+   group** — nama-nama "cat" yang dipakai nvim untuk mewarnai bagian tertentu di
+   layar (teks, latar, seleksi, sidebar, dsb). Grup milik plugin ada di
+   `nvim/lua/appearance/plugin_highlights.lua`.
 
 > Jadi kalau ingin **mengubah nuansa warna**, edit template matugen.
 > Kalau ingin **memindahkan warna dari satu bagian ke bagian lain**, edit
-> `nvim/lua/core/theme.lua`.
+> `nvim/lua/appearance/theme.lua` (atau `plugin_highlights.lua` untuk grup plugin).
 
 ### Glosarium singkat
 
@@ -328,7 +330,7 @@ diketahui supaya tidak bingung mencarinya di template:
 
 Bukan bug — sebagian kunci sengaja disamakan bentuknya dengan template tool lain
 (Waybar, rasi, dll) supaya gampang dipelihara. Yang belum dikonsumsi
-`nvim/lua/core/theme.lua`:
+`nvim/lua/appearance/`:
 
 | Kunci | Keterangan |
 |---|---|
@@ -381,6 +383,6 @@ Bukan bug — sebagian kunci sengaja disamakan bentuknya dengan template tool la
   tambahan `source`.
 - Ringkasnya: ubah **nilai warna** → template di
   `matugen/core/palette/<tema>/template/`; ubah **tujuan pemakaian** →
-  `nvim/lua/core/theme.lua`.
+  `nvim/lua/appearance/`.
 - Perubahan alur A dan B berlaku setelah `constellia theme palette <sumber>`
   (atau reload tema yang sedang jalan).
