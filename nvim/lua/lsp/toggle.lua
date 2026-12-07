@@ -2,35 +2,50 @@ local M = {}
 
 local disabled = {}
 
-local function attached_servers(filetype)
-  local names, seen = {}, {}
+local function servers_for(filetype)
+  local names = {}
 
-  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.bo[bufnr].filetype == filetype then
-      for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
-        if not seen[client.name] then
-          seen[client.name] = true
-          names[#names + 1] = client.name
-        end
-      end
+  for name in pairs(require("lsp.servers")) do
+    local ok, config = pcall(function()
+      return vim.lsp.config[name]
+    end)
+
+    if ok and config and vim.tbl_contains(config.filetypes or {}, filetype) then
+      names[#names + 1] = name
     end
   end
 
   return names
 end
 
-local function stop_servers(filetype)
+local function buffers_with(filetype)
+  local buffers = {}
+
   for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
     if vim.bo[bufnr].filetype == filetype then
-      for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
-        client:stop(true)
-      end
+      buffers[#buffers + 1] = bufnr
+    end
+  end
+
+  return buffers
+end
+
+local function stop_clients(filetype)
+  for _, bufnr in ipairs(buffers_with(filetype)) do
+    for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
+      client:stop(true)
     end
   end
 end
 
-local function attach_buffer(bufnr)
-  vim.api.nvim_exec_autocmds("FileType", { buffer = bufnr, modeline = false })
+local function reattach(filetype)
+  for _, bufnr in ipairs(buffers_with(filetype)) do
+    vim.api.nvim_exec_autocmds("FileType", { buffer = bufnr, modeline = false })
+  end
+end
+
+function M.is_filetype_disabled(filetype)
+  return disabled[filetype] ~= nil
 end
 
 function M.toggle_buffer()
@@ -45,7 +60,7 @@ function M.toggle_buffer()
     return
   end
 
-  attach_buffer(bufnr)
+  vim.api.nvim_exec_autocmds("FileType", { buffer = bufnr, modeline = false })
   vim.notify("LSP reattached to buffer", vim.log.levels.INFO)
 end
 
@@ -65,22 +80,17 @@ function M.toggle_filetype()
     end
     disabled[filetype] = nil
 
-    for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-      if vim.bo[bufnr].filetype == filetype then
-        attach_buffer(bufnr)
-      end
-    end
-
+    reattach(filetype)
     vim.notify("LSP enabled for filetype: " .. filetype, vim.log.levels.INFO)
     return
   end
 
-  names = attached_servers(filetype)
+  names = servers_for(filetype)
 
   for _, name in ipairs(names) do
     vim.lsp.enable(name, false)
   end
-  stop_servers(filetype)
+  stop_clients(filetype)
 
   disabled[filetype] = names
   vim.notify("LSP disabled for filetype: " .. filetype, vim.log.levels.WARN)
@@ -92,23 +102,6 @@ function M.setup()
   })
   vim.api.nvim_create_user_command("LspToggleFiletype", M.toggle_filetype, {
     desc = "Toggle LSP for the current filetype",
-  })
-
-  vim.api.nvim_create_autocmd("LspAttach", {
-    group = vim.api.nvim_create_augroup("UserLspToggle", { clear = true }),
-    callback = function(args)
-      if not disabled[vim.bo[args.buf].filetype] then
-        return
-      end
-
-      vim.lsp.buf_detach_client(args.buf, args.data.client_id)
-
-      local client = vim.lsp.get_client_by_id(args.data.client_id)
-
-      if client then
-        client:stop(true)
-      end
-    end,
   })
 end
 

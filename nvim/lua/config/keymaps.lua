@@ -1,7 +1,5 @@
 local close = require("features.close")
 
-require("features.lsp_toggle").setup()
-
 local map = vim.keymap.set
 
 local function toggle_wrap()

@@ -13,9 +13,7 @@ return {
     config = function()
       require("mason-lspconfig").setup({
         ensure_installed = {},
-        automatic_enable = {
-          exclude = { "jdtls" },
-        },
+        automatic_enable = false,
       })
     end,
   },
