@@ -71,10 +71,10 @@ map("n", "<leader>tt", function()
 end, { desc = "Tab: new at folder" })
 
 map("v", "<leader>aa", function()
-  require("core.aichat").ask()
+  require("features.aichat").ask()
 end, { desc = "AI: ask about selection" })
 map("n", "<leader>at", function()
-  require("core.aichat").toggle()
+  require("features.aichat").toggle()
 end, { desc = "AI: toggle terminal" })
 
 map("n", "gd", vim.lsp.buf.definition, { desc = "LSP: go to definition" })
@@ -91,7 +91,7 @@ map(
 map("n", "<leader>uw", toggle_wrap, { desc = "UI: toggle wrap" })
 
 map("n", "<leader>?", function()
-  require("core.cheatsheet").show()
+  require("features.cheatsheet").show()
 end, { desc = "Help: open keymap cheatsheet" })
 
 map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Terminal: leave terminal mode" })
