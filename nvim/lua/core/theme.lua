@@ -14,20 +14,6 @@ M.icons = {
   cursor_tail = "-",
 }
 
-function M.setup_base_ui()
-  vim.opt.fillchars = { eob = " " }
-
-  if vim.fn.has("nvim-0.11") == 1 then
-    vim.o.winborder = "rounded"
-  else
-    vim.lsp.handlers["textDocument/hover"] =
-      vim.lsp.with(vim.lsp.handlers.hover, { border = "rounded" })
-
-    vim.lsp.handlers["textDocument/signatureHelp"] =
-      vim.lsp.with(vim.lsp.handlers.signature_help, { border = "rounded" })
-  end
-end
-
 function M.snacks_opts()
   return {
     notifier = {

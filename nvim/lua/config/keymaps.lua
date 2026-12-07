@@ -21,7 +21,6 @@ local function zen_close()
 end
 
 map("n", "<Space>", "<Nop>", { desc = "Disable default space" })
-vim.g.mapleader = " "
 
 -- Tools
 map("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "NvimTree: toggle" })

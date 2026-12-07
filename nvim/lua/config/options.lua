@@ -1,6 +1,5 @@
 local opt = vim.opt
 
--- basic ui settings
 opt.termguicolors = true
 opt.number = true
 opt.relativenumber = true
@@ -17,9 +16,8 @@ opt.softtabstop = 4
 opt.expandtab = true
 opt.smartindent = true
 opt.autoindent = true
-opt.undofile = true --- location: ~/.local/state/nvim/undo/
+
+opt.undofile = true
 vim.o.guicursor = "n-v-c-sm:block,i-ci-ve:ver25,r-cr-o:hor20"
+
 vim.env.PATH = vim.env.PATH .. ":" .. vim.fn.stdpath("data") .. "/mason/bin"
-
-
-

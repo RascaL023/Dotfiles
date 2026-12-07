@@ -76,7 +76,6 @@ return {
       },
     })
     vim.lsp.enable("clangd")
-    vim.filetype.add({ extension = { ino = "cpp" } })
 
     vim.lsp.config.lua_ls = {
       default_config = {
