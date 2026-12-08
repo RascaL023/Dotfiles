@@ -53,8 +53,8 @@ function M.theme()
 
   return {
     normal = mode(c.accent),
-    insert = mode(c.green2),
-    visual = mode(c.purple),
+    insert = mode(c.accent2),
+    visual = mode(c.green),
     replace = mode(c.red),
     command = mode(c.yellow),
     terminal = mode(c.teal),
