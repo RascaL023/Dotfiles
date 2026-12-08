@@ -1,7 +1,6 @@
 # Neovim
 
-Neovim 0.11 config, symlinked from `~/.config/nvim`. Startup target: at or under
-150 ms with the plugin set lazy-loaded.
+Neovim 0.11 config, symlinked from `~/.config/nvim`.
 
 ## Structure
 
