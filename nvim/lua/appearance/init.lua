@@ -100,7 +100,7 @@ function M.reload()
 
   if smear then
     smear.cursor_color = M.colors.magenta
-    smear.transparent_bg_fallback_color = M.colors.bg_highlight
+    smear.transparent_bg_fallback_color = M.colors.magenta
   end
 
   return true

@@ -1,12 +1,11 @@
 return {
   "sphamba/smear-cursor.nvim",
-  event = "VeryLazy",
   opts = function()
     local colors = require("appearance").colors
 
     return {
-      cursor_color = colors.magenta,
-      transparent_bg_fallback_color = colors.bg_highlight,
+      cursor_color = colors.accent,
+      transparent_bg_fallback_color = colors.accent,
       particles_enabled = true,
       stiffness = 0.5,
       trailing_stiffness = 0.2,

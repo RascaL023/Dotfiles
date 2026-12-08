@@ -153,11 +153,11 @@ Role "container" MD3 = versi lebih kalem dari aksen, dipakai sebagai latar blok.
 
 | Kunci | Isi | Jadi | Muncul di |
 |---|---|---|---|
-| `base` | `background` | `bg` | Lihat bagian 2 |
+| `base` | `background` | `bg` | Lihat bagian 2; juga titik awal gradien `transparent_bg_fallback_color` smear-cursor |
 | `mantle` | `surface_container_lowest` | `bg_dark`, `bg_popup`, `bg_float`, `bg_sidebar` | Latar **float/popup** (`Pmenu`, docs completion, jendela mengambang), latar sidebar file tree, latar trouble list (transparan juga) |
 | `crust` | `surface_container_low` | `bg_dark1`, `black` | `ColorColumn`, latar `TabLineFill`, bayangan float, **huruf di atas badge berwarna** (mode Replace/Command, TODO, diff) |
 | `surface` | `surface` | — | Belum dipakai |
-| `surface_raised` | `surface_container_high` | `bg_highlight` | **Baris kursor** (`CursorLine`/`CursorColumn`), baris hasil pencarian di picker, file yang dibuka di sidebar, blok git di Neogit, fallback background smear-cursor |
+| `surface_raised` | `surface_container_high` | `bg_highlight` | **Baris kursor** (`CursorLine`/`CursorColumn`), baris hasil pencarian di picker, file yang dibuka di sidebar, blok git di Neogit |
 | `surface_overlay` | `surface_container_highest` | — | Belum dipakai |
 
 ### `extra.border`
