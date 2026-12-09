@@ -231,10 +231,31 @@ reload_hypr() {
     reload_run hyprland hyprctl --instance "$sig" reload
 }
 
+wal_pywalfox_mode() {
+    local mode
+    mode=$(theme_variant)
+    if [[ -n $mode ]]; then
+        printf '%s\n' "$mode"
+        return 0
+    fi
+    wal_palette_mode "$1"
+}
+
+wal_palette_mode() {
+    local file=$1 hex r g b
+    hex=$(sed -n 's/.*"background"[[:space:]]*:[[:space:]]*"\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$file" | head -n 1)
+    [[ $hex =~ ^#[0-9A-Fa-f]{6}$ ]] || return 1
+    r=$((16#${hex:1:2}))
+    g=$((16#${hex:3:2}))
+    b=$((16#${hex:5:2}))
+    (( (299 * r + 587 * g + 114 * b) / 1000 >= 128 )) && printf 'light\n' || printf 'dark\n'
+}
+
 # Point ~/.cache/wal/colors.json at the active store copy, then tell pywalfox.
 reload_wal() {
     local src=$palette_store/current/wal/colors.json
     local dest=${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json
+    local mode
     if [[ ! -f $src ]]; then
         reload_skip "wal: $src tidak ada"
         return 0
@@ -242,9 +263,14 @@ reload_wal() {
     if (( ${CONSTELLIA_DRY_RUN:-0} )); then
         printf '[dry]  wal: ln -sfn %s %s\n' "$src" "$dest"
         if reload_have pywalfox; then
+            if mode=$(wal_pywalfox_mode "$src"); then
+                printf '[dry]  wal: pywalfox %s\n' "$mode"
+            else
+                printf '[dry]  wal: mode palet tidak terbaca (mode dilewati)\n'
+            fi
             printf '[dry]  wal: pywalfox update\n'
         else
-            printf '[dry]  wal: pywalfox tidak terpasang (skip update)\n'
+            reload_skip "wal: pywalfox tidak terpasang (skip update)"
         fi
         return 0
     fi
@@ -257,6 +283,13 @@ reload_wal() {
     if ! reload_have pywalfox; then
         reload_skip "wal: pywalfox tidak terpasang"
         return 0
+    fi
+    # The browser template name follows pywalfox's own mode, so a palette flip
+    # without this leaves the old chrome in place and only repaints the accents.
+    if mode=$(wal_pywalfox_mode "$src"); then
+        reload_run "pywalfox $mode" pywalfox "$mode"
+    else
+        reload_skip "wal: mode palet tidak terbaca dari $src"
     fi
     reload_run pywalfox pywalfox update
 }

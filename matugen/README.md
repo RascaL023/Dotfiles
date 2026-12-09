@@ -176,6 +176,21 @@ profil feel dari kedua symlink itu.
 | `lazygit`, `herdr` | `theme/palette/current/lazygit/config.yml`, `theme/palette/current/herdr/config.toml` |
 | `wal` (pywalfox) | `theme/palette/current/wal/colors.json` → symlink `~/.cache/wal/colors.json`, lalu `pywalfox update` |
 
+`wal/colors.json` bukan tabel ANSI: pywalfox membaca slot sebagai peran. Mode
+light memakai `color7` (frame + hover), `color0` (teks), `color3`/`color5`
+(aksen), sedangkan mode dark memakai `color0` (semua latar), `color10`/`color13`
+(aksen), `color15` (teks). Karena itu template flow B memetakan `color3`/`color5`
+dari `accent.*`, `color7` dari `surface.low`, dan `special.background` dari
+`background` — jangan meneruskan slot ANSI mentah ke file ini. Mode pywalfox
+sendiri diselaraskan oleh `constellia` saat palet diganti.
+
+`Background` di template light pywalfox bukan slot bebas: ia diturunkan dari
+`color7` (`×1.1`, clamp 205–220), dan `BackgroundExtra` memakai `color7` apa
+adanya — jadi warna latar tema tidak pernah bisa menjadi Background lewat
+`color7`. Karena itu template ini menyimpan `background` di slot `color12`
+(tidak dibaca template light maupun dark secara default); petakan peran
+**Background** ke swatch 12 di Settings → Palette template untuk memakainya.
+
 ## Pemeriksaan
 
 ```bash

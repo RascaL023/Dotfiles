@@ -18,10 +18,10 @@
         "color7":   "{{ colors.on_surface_variant.dark.hex }}",
         "color8":   "{{ colors.outline.dark.hex }}",
         "color9":   "{{ colors.error.dark.hex }}",
-        "color10":  "{{ colors.tertiary_fixed.dark.hex }}",
-        "color11":  "{{ colors.secondary_fixed.dark.hex }}",
+        "color10":  "{{ colors.primary.dark.hex }}",
+        "color11":  "{{ colors.secondary.dark.hex | lighten: 10 }}",
         "color12":  "{{ colors.primary_fixed.dark.hex | lighten: -6 }}",
-        "color13":  "{{ colors.tertiary_fixed.dark.hex | desaturate: 30 }}",
+        "color13":  "{{ colors.tertiary.dark.hex }}",
         "color14":  "{{ colors.secondary_fixed.dark.hex | desaturate: 30 }}",
         "color15":  "{{ colors.on_surface.dark.hex }}"
     }

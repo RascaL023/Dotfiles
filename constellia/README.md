@@ -179,6 +179,12 @@ Engines only render: `matugen-ctl palette …` writes
 
 A reload-only call (`theme palette` with no source) does not call an engine.
 
+The `wal` consumer also flips pywalfox's own mode: it reads `special.background`
+from the rendered `wal/colors.json` (light above ~50% luma, dark below) and runs
+`pywalfox light|dark` before `pywalfox update`. pywalfox chooses its browser
+template from that mode, not from the palette, so without this a palette flip
+keeps the old chrome and only repaints the accents (issue #40).
+
 `theme status` derives everything it can instead of storing it:
 
 | Fact | Source |
