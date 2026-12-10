@@ -1,0 +1,90 @@
+/* Address bar: centered compact width, expanding on focus, plus the
+   Safari-style domain-only label. The label element and the
+   data-ff-domain-only attribute are created by autoconfig.js.
+   Knobs live in variables.css. */
+
+/* Field surface */
+#urlbar-background {
+  border: 1px solid
+    var(--toolbar-field-border-color, currentColor) !important;
+}
+
+#urlbar-input {
+  text-align: center !important;
+}
+
+/* Reserve a stable flex slot */
+#urlbar-container {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+/* Compact idle state */
+#urlbar {
+  width: 100% !important;
+  max-width: var(--ff-urlbar-compact-width) !important;
+
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+
+  transition:
+    max-width var(--ff-urlbar-resize-duration)
+      var(--ff-toolbar-easing),
+    opacity var(--ff-toolbar-content-duration)
+      ease
+      var(--ff-toolbar-hide-delay) !important;
+}
+
+/* Expand without moving neighboring buttons */
+#urlbar:is(
+  :hover,
+  :focus-within,
+  [open]
+) {
+  max-width:
+    min(var(--ff-urlbar-expanded-width), 100%) !important;
+}
+
+/* Domain overlay container */
+#urlbar .urlbar-input-box {
+  position: relative !important;
+}
+
+/* Domain label */
+#ff-domain-display {
+  position: absolute !important;
+  inset-inline: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--toolbar-field-color, var(--toolbar-color));
+  font: inherit;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 160ms ease !important;
+}
+
+/* Idle: show the domain, hide the full URL */
+#urlbar[data-ff-domain-only][pageproxystate="valid"]:not([focused], :focus-within)
+#ff-domain-display {
+  opacity: 1 !important;
+}
+
+#urlbar[data-ff-domain-only][pageproxystate="valid"]:not([focused], :focus-within)
+#urlbar-input {
+  opacity: 0 !important;
+}
+
+/* Clicked or focused: show the full URL again */
+#urlbar:is([focused], :focus-within) #ff-domain-display {
+  opacity: 0 !important;
+}
+
+#urlbar:is([focused], :focus-within) #urlbar-input {
+  opacity: 1 !important;
+}

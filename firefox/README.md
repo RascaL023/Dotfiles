@@ -23,12 +23,14 @@ sebelum `pywalfox update`, memakai variant tema yang tercatat.
 
 | File | Isi |
 |---|---|
-| `userChrome.css` | Import chrome: `pywalfox-chrome-custom.css`, `autohide.css`, `tabs.css` |
-| `userContent.css` | Import `pywalfox-custom-content.css` untuk halaman new tab |
-| `styles/pywalfox-chrome-custom.css` | Alias `--pywalfox-*` dari variabel Theme API; perbaikan panel, menu, status bar |
-| `styles/autohide.css` | Toolbar mengambang (autohide), address bar ringkas, overlay domain |
+| `userChrome.css` | Import chrome, berurutan: `variables.css`, `pywalfox-chrome.css`, `autohide.css`, `urlbar.css`, `tabs.css` |
+| `userContent.css` | Import `newtab.css` untuk halaman new tab |
+| `styles/variables.css` | Knob `--ff-*`: peek, durasi, easing, lebar address bar, offset vertical tabs |
+| `styles/pywalfox-chrome.css` | Alias `--pywalfox-*` dari variabel Theme API; perbaikan menu, panel, sidebar, status bar |
+| `styles/autohide.css` | Toolbar mengambang, reveal triggers, tombol navigasi, reservasi ruang halaman |
+| `styles/urlbar.css` | Address bar ringkas dan overlay domain (dibuat `autoconfig.js`) |
 | `styles/tabs.css` | Bentuk tab dan scrollbar chrome |
-| `styles/pywalfox-custom-content.css` | Kartu top sites/highlights di `about:newtab` |
+| `styles/newtab.css` | Kartu top sites/highlights di `about:newtab` |
 | `autoconfig.js` | Keymap toggle toolbar, pref mode, dan label domain (lihat bawah) |
 
 Semua file di `styles/` adalah CSS lokal (bukan file yang di-generate

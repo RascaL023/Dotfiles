@@ -1,0 +1,20 @@
+/* Shared knobs for the floating toolbar and the compact address bar.
+   Imported before autohide.css and urlbar.css. */
+
+:root {
+  --ff-toolbar-peek: 4px;
+  --ff-toolbar-duration: 500ms;
+  --ff-toolbar-content-duration: 500ms;
+  --ff-toolbar-hide-delay: 500ms;
+  --ff-toolbar-easing: cubic-bezier(0.22, 0.68, 0, 1);
+
+  --ff-toolbar-reserved-space: 36px;
+
+  /* Address bar sizing */
+  --ff-urlbar-compact-width: clamp(250px, 22vw, 300px);
+  --ff-urlbar-expanded-width: clamp(370px, 52vw, 650px);
+  --ff-urlbar-resize-duration: 500ms;
+
+  /* Vertical tabs spacing */
+  --ff-vertical-tabs-offset: 10px;
+}

@@ -1,5 +1,9 @@
-/* Firefox UI Stylesheets */
+/* Firefox UI stylesheets.
+   Order matters: urlbar.css overrides the #urlbar transition set in
+   autohide.css, and tabs.css comes last. */
 
-@import url("styles/pywalfox-chrome-custom.css");
+@import url("styles/variables.css");
+@import url("styles/pywalfox-chrome.css");
 @import url("styles/autohide.css");
+@import url("styles/urlbar.css");
 @import url("styles/tabs.css");

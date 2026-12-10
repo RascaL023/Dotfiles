@@ -1,4 +1,7 @@
-/******************** BEGIN PYWALFOX CUSTOM CSS ********************/
+/* Chrome surfaces the Theme API cannot reach: map --pywalfox-* to the Theme
+   API variables pywalfox installs, then fix menus, panels, sidebar, and the
+   status panel. */
+
 #main-window {
   --pywalfox-font-size: 13px;
   --pywalfox-font-size-sm: calc(var(--pywalfox-font-size) * 0.9);
@@ -65,4 +68,3 @@ panelmultiview {
   border-color: var(--pywalfox-background) !important;
   color: var(--pywalfox-text) !important;
 }
-/********************* END PYWALFOX CUSTOM CSS *********************/

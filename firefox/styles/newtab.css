@@ -1,4 +1,6 @@
-/******************** BEGIN PYWALFOX CUSTOM CSS ********************/
+/* New tab page: top sites, highlights, cards, and the customize menu, driven
+   by the --newtab-* and --lwt-sidebar-* variables pywalfox sets. */
+
 /* Hide page scrollbars */
 * {
   scrollbar-color: AccentColor transparent !important;
@@ -125,4 +127,3 @@
     filter: brightness(120%);
   }
 }
-/********************* END PYWALFOX CUSTOM CSS *********************/
