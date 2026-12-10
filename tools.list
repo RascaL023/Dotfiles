@@ -18,3 +18,5 @@ swaync:~/.config/swaync
 noctalia:~/.config/noctalia
 shell/fish:~/.config/fish/theme
 shell/bash/bashrc:~/.bashrc
+# Change the path below to your Firefox profile (about:support -> Profile Directory)
+firefox:~/.mozilla/firefox/x69e6q3c.default-1792147627284/chrome

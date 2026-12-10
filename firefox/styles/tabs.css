@@ -1,0 +1,25 @@
+/* ==========================================================
+   Firefox Tab Styling
+   ========================================================== */
+
+.tab-background {
+  margin-block: 0 !important;
+  border-radius: 12px !important;
+
+  background-color:
+    color-mix(
+      in srgb,
+      currentColor 13%,
+      transparent
+    );
+}
+
+/* ==========================================================
+   Scrollbar
+   ========================================================== */
+:root {
+  scrollbar-color:
+    color-mix(in srgb, var(--toolbar-color) 35%, transparent)
+    transparent !important;
+  scrollbar-width: thin !important;
+}

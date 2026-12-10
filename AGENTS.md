@@ -362,6 +362,7 @@ Rules:
 | `atlanta/README.md` | desktop CLI: verbs, providers, bar selection, idle/nightlight |
 | `rofi/README.md` | `rofi-ctl`: launcher layouts, wallpaper gallery, shell picker |
 | `waybar/README.md` | `waybar-ctl`: per-session config, process control, status |
+| `firefox/README.md` | Firefox chrome CSS, the pywalfox dependency, chrome symlink, autoconfig JS |
 | `shell/README.md` | static `LS_COLORS` table, fish/bash loaders, fish install |
 | `matugen/docs/NVIM_MAPPING.md` | which palette key colors which Neovim highlight group |
 | `matugen/core/palette/kanagawa-dragon-lotus/blueprint/README.md` | every key of the Flow B blueprint JSON |

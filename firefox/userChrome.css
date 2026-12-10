@@ -1,0 +1,5 @@
+/* Firefox UI Stylesheets */
+
+@import url("styles/pywalfox-chrome-custom.css");
+@import url("styles/autohide.css");
+@import url("styles/tabs.css");

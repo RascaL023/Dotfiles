@@ -1,0 +1,302 @@
+/* ==========================================================
+   Firefox Floating Autohide Toolbar
+   ========================================================== */
+
+
+/* 1. Configuration */
+:root {
+  --ff-toolbar-peek: 4px;
+  --ff-toolbar-duration: 500ms;
+  --ff-toolbar-content-duration: 500ms;
+  --ff-toolbar-hide-delay: 500ms;
+  --ff-toolbar-easing: cubic-bezier(0.22, 0.68, 0, 1);
+
+  --ff-toolbar-reserved-space: 36px;
+
+  /* Address bar sizing */
+  --ff-urlbar-compact-width: clamp(250px, 22vw, 300px);
+  --ff-urlbar-expanded-width: clamp(370px, 52vw, 650px);
+  --ff-urlbar-resize-duration: 500ms;
+
+  /* Vertical tabs spacing */
+  --ff-vertical-tabs-offset: 10px;
+}
+
+
+/* 2. Floating toolbar */
+#navigator-toolbox {
+  position: fixed !important;
+  inset: 0 0 auto 0;
+  z-index: 2147483647 !important;
+  pointer-events: auto !important;
+  opacity: 0 !important;
+
+  transform: translateY(
+    calc(-100% + var(--ff-toolbar-peek))
+  ) !important;
+
+  transition:
+    transform var(--ff-toolbar-duration)
+      var(--ff-toolbar-easing)
+      var(--ff-toolbar-hide-delay),
+    opacity var(--ff-toolbar-duration)
+      ease
+      var(--ff-toolbar-hide-delay) !important;
+}
+
+
+/* 3. Hide toolbar contents */
+#nav-bar,
+#PersonalToolbar,
+#urlbar-container,
+#urlbar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+
+  transition:
+    opacity var(--ff-toolbar-content-duration)
+      ease
+      var(--ff-toolbar-hide-delay) !important;
+}
+
+/* 4. Show triggers */
+
+/* Hover, focus, URL popup */
+#navigator-toolbox:is(
+  :hover,
+  :focus-within,
+  :has(#urlbar[open])
+),
+
+/* Firefox menus and popups */
+#main-window:has(
+  #appMenu-popup[panelopen="true"],
+  panel[type="arrow"][panelopen="true"],
+  menupopup[open="true"],
+  .bookmark-item[open]
+) #navigator-toolbox,
+
+/* Never-hide mode */
+#main-window[data-toolbar-always-visible]
+#navigator-toolbox {
+  transform: translateY(0) !important;
+  opacity: 1 !important;
+
+  transition-delay: 0s !important;
+}
+
+
+/* 5. Reveal toolbar contents */
+#navigator-toolbox:is(
+  :hover,
+  :focus-within,
+  :has(#urlbar[open])
+) :is(
+  #nav-bar,
+  #PersonalToolbar,
+  #urlbar-container,
+  #urlbar
+),
+
+#main-window:has(
+  #appMenu-popup[panelopen="true"],
+  panel[type="arrow"][panelopen="true"],
+  menupopup[open="true"],
+  .bookmark-item[open]
+) #navigator-toolbox :is(
+  #nav-bar,
+  #PersonalToolbar,
+  #urlbar-container,
+  #urlbar
+),
+
+#main-window[data-toolbar-always-visible]
+#navigator-toolbox :is(
+  #nav-bar,
+  #PersonalToolbar,
+  #urlbar-container,
+  #urlbar
+) {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transition-delay: 0s !important;
+}
+
+
+/* 6. URL bar styling */
+#urlbar-background {
+  border: 1px solid
+    var(--toolbar-field-border-color, currentColor) !important;
+}
+
+#urlbar-input {
+  text-align: center !important;
+}
+
+
+/* 7. Navigation toolbar */
+#nav-bar {
+  padding-block-start: 0 !important;
+}
+
+
+/* 8. Navigation buttons */
+#nav-bar .toolbarbutton-1 {
+  border-radius: 999px !important;
+
+  background-color: var(--toolbar-bgcolor) !important;
+
+  transition:
+    background-color 160ms ease !important;
+}
+
+#nav-bar .toolbarbutton-1:hover {
+  background-color:
+    color-mix(
+      in srgb,
+      var(--toolbar-bgcolor) 85%,
+      var(--toolbar-color) 15%
+    ) !important;
+}
+
+#nav-bar .toolbarbutton-1:active {
+  background-color:
+    color-mix(
+      in srgb,
+      var(--toolbar-bgcolor) 75%,
+      var(--toolbar-color) 25%
+    ) !important;
+}
+
+
+/* 9. Vertical tabs */
+#vertical-tabs {
+  padding-block-start:
+    var(--ff-vertical-tabs-offset) !important;
+}
+
+
+/* ==========================================================
+   10. Dynamic content spacing
+   ========================================================== */
+
+/* Animate page spacing together with toolbar */
+#browser {
+  transition:
+    margin-top var(--ff-toolbar-duration)
+    var(--ff-toolbar-easing)
+    var(--ff-toolbar-hide-delay) !important;
+}
+
+/* Reserve space whenever toolbar is visible */
+#navigator-toolbox:is(
+  :hover,
+  :focus-within,
+  :has(#urlbar[open])
+) ~ #browser,
+
+/* Firefox popup menus */
+#main-window:has(
+  #appMenu-popup[panelopen="true"],
+  panel[type="arrow"][panelopen="true"],
+  menupopup[open="true"],
+  .bookmark-item[open]
+) #navigator-toolbox ~ #browser,
+
+/* Never-hide mode */
+#main-window[data-toolbar-always-visible]
+#navigator-toolbox ~ #browser {
+  margin-top: var(--ff-toolbar-reserved-space) !important;
+
+  transition-delay: 0s !important;
+}
+
+
+/* ==========================================================
+   11. Compact Address Bar
+   ========================================================== */
+
+/* 1. Reserve a stable flex slot */
+#urlbar-container {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+/* 2. Compact idle state */
+#urlbar {
+  width: 100% !important;
+  max-width: var(--ff-urlbar-compact-width) !important;
+
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+
+  transition:
+    max-width var(--ff-urlbar-resize-duration)
+      var(--ff-toolbar-easing),
+    opacity var(--ff-toolbar-content-duration)
+      ease
+      var(--ff-toolbar-hide-delay) !important;
+}
+
+/* 3. Expand without moving neighboring buttons */
+#urlbar:is(
+  :hover,
+  :focus-within,
+  [open]
+) {
+  max-width:
+    min(var(--ff-urlbar-expanded-width), 100%) !important;
+}
+
+
+/* ==========================================================
+   Safari-style Domain-only Address Bar
+   ========================================================== */
+
+/* Domain overlay container */
+#urlbar .urlbar-input-box {
+  position: relative !important;
+}
+
+/* Domain label */
+#ff-domain-display {
+  position: absolute !important;
+  inset-inline: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--toolbar-field-color, var(--toolbar-color));
+  font: inherit;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 160ms ease !important;
+}
+
+/* Idle: show the domain, hide the full URL */
+#urlbar[data-ff-domain-only][pageproxystate="valid"]:not([focused], :focus-within)
+#ff-domain-display {
+  opacity: 1 !important;
+}
+
+#urlbar[data-ff-domain-only][pageproxystate="valid"]:not([focused], :focus-within)
+#urlbar-input {
+  opacity: 0 !important;
+}
+
+/* Clicked or focused: show the full URL again */
+#urlbar:is([focused], :focus-within) #ff-domain-display {
+  opacity: 0 !important;
+}
+
+#urlbar:is([focused], :focus-within) #urlbar-input {
+  opacity: 1 !important;
+}
+
+/* ==========================================================
+   End of Floating Autohide Toolbar
+   ========================================================== */
