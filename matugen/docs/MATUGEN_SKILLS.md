@@ -33,7 +33,7 @@ Repo rules (from `AGENTS.md`):
 **A. Wallpaper-derived ("wallpaper-based") theme** — sections 1–11 below
 - Command: `constellia theme palette <wallpaper>` (engine: `matugen image <wallpaper> --source-color-index 0 -c <config> -p <store>` underneath)
 - Config: `matugen/core/palette/wallpaper-based/config.<mode>.toml` (`alacritty`, `kitty`, `lazygit`, `scss`, `rasi`, …) — one per mode.
-- Templates: `matugen/core/palette/wallpaper-based/template/<mode>/*` for the nine that differ per mode, using Material roles `{{ colors.<role>.<mode>.hex }}`; `…/template/*` for the five shared ones (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`, `niri`) on `{{ colors.<role>.default.hex }}`.
+- Templates: `matugen/core/palette/wallpaper-based/template/<mode>/*` for the ten that differ per mode, using Material roles `{{ colors.<role>.<mode>.hex }}`; `…/template/*` for the five shared ones (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`, `niri`) on `{{ colors.<role>.default.hex }}`.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…`
 - Only run `matugen image` when the user asks for wallpaper theming. Always pass `--source-color-index 0`.
 
@@ -892,6 +892,19 @@ Use this procedure for any app not listed:
 5. Register, test, reload as in section 7 and 8.
 6. If the app has no include mechanism and the config mixes colors with other settings, ask the user before templating the whole file.
 
+### 6.16 Cava
+
+cava has no `include` for non-color settings, but `[color] theme = '<name>'`
+loads `$XDG_CONFIG_HOME/cava/themes/<name>` as a complete color block. In this
+repo `cava/config` points at `current`, and `cava/themes/current` is an absolute
+symlink to `~/.myenv/theme/palette/current/cava/theme`. Both matugen flows and
+Noctalia render that file (`/cava/theme`), so no assembler is needed. Reload with `SIGUSR1`
+(`SIGUSR2` misses `background` on 0.10.7, issue #784); a missing theme file aborts
+cava at startup, so render a palette before launching it. The theme files set
+`foreground` (bar color when `gradient = 0`) and `gradient*` only: leaving
+`background` out keeps cava's `background = default`, i.e. the terminal
+background, so the bars stay transparent over the wallpaper.
+
 ---
 
 ## 7. Registering templates in `config.toml`
@@ -902,7 +915,7 @@ Read the existing `~/.config/matugen/core/palette/wallpaper-based/config.<mode>.
 
 The block below mirrors this repo; replace `<flow>` with `wallpaper-based` or
 `kanagawa-dragon-lotus`. Templates live in
-`matugen/core/palette/<flow>/template/` (`…/template/<mode>/` for the nine
+`matugen/core/palette/<flow>/template/` (`…/template/<mode>/` for the ten
 per-mode ones in Flow A), and `output_path` is relative:
 `matugen-ctl` supplies the store prefix and validates; `constellia theme
 palette` flips `current` and reloads. Reloads are centralized in

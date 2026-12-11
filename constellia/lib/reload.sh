@@ -206,6 +206,16 @@ reload_foot() {
     reload_ok "foot: warna dikirim ke $n pty"
 }
 
+# cava tidak punya include config; [color] theme memuat satu file warna.
+# SIGUSR1 membaca ulang config + theme; SIGUSR2 melewatkan background di 0.10.7 (issue #784).
+reload_cava() {
+    if ! reload_running cava; then
+        reload_skip "cava: tidak jalan"
+        return 0
+    fi
+    reload_run cava pkill -SIGUSR1 cava
+}
+
 # niri tidak punya reload; sentuh config agar watcher membaca ulang.
 reload_niri() {
     if ! reload_running niri; then
@@ -295,7 +305,7 @@ reload_wal() {
 }
 
 # Default order; aliases at the end map template names to the same consumer.
-reload_consumers=(alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri wal)
+reload_consumers=(alacritty kitty lazygit css scss rasi nvim herdr yazi foot cava hypr niri wal)
 declare -A reload_handler=(
     [alacritty]=reload_alacritty
     [kitty]=reload_kitty
@@ -307,6 +317,7 @@ declare -A reload_handler=(
     [herdr]=reload_herdr
     [yazi]=reload_yazi
     [foot]=reload_foot
+    [cava]=reload_cava
     [hypr]=reload_hypr
     [niri]=reload_niri
     [wal]=reload_wal

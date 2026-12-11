@@ -326,6 +326,9 @@ Rules:
   incremental-selection `<CR>` mapping — falling back to regex
   `syntax/<lang>.vim` plus `indent/<lang>.vim`. Check the parser before
   debugging selection, indent, or color for a single language.
+- **cava's `theme` is a hard include.** cava exits when the file named by
+  `[color] theme` is missing, so `cava/themes/current` must resolve to a rendered
+  palette before launch. See `cava/README.md`.
 - **GTK 4 has `@import`** (verified: GTK 4.22 + swaync 0.12.6 — the imported
   value reached the rendered pixel). `swaync/style.css` therefore carries **no**
   palette literals: it imports
@@ -363,6 +366,7 @@ Rules:
 | `rofi/README.md` | `rofi-ctl`: launcher layouts, wallpaper gallery, shell picker |
 | `waybar/README.md` | `waybar-ctl`: per-session config, process control, status |
 | `firefox/README.md` | Firefox chrome CSS, the pywalfox dependency, chrome symlink, autoconfig JS |
+| `cava/README.md` | cava `[color] theme = 'current'`, its theme-store symlink, and SIGUSR1 reload |
 | `shell/README.md` | static `LS_COLORS` table, fish/bash loaders, fish install |
 | `matugen/docs/NVIM_MAPPING.md` | which palette key colors which Neovim highlight group |
 | `matugen/core/palette/kanagawa-dragon-lotus/blueprint/README.md` | every key of the Flow B blueprint JSON |

@@ -42,6 +42,10 @@ output_path = "yazi/tmtheme.xml"
 input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/light/foot.ini"
 output_path = "foot/theme.ini"
 
+[templates.cava]
+input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/light/cava.ini"
+output_path = "cava/theme"
+
 [templates.hypr]
 input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/hypr.lua"
 output_path = "hypr/theme.lua"

@@ -71,7 +71,7 @@ each entry is.
 | `kitty` | GPU terminal emulator | both flows (`kitty/theme.conf`) |
 | `foot` | Lightweight Wayland terminal | both flows (`foot/theme.ini`)¹ |
 | `alacritty` | GPU terminal emulator | both flows (`alacritty/theme.toml`); feel (`alacritty/feel.toml`) |
-| `cava` | Audio visualizer | — |
+| `cava` | Audio visualizer | both matugen flows + Noctalia (`cava/theme`) |
 | `hypr` | Hyprland compositor | both flows (`hypr/theme.lua`); feel (`hypr/feel.lua`) |
 | `niri` | Scrollable-tiling Wayland compositor | both flows (`niri/palette.kdl`); feel (`niri/feel.kdl`) |
 | [`waybar`](waybar/README.md) | Status bar | both flows, GTK CSS (`css/theme.css`) + feel font (`css/waybar-font.css`), config per sesi via `waybar-ctl` |
