@@ -102,7 +102,7 @@ complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_su
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
     -s m -l mode -r -a 'light dark' -d 'Palette mode for an image'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette; and not __constellia_theme_awaits_value' \
-    -a 'alacritty kitty lazygit css scss rasi nvim herdr yazi foot hypr niri wal' -d 'Consumer'
+    -a 'alacritty kitty lazygit css scss rasi nvim herdr yazi foot cava hypr niri wal' -d 'Consumer'
 complete -c constellia -n '__fish_seen_subcommand_from feel' -a 'default'
 complete -c constellia -n '__fish_seen_subcommand_from feel' \
     -s N -l no-reload -d 'Flip feel/current without reloading apps/WM'

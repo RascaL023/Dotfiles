@@ -43,7 +43,7 @@ dengan daftar pilihannya.
 nilainya diteruskan sebagai `matugen image --mode`. Tanpa opsi itu matugen
 memakai `dark`, jadi perilaku lama tidak berubah. Blueprint `.json` menolak
 `--mode` (exit `2`) karena warnanya (dan modenya) sudah tertulis di berkas.
-Alur A memisah per mode. Sembilan template yang warnanya berubah antar mode
+Alur A memisah per mode. Sepuluh template yang warnanya berubah antar mode
 tinggal di `template/dark/` dan `template/light/`, dengan token mode tertulis
 (`{{ colors.primary.dark.hex }}`), jadi berkas yang Anda pilih adalah mode yang
 Anda dapat. Lima template sisanya (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`,

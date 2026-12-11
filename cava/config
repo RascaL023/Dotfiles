@@ -19,10 +19,5 @@ integral = 100
 
 
 [color]
-gradient = 1
-gradient_color_1 = "#0a0a0a"
-gradient_color_2 = "#1f1f1f"
-gradient_color_3 = "#2a2a2a"
-gradient_color_4 = "#353535"
-gradient_color_5 = "#8E6C77"
-
+# Colors come from the active palette; see cava/README.md.
+theme = 'current'

@@ -44,6 +44,10 @@ output_path = "/yazi/tmtheme.xml"
 input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/template/foot.ini"
 output_path = "/foot/theme.ini"
 
+[templates.cava]
+input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/template/cava.ini"
+output_path = "/cava/theme"
+
 [templates.hypr]
 input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/template/hypr.lua"
 output_path = "/hypr/theme.lua"
