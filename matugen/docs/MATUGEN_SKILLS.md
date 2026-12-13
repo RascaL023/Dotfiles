@@ -903,7 +903,13 @@ Noctalia render that file (`/cava/theme`), so no assembler is needed. Reload wit
 cava at startup, so render a palette before launching it. The theme files set
 `foreground` (bar color when `gradient = 0`) and `gradient*` only: leaving
 `background` out keeps cava's `background = default`, i.e. the terminal
-background, so the bars stay transparent over the wallpaper.
+background, so the bars stay transparent over the wallpaper. The gradient runs
+bottom to top and is accent-dominant: dark uses `surface_container_lowest`,
+`primary_container`, `primary`, `primary_fixed`; light uses `surface_container_low`,
+`primary_container`, `primary_fixed_dim`, `primary`. Flow B has no `*_fixed`
+tokens and color filters reject plain strings (`to_color` needed a format), so
+its ramp stops at three: `surface.lowest`, `accent.primary_container`,
+`accent.primary`.
 
 ---
 

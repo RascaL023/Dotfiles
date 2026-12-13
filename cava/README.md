@@ -32,8 +32,14 @@ Theme hanya mengatur section `[color]`. `general`, `input`, `output`, dan
 default `background = default`, yaitu warna background terminal — jadi bar
 mengambang transparan di atas wallpaper, bukan kotak gelap.
 - `foreground` adalah warna bar saat `gradient = 0`. Dengan `gradient = 1`
-warna bar datang dari `gradient_color_1..5`, jadi `foreground` hanya berfungsi
+warna bar datang dari `gradient_color_1..N`, jadi `foreground` hanya berfungsi
 sebagai fallback kalau gradient dimatikan.
+- Gradient dibaca dari bawah ke atas dan sengaja dibuat aksen-dominan: stop
+bawah tenang (surface), sisanya keluarga aksen. Dark:
+`surface_container_lowest` → `primary_container` → `primary` → `primary_fixed`.
+Light: `surface_container_low` → `primary_container` → `primary_fixed_dim` →
+`primary`. Flow B hanya punya `accent.*`, jadi tiga stop: `surface.lowest` →
+`accent.primary_container` → `accent.primary`.
 
 ## Alur render
 
