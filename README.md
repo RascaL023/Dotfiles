@@ -83,6 +83,7 @@ each entry is.
 | `yazi` | Terminal file manager | both flows, colors only (`yazi/flavor.toml`)² |
 | `lazygit` | Terminal Git UI | both flows (`lazygit/config.yml`) |
 | `herdr` | Terminal multiplexer | both flows (`herdr/config.toml`) |
+| `hermes` | Terminal agent (skin di `~/.hermes`, bukan config tersinkron) | both flows + Noctalia (`hermes/constellia.yml` → symlink `~/.hermes/skins/constellia.yaml`)³ |
 | [`shell/fish`](shell/README.md) | Loader fish: `LS_COLORS` + hook `conf.d` | statis: `shell/ls-colors` (slot ANSI) |
 | `shell/bash/bashrc` | Startup bash | statis: `shell/ls-colors` (slot ANSI) |
 | `matugen` | The theming engine itself | — |
@@ -106,6 +107,11 @@ lives in the ignored `yazi/theme.toml.bak`. The generated files are the color
 flavor and the preview tmTheme, both reachable inside the same flavor directory:
 `~/.config/yazi/flavors/matugen.yazi/flavor.toml` and
 `.../tmtheme.xml` → `~/.myenv/theme/palette/current/yazi/`.
+
+³ `hermes` perlu symlink sekali:
+`ln -sfn ~/.myenv/theme/palette/current/hermes/constellia.yml ~/.hermes/skins/constellia.yaml`,
+lalu aktifkan dengan `hermes skin use constellia`. `constellia` hanya men-touch
+symlink saat reload; gateway me-repaint bila skin aktifnya `constellia`.
 
 ---
 
@@ -251,7 +257,7 @@ color ──┤              ├─ matugen-ctl ─► template ─► ~/.myenv/
                                         constellia flip ─► ~/.myenv/theme/palette/current  ◄─ symlink
                                                               │
                                           kitty, foot, alacritty, waybar, wlogout,
-                                          swaync, rofi, eww, nvim, yazi, hypr, …
+                                          swaync, rofi, eww, nvim, yazi, hermes, hypr, …
 ```
 
 `~/.myenv` is the theme store **outside** this repo; the repo only renders into
@@ -287,7 +293,7 @@ constellia theme palette <wallpaper>
 
 - Config: `matugen/core/palette/wallpaper-based/config.<mode>.toml` (satu per mode)
 - Templates: `matugen/core/palette/wallpaper-based/template/<mode>/*` untuk
-  sembilan yang berubah warna antar mode, `…/template/*` untuk lima yang netral
+  sebelas yang berubah warna antar mode, `…/template/*` untuk lima yang netral
 - Vocabulary: `{{ colors.<role>.<scheme>.<format> }}` (MD3 roles: `primary`,
   `surface`, `on_surface`, …)
 - Output: `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…`
@@ -399,6 +405,7 @@ status` (state di `~/.local/state/constellia/theme`), bukan oleh berkas tema.
 | `yazi/flavors/matugen.yazi/flavor.toml` | `~/.myenv/theme/palette/current/yazi/flavor.toml` (symlink) |
 | `yazi/flavors/matugen.yazi/tmtheme.xml` | `~/.myenv/theme/palette/current/yazi/tmtheme.xml` (symlink) |
 | `hypr/config/appearance/palette.lua` + `feel.lua` | `~/.myenv/theme/palette/current/hypr/theme.lua` (warna) + `~/.myenv/theme/feel/current/hypr/feel.lua` (rasa) |
+| `~/.hermes/skins/constellia.yaml` (symlink) | `~/.myenv/theme/palette/current/hermes/constellia.yml` |
 
 `swaync/style.css` is GTK 4 but reaches the palette exactly like waybar and
 wlogout do, because GTK 4 does support `@import` (verified with GTK 4.22 +

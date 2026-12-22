@@ -162,6 +162,19 @@ reload_herdr() {
 
 reload_yazi() { reload_skip "yazi: dibaca saat start (flavor menunjuk current)"; }
 
+reload_hermes() {
+    local skin=${HERMES_HOME:-$HOME/.hermes}/skins/constellia.yaml
+    if [[ ! -e $skin ]]; then
+        reload_skip "hermes: $skin tidak ada"
+        return 0
+    fi
+    if ! reload_running hermes; then
+        reload_skip "hermes: tidak jalan"
+        return 0
+    fi
+    reload_run hermes touch "$skin"
+}
+
 # Baca [colors] dari theme.ini aktif, keluarkan OSC 10/11/4.
 foot_sequences() {
     local ini=$1 key val i
@@ -305,7 +318,7 @@ reload_wal() {
 }
 
 # Default order; aliases at the end map template names to the same consumer.
-reload_consumers=(alacritty kitty lazygit css scss rasi nvim herdr yazi foot cava hypr niri wal)
+reload_consumers=(alacritty kitty lazygit css scss rasi nvim herdr yazi hermes cava foot hypr niri wal)
 declare -A reload_handler=(
     [alacritty]=reload_alacritty
     [kitty]=reload_kitty
@@ -316,6 +329,7 @@ declare -A reload_handler=(
     [nvim]=reload_nvim
     [herdr]=reload_herdr
     [yazi]=reload_yazi
+    [hermes]=reload_hermes
     [foot]=reload_foot
     [cava]=reload_cava
     [hypr]=reload_hypr

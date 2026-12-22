@@ -59,3 +59,7 @@ output_path = "/niri/palette.kdl"
 [templates.wal]
 input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/template/colors.json"
 output_path = "/wal/colors.json"
+
+[templates.hermes]
+input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/template/hermes.yml"
+output_path = "/hermes/constellia.yml"

@@ -33,7 +33,7 @@ Repo rules (from `AGENTS.md`):
 **A. Wallpaper-derived ("wallpaper-based") theme** — sections 1–11 below
 - Command: `constellia theme palette <wallpaper>` (engine: `matugen image <wallpaper> --source-color-index 0 -c <config> -p <store>` underneath)
 - Config: `matugen/core/palette/wallpaper-based/config.<mode>.toml` (`alacritty`, `kitty`, `lazygit`, `scss`, `rasi`, …) — one per mode.
-- Templates: `matugen/core/palette/wallpaper-based/template/<mode>/*` for the ten that differ per mode, using Material roles `{{ colors.<role>.<mode>.hex }}`; `…/template/*` for the five shared ones (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`, `niri`) on `{{ colors.<role>.default.hex }}`.
+- Templates: `matugen/core/palette/wallpaper-based/template/<mode>/*` for the eleven that differ per mode, using Material roles `{{ colors.<role>.<mode>.hex }}`; `…/template/*` for the five shared ones (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`, `niri`) on `{{ colors.<role>.default.hex }}`.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/wallpaper-based/<tool>/…`
 - Only run `matugen image` when the user asks for wallpaper theming. Always pass `--source-color-index 0`.
 
@@ -921,7 +921,7 @@ Read the existing `~/.config/matugen/core/palette/wallpaper-based/config.<mode>.
 
 The block below mirrors this repo; replace `<flow>` with `wallpaper-based` or
 `kanagawa-dragon-lotus`. Templates live in
-`matugen/core/palette/<flow>/template/` (`…/template/<mode>/` for the ten
+`matugen/core/palette/<flow>/template/` (`…/template/<mode>/` for the eleven
 per-mode ones in Flow A), and `output_path` is relative:
 `matugen-ctl` supplies the store prefix and validates; `constellia theme
 palette` flips `current` and reloads. Reloads are centralized in

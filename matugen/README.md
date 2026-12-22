@@ -43,7 +43,7 @@ dengan daftar pilihannya.
 nilainya diteruskan sebagai `matugen image --mode`. Tanpa opsi itu matugen
 memakai `dark`, jadi perilaku lama tidak berubah. Blueprint `.json` menolak
 `--mode` (exit `2`) karena warnanya (dan modenya) sudah tertulis di berkas.
-Alur A memisah per mode. Sepuluh template yang warnanya berubah antar mode
+Alur A memisah per mode. Sebelas template yang warnanya berubah antar mode
 tinggal di `template/dark/` dan `template/light/`, dengan token mode tertulis
 (`{{ colors.primary.dark.hex }}`), jadi berkas yang Anda pilih adalah mode yang
 Anda dapat. Lima template sisanya (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`,
@@ -174,6 +174,7 @@ profil feel dari kedua symlink itu.
 | `hypr/config/appearance/palette.lua` + `feel.lua` | `theme/palette/current/hypr/theme.lua` (warna) + `theme/feel/current/hypr/feel.lua` (rasa) |
 | `niri/config.kdl` | `theme/palette/current/niri/palette.kdl` (warna) + `theme/feel/current/niri/feel.kdl` (rasa) |
 | `lazygit`, `herdr` | `theme/palette/current/lazygit/config.yml`, `theme/palette/current/herdr/config.toml` |
+| `hermes` | `theme/palette/current/hermes/constellia.yml` → symlink `~/.hermes/skins/constellia.yaml` (dibuat sekali saat setup); reload lewat `touch`, gateway me-repaint `skin.changed` bila skin aktif `constellia` (~1 detik) |
 | `wal` (pywalfox) | `theme/palette/current/wal/colors.json` → symlink `~/.cache/wal/colors.json`, lalu `pywalfox update` |
 
 `wal/colors.json` bukan tabel ANSI: pywalfox membaca slot sebagai peran. Mode

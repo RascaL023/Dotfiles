@@ -59,7 +59,7 @@ render() {
             ;;
         *.png|*.jpg|*.jpeg|*.webp|*.gif|*.bmp)
             name=wallpaper-based
-            # One config per mode: the nine templates that differ per mode address
+            # One config per mode: the eleven templates that differ per mode address
             # colors.<role>.<mode> explicitly, so the config picks the mode and
             # the five shared ones follow --mode.
             cfg=$root/core/palette/wallpaper-based/config.$mode.toml

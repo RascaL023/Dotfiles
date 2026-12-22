@@ -1,0 +1,53 @@
+# ############################
+# ## Generated with Matugen ##
+# ############################
+# ## Manual edit is not recomended,
+# ## Except for testing.
+
+name: constellia
+description: Constellia palette (matugen kanagawa-dragon-lotus)
+
+colors:
+  # ---------- Permukaan ----------
+  background: "{{ surface.base }}"
+  status_bar_bg: "{{ surface.lowest }}"
+  completion_menu_bg: "{{ surface.medium }}"
+  voice_status_bg: "{{ surface.lowest }}"
+
+  # ---------- Teks ----------
+  banner_title: "{{ text.primary }}"
+  banner_text: "{{ text.primary }}"
+  banner_dim: "{{ text.muted }}"
+  banner_accent: "{{ accent.primary }}"
+  ui_accent: "{{ accent.primary }}"
+  ui_label: "{{ text.secondary }}"
+  banner_border: "{{ border.default }}"
+  ui_border: "{{ border.default }}"
+
+  # ---------- Status semantik ----------
+  ui_ok: "{{ status.success }}"
+  ui_warn: "{{ status.warning }}"
+  ui_error: "{{ status.error }}"
+
+  # ---------- Prompt & input ----------
+  prompt: "{{ text.primary }}"
+  input_rule: "{{ border.default }}"
+  response_border: "{{ border.active }}"
+
+  # ---------- Status bar ----------
+  status_bar_text: "{{ text.secondary }}"
+  status_bar_strong: "{{ accent.primary }}"
+  status_bar_dim: "{{ text.subtle }}"
+  status_bar_good: "{{ status.success }}"
+  status_bar_warn: "{{ status.warning }}"
+  status_bar_bad: "{{ status.error }}"
+  status_bar_critical: "{{ status.critical }}"
+
+  # ---------- Sesi, seleksi, menu meta ----------
+  session_label: "{{ accent.primary }}"
+  session_border: "{{ border.default }}"
+  completion_menu_current_bg: "{{ accent.primary_container }}"
+  completion_menu_meta_bg: "{{ surface.lowest }}"
+  completion_menu_meta_current_bg: "{{ accent.primary_container }}"
+  selection_bg: "{{ accent.primary_container }}"
+  shell_dollar: "{{ accent.primary }}"

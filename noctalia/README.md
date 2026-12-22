@@ -81,7 +81,10 @@ config's directory, so the config is copied into the staging directory.
 Reload lives in the flipper, `constellia/lib/reload.sh`: consumers read
 `current`, so they do not care which palette produced it. That includes `wal`
 (pywalfox): the render writes `wal/colors.json` into the store; constellia
-symlinks it to `~/.cache/wal/colors.json` and runs `pywalfox update`.
+symlinks it to `~/.cache/wal/colors.json` and runs `pywalfox update`. Hermes
+consumes the same store through `current/hermes/constellia.yml` (linked once at
+`~/.hermes/skins/constellia.yaml`); constellia touches that link, so the running
+gateway repaints when `constellia` is the active skin.
 
 ## Sinkron dengan GUI
 

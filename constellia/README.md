@@ -179,6 +179,11 @@ Engines only render: `matugen-ctl palette …` writes
 
 A reload-only call (`theme palette` with no source) does not call an engine.
 
+The `hermes` consumer touches `~/.hermes/skins/constellia.yaml` (a one-time
+symlink to `theme/palette/current/hermes/constellia.yml`) when the gateway is
+running; the gateway emits `skin.changed` only if `constellia` is the active
+skin. `my-palette.yaml` is never touched.
+
 The `wal` consumer also flips pywalfox's own mode: it reads `special.background`
 from the rendered `wal/colors.json` (light above ~50% luma, dark below) and runs
 `pywalfox light|dark` before `pywalfox update`. pywalfox chooses its browser

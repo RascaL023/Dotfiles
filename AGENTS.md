@@ -165,11 +165,18 @@ Rules:
 - **Separate config per flow.** Adding a Flow B template to `matugen/core/palette/wallpaper-based/config.<mode>.toml`
   breaks every `matugen image` run (no `accent.*` in a Material You palette).
 - **Flow A is per mode.** One config per mode (`config.dark.toml`, `config.light.toml`),
-  picked by `matugen/script/palette.sh`. Nine templates live in `template/dark/`
+  picked by `matugen/script/palette.sh`. Eleven templates live in `template/dark/`
   and `template/light/` with the mode written into every token; five shared ones
   (`herdr`, `yazi`, `yazi-tmtheme`, `hypr`, `niri`) stay in `template/` on
   `.default`, so they still follow `--mode`. A mode-sensitive edit belongs in
   both copies, a shared edit in neither.
+- **Hermes skin is one consumer across all engines and flows.** Each render
+  writes `hermes/constellia.yml`; `~/.hermes/skins/constellia.yaml` is a symlink
+  to `~/.myenv/theme/palette/current/hermes/constellia.yml` (Hermes only loads
+  `<name>.yaml`), created once during setup — `reload.sh` only touches it.
+  The Hermes gateway watches the active skin's mtime, so a touch repaints when
+  `constellia` is active and is a no-op otherwise; `my-palette.yaml` is left
+  untouched. Activate once with `hermes skin use constellia`.
 - **`output_path` is relative** in both palette configs (`/kitty/theme.conf`),
   exactly like the feel configs: `matugen/script/palette.sh` supplies
   `-p ~/.myenv/theme/palette/generated/matugen/<palette>` and validates the
@@ -396,6 +403,10 @@ verified against the repo, so a stale line is a bug.
 6. Render both axes so `~/.myenv/theme/palette/current` and
    `~/.myenv/theme/feel/current` exist:
    `constellia theme palette <source>` and `constellia feel default`.
+7. If Hermes is installed, link its skin into the palette store once and
+   activate it:
+   `ln -sfn ~/.myenv/theme/palette/current/hermes/constellia.yml ~/.hermes/skins/constellia.yaml`
+   and `hermes skin use constellia`.
 
 --- 
 

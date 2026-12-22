@@ -1,0 +1,53 @@
+# #############################
+# ## Generated with Noctalia ##
+# #############################
+# ## Manual edit is not recommended,
+# ## Except for testing.
+
+name: constellia
+description: Constellia palette (noctalia wallpaper-based, light)
+
+colors:
+  # ---------- Permukaan ----------
+  background: "{{ colors.surface.light.hex }}"
+  status_bar_bg: "{{ colors.surface_container_lowest.light.hex }}"
+  completion_menu_bg: "{{ colors.surface_container.light.hex }}"
+  voice_status_bg: "{{ colors.surface_container_lowest.light.hex }}"
+
+  # ---------- Teks ----------
+  banner_title: "{{ colors.on_surface.light.hex }}"
+  banner_text: "{{ colors.on_surface.light.hex }}"
+  banner_dim: "{{ colors.on_surface_variant.light.hex }}"
+  banner_accent: "{{ colors.primary.light.hex }}"
+  ui_accent: "{{ colors.primary.light.hex }}"
+  ui_label: "{{ colors.on_surface_variant.light.hex }}"
+  banner_border: "{{ colors.outline_variant.light.hex }}"
+  ui_border: "{{ colors.outline_variant.light.hex }}"
+
+  # ---------- Status semantik ----------
+  ui_ok: "{{ colors.tertiary.light.hex }}"
+  ui_warn: "{{ colors.secondary.light.hex }}"
+  ui_error: "{{ colors.error.light.hex }}"
+
+  # ---------- Prompt & input ----------
+  prompt: "{{ colors.on_surface.light.hex }}"
+  input_rule: "{{ colors.outline_variant.light.hex }}"
+  response_border: "{{ colors.primary.light.hex }}"
+
+  # ---------- Status bar ----------
+  status_bar_text: "{{ colors.on_surface_variant.light.hex }}"
+  status_bar_strong: "{{ colors.primary.light.hex }}"
+  status_bar_dim: "{{ colors.outline.light.hex }}"
+  status_bar_good: "{{ colors.tertiary.light.hex }}"
+  status_bar_warn: "{{ colors.secondary.light.hex }}"
+  status_bar_bad: "{{ colors.error.light.hex }}"
+  status_bar_critical: "{{ colors.error.light.hex | lighten: 6.0 }}"
+
+  # ---------- Sesi, seleksi, menu meta ----------
+  session_label: "{{ colors.primary.light.hex }}"
+  session_border: "{{ colors.outline_variant.light.hex }}"
+  completion_menu_current_bg: "{{ colors.primary_container.light.hex }}"
+  completion_menu_meta_bg: "{{ colors.surface_container_lowest.light.hex }}"
+  completion_menu_meta_current_bg: "{{ colors.primary_container.light.hex }}"
+  selection_bg: "{{ colors.primary_container.light.hex }}"
+  shell_dollar: "{{ colors.primary.light.hex }}"

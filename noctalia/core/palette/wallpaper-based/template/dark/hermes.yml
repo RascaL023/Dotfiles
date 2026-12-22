@@ -1,0 +1,53 @@
+# #############################
+# ## Generated with Noctalia ##
+# #############################
+# ## Manual edit is not recommended,
+# ## Except for testing.
+
+name: constellia
+description: Constellia palette (noctalia wallpaper-based, dark)
+
+colors:
+  # ---------- Permukaan ----------
+  background: "{{ colors.surface.dark.hex }}"
+  status_bar_bg: "{{ colors.surface_container_lowest.dark.hex }}"
+  completion_menu_bg: "{{ colors.surface_container.dark.hex }}"
+  voice_status_bg: "{{ colors.surface_container_lowest.dark.hex }}"
+
+  # ---------- Teks ----------
+  banner_title: "{{ colors.on_surface.dark.hex }}"
+  banner_text: "{{ colors.on_surface.dark.hex }}"
+  banner_dim: "{{ colors.on_surface_variant.dark.hex }}"
+  banner_accent: "{{ colors.primary.dark.hex }}"
+  ui_accent: "{{ colors.primary.dark.hex }}"
+  ui_label: "{{ colors.on_surface_variant.dark.hex }}"
+  banner_border: "{{ colors.outline_variant.dark.hex }}"
+  ui_border: "{{ colors.outline_variant.dark.hex }}"
+
+  # ---------- Status semantik ----------
+  ui_ok: "{{ colors.tertiary.dark.hex }}"
+  ui_warn: "{{ colors.secondary.dark.hex }}"
+  ui_error: "{{ colors.error.dark.hex }}"
+
+  # ---------- Prompt & input ----------
+  prompt: "{{ colors.on_surface.dark.hex }}"
+  input_rule: "{{ colors.outline_variant.dark.hex }}"
+  response_border: "{{ colors.primary.dark.hex }}"
+
+  # ---------- Status bar ----------
+  status_bar_text: "{{ colors.on_surface_variant.dark.hex }}"
+  status_bar_strong: "{{ colors.primary.dark.hex }}"
+  status_bar_dim: "{{ colors.outline.dark.hex }}"
+  status_bar_good: "{{ colors.tertiary.dark.hex }}"
+  status_bar_warn: "{{ colors.secondary.dark.hex }}"
+  status_bar_bad: "{{ colors.error.dark.hex }}"
+  status_bar_critical: "{{ colors.error.dark.hex | lighten: 6.0 }}"
+
+  # ---------- Sesi, seleksi, menu meta ----------
+  session_label: "{{ colors.primary.dark.hex }}"
+  session_border: "{{ colors.outline_variant.dark.hex }}"
+  completion_menu_current_bg: "{{ colors.primary_container.dark.hex }}"
+  completion_menu_meta_bg: "{{ colors.surface_container_lowest.dark.hex }}"
+  completion_menu_meta_current_bg: "{{ colors.primary_container.dark.hex }}"
+  selection_bg: "{{ colors.primary_container.dark.hex }}"
+  shell_dollar: "{{ colors.primary.dark.hex }}"

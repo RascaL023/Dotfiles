@@ -57,3 +57,7 @@ output_path = "niri/palette.kdl"
 [templates.wal]
 input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/light/colors.json"
 output_path = "wal/colors.json"
+
+[templates.hermes]
+input_path  = "~/.config/noctalia/core/palette/wallpaper-based/template/light/hermes.yml"
+output_path = "hermes/constellia.yml"
