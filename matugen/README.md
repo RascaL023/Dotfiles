@@ -18,6 +18,7 @@ constellia feel default
 ~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png --scheme scheme-vibrant
 ~/.config/matugen/matugen-ctl palette ~/Pictures/Wallpaper/nyx.png --mode light
 ~/.config/matugen/matugen-ctl feel default --wm hypr
+~/.config/matugen/matugen-ctl porter kanagawa-dragon-lotus
 ~/.config/matugen/matugen-ctl list
 ```
 
@@ -26,6 +27,7 @@ constellia feel default
 | `palette <gambar>` | Render palet turunan wallpaper (alur A); tanpa flip/reload |
 | `palette <blueprint.json>` | Render palet tetap dari `core/palette/<tema>/blueprint/<varian>.json` (alur B) |
 | `feel <profil>` | Render rasa dari `core/feel/profiles/<profil>/` untuk WM aktif |
+| `porter <tema>` | Gabung `blueprint/{dark,light}.json` lalu render satu palette custom Noctalia ke `~/.config/noctalia/palettes/<tema>.json` |
 | `list` | Palet + varian dan profil rasa |
 
 `palette` meneruskan opsi ke `script/palette.sh`, jadi `--dry-run` tetap sah.
@@ -52,6 +54,23 @@ menentukan warnanya. Tidak ada lagi blok `<* if {{ is_dark_mode }} *>`.
 
 Exit: `0` berhasil, `1` render gagal, `2` salah pakai, `127` matugen tidak
 ada di `PATH`.
+
+## Porter ke palette custom Noctalia
+
+`porter <tema>` menerjemahkan blueprint alur B menjadi palette custom Noctalia
+di `~/.config/noctalia/palettes/<tema>.json` (`NOCTALIA_PALETTES_DIR`
+mengarahkan tujuan). Ia menggabung `blueprint/dark.json` dan
+`blueprint/light.json` menjadi satu input (`{dark, light}`), lalu menjalankan
+**satu** kali `matugen json` dengan `core/palette/<tema>/porter/config.toml`.
+Template `porter/noctalia-palette.json` membaca key ber-prefix `dark.*` dan
+`light.*`, jadi ia tidak boleh didaftarkan di `config.toml` biasa.
+Hasilnya artefak statis yang bisa dipilih langsung di GUI Noctalia; setelah
+mengubah blueprint, jalankan ulang `porter` untuk memperbarui artefak.
+
+```bash
+~/.config/matugen/matugen-ctl porter kanagawa-dragon-lotus --dry-run
+~/.config/matugen/matugen-ctl porter kanagawa-dragon-lotus
+```
 
 ## Registrasi ke PATH
 
@@ -112,6 +131,7 @@ matugen/
 ├── script/
 │   ├── palette.sh              # render palet → generated/matugen/<nama>
 │   ├── feel.sh                 # render profil rasa → generated/<profil>
+│   ├── porter.sh               # blueprint → palette custom Noctalia
 │   ├── lib.sh                  # helper bersama: stage, validate, publish
 │   └── wm.sh                   # deteksi WM (hypr/niri/unknown)
 ├── core/
@@ -119,6 +139,7 @@ matugen/
 │   │   ├── wallpaper-based/    # alur A: config.<mode>.toml + template/<mode>/
 │   │   └── kanagawa-dragon-lotus/
 │   │       ├── blueprint/      # dark.json, light.json (+ README key)
+│   │       ├── porter/         # config.toml + noctalia-palette.json
 │   │       └── template/
 │   └── feel/                   # profiles/<profil>/{apps,hypr,niri}.json
 │                               # template/apps + template/hypr + template/niri

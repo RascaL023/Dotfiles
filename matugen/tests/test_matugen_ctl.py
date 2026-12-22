@@ -1,4 +1,5 @@
 """Exercise matugen-ctl's render-only command and passthrough contract."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -19,10 +20,12 @@ class MatugenCtlTests(unittest.TestCase):
         # Two axes share one store root: theme/palette and theme/feel.
         self.theme_store = self.root / "theme" / "palette"
         self.feel_store = self.root / "theme" / "feel"
+        self.palette_dir = self.root / "noctalia-palettes"
         self.env = {
             **os.environ,
             "THEME_ROOT": str(self.theme_store),
             "FEEL_ROOT": str(self.feel_store),
+            "NOCTALIA_PALETTES_DIR": str(self.palette_dir),
         }
 
     def call(self, *args, **overrides):
@@ -236,6 +239,58 @@ class MatugenCtlTests(unittest.TestCase):
         result = self.call("feel", "default", "--wm", "sway", "--dry-run")
         self.assertEqual(result.returncode, 2)
         self.assertIn("wm tidak dikenal", result.stderr)
+
+    def test_porter_requires_a_theme(self):
+        result = self.call("porter")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("needs a theme", result.stderr)
+
+    def test_porter_dry_run_writes_nothing(self):
+        result = self.call("porter", "kanagawa-dragon-lotus", "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("merge", result.stdout)
+        self.assertIn(str(self.palette_dir / "kanagawa-dragon-lotus.json"), result.stdout)
+        self.assertFalse(self.palette_dir.exists())
+
+    def test_porter_rejects_an_unknown_theme(self):
+        result = self.call("porter", "absent")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("blueprint tidak ada", result.stderr)
+        self.assertFalse(self.palette_dir.exists())
+
+    @unittest.skipUnless(shutil.which("matugen") and shutil.which("jq"),
+                         "matugen and jq are required")
+    def test_porter_renders_dark_and_light_from_the_blueprint(self):
+        result = self.call("porter", "kanagawa-dragon-lotus")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        target = self.palette_dir / "kanagawa-dragon-lotus.json"
+        self.assertTrue(target.is_file())
+        text = target.read_text()
+        self.assertNotIn("{{", text)
+        data = json.loads(text)
+        self.assertEqual(set(data), {"dark", "light"})
+        self.assertEqual(data["dark"]["mPrimary"], "#8ba4b0")
+        self.assertEqual(data["light"]["mPrimary"], "#4d699b")
+        self.assertEqual(data["dark"]["mSurface"], "#181616")
+        self.assertEqual(data["light"]["mSurface"], "#f2ecbc")
+        self.assertEqual(data["dark"]["terminal"]["normal"]["red"], "#c4746e")
+        self.assertEqual(data["light"]["terminal"]["bright"]["white"], "#43436c")
+        for mode in ("dark", "light"):
+            block = data[mode]
+            for key in ("mPrimary", "mOnPrimary", "mSecondary", "mTertiary",
+                        "mError", "mSurface", "mOnSurface", "mSurfaceVariant",
+                        "mOnSurfaceVariant", "mOutline", "mShadow", "mHover"):
+                with self.subTest(mode=mode, key=key):
+                    self.assertRegex(block[key], r"^#[0-9a-fA-F]{6}$")
+
+    def test_porter_output_matches_the_installed_palette_when_present(self):
+        installed = Path.home() / ".config/noctalia/palettes/kanagawa-dragon-lotus.json"
+        if not installed.is_file():
+            self.skipTest("no installed kanagawa-dragon-lotus palette")
+        result = self.call("porter", "kanagawa-dragon-lotus")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rendered = self.palette_dir / "kanagawa-dragon-lotus.json"
+        self.assertEqual(rendered.read_text(), installed.read_text())
 
     def test_status_is_not_an_engine_command(self):
         result = self.call("status")

@@ -1,0 +1,5 @@
+[config]
+
+[templates.noctalia-palette]
+input_path  = "~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/porter/noctalia-palette.json"
+output_path = "/palette.json"

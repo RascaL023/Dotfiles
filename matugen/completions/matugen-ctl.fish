@@ -24,6 +24,9 @@ complete -c matugen-ctl -s h -l help -d 'Show help'
 
 complete -c matugen-ctl -n '__fish_use_subcommand' -a palette -d 'Render a palette from a wallpaper or blueprint'
 complete -c matugen-ctl -n '__fish_use_subcommand' -a feel -d 'Render a feel profile'
+complete -c matugen-ctl -n '__fish_use_subcommand' -a porter -d 'Render a Noctalia palette from a theme blueprint'
+complete -c matugen-ctl -n '__fish_seen_subcommand_from porter' -F
+complete -c matugen-ctl -n '__fish_seen_subcommand_from porter' -s n -l dry-run -d 'Print the actions, write nothing'
 complete -c matugen-ctl -n '__fish_use_subcommand' -a list -d 'List palettes and feel profiles'
 complete -c matugen-ctl -n '__fish_use_subcommand' -a help -d 'Show help'
 

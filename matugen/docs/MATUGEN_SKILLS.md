@@ -44,6 +44,7 @@ Repo rules (from `AGENTS.md`):
 - Command: `constellia theme palette <theme>/blueprint/<variant>.json` (engine: `matugen json <blueprint.json> -c <theme-config.toml> -p <store>` underneath). The JSON is exposed **at the template root**, so templates read root-level keys (`{{ accent.primary }}`, `{{ syntax.keyword }}`) — never `colors.*`, and there is no `dark.*`/`light.*` wrapper: the variant you pass is the variant you get.
 - Config: use a **separate config per theme** (`core/palette/kanagawa-dragon-lotus/config.toml`). Do NOT add fixed-theme templates to `matugen/core/palette/wallpaper-based/config.<mode>.toml`, otherwise every `matugen image` run fails because `accent.*` / `syntax.*` only exist in `json` mode.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/<theme>/<tool>/…` (here: `generated/matugen/kanagawa-dragon-lotus/nvim/`).
+- Noctalia custom palette: `matugen-ctl porter <theme>` merges `blueprint/dark.json` and `blueprint/light.json` into `{dark, light}`, then runs one `matugen json` with `core/palette/<theme>/porter/config.toml` (template `porter/noctalia-palette.json`, keys `dark.*`/`light.*`) and writes `~/.config/noctalia/palettes/<theme>.json`. Do not add that template to the normal `config.toml` (root-level keys only).
 
 ### Engine facts verified on this machine (matugen 4.2.0)
 - `matugen json <file> -c <cfg>` needs no source color. `-m dark|light` is irrelevant here: the variant comes from which blueprint file you pass.
