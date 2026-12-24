@@ -79,10 +79,25 @@ end
 function __constellia_theme_awaits_value --description 'The last token takes a value'
     set -l tokens (commandline -opc)
     test (count $tokens) -gt 0; or return 1
-    contains -- $tokens[-1] -s --scheme -m --mode --engine
+    contains -- $tokens[-1] -s --scheme -m --mode --engine --target
 end
 
-complete -c constellia -n '__fish_seen_subcommand_from theme' -a 'palette status'
+complete -c constellia -n '__fish_seen_subcommand_from theme' -a 'palette apply sync-noctalia status'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \
+    -l list-targets -d 'List render target groups'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette apply' \
+    -l target -r -a 'terminal syntax desktop compositor tools gtk alacritty kitty foot nvim yazi-tmtheme css scss rasi hypr niri lazygit herdr cava hermes wal yazi' \
+    -d 'Render only selected templates'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from apply' \
+    -s m -l mode -r -a 'dark light' -d 'Blueprint variant'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from apply' \
+    -s N -l no-reload -d 'Apply without reloading consumers'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from apply' \
+    -s n -l dry-run -d 'Print the plan, change nothing'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from sync-noctalia' \
+    -s N -l no-reload -d 'Sync without reloading consumers'
+complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from sync-noctalia' \
+    -s n -l dry-run -d 'Print the plan, change nothing'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette; and not __constellia_theme_awaits_value' \
     -a '(__fish_complete_path)' -d 'Wallpaper or blueprint'
 complete -c constellia -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from palette' \

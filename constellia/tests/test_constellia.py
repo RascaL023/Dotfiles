@@ -3,6 +3,7 @@
 Every backend is a fake in a temporary directory, so nothing here needs a
 compositor, Noctalia, atlanta, or a live D-Bus.
 """
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -49,6 +50,38 @@ for suffix in suffixes:
 if exit_code is None:
     exit_code = os.environ.get("MOCK_" + key + "_EXIT", "0")
 sys.exit(int(exit_code))
+'''
+
+# Stateful Noctalia IPC fake for source-aware sync/apply tests.
+NOCTALIA_IPC = r'''#!/usr/bin/env python3
+import json, os, pathlib, sys
+
+name = os.path.basename(sys.argv[0])
+record = os.environ.get("MOCK_RECORD")
+if record:
+    with open(record, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"name": name, "argv": sys.argv[1:]}) + "\n")
+args = sys.argv[1:]
+if args[:1] != ["msg"] or len(args) < 2:
+    sys.exit(1)
+state = pathlib.Path(os.environ["MOCK_NOCTALIA_STATE"])
+source, theme_name, mode = (state.read_text().strip().splitlines() + ["", "", ""])[:3]
+command = args[1]
+if command == "status":
+    print("{}")
+elif command == "color-scheme-get":
+    print(source, theme_name)
+elif command == "theme-mode-get":
+    print(mode)
+elif command == "color-scheme-set" and len(args) == 4:
+    state.write_text(f"{args[2]}\n{args[3]}\n{mode}\n")
+    print("ok")
+elif command == "theme-mode-set" and len(args) == 3 and args[2] in ("dark", "light"):
+    state.write_text(f"{source}\n{theme_name}\n{args[2]}\n")
+    print("ok")
+else:
+    sys.exit(1)
+sys.exit(int(os.environ.get("MOCK_NOCTALIA_IPC_EXIT", "0")))
 '''
 
 PGREP = r'''#!/usr/bin/env python3
@@ -258,6 +291,7 @@ class ConstelliaTests(unittest.TestCase):
             **base,
             "PATH": f"{self.binaries}:{os.environ['PATH']}",
             "CONSTELLIA_BACKEND_DIR": str(self.binaries),
+            "CONSTELLIA_REPO": str(CONSTELLIA_ROOT.parent),
             "CONSTELLIA_WM": "hypr",
             "CONSTELLIA_BUS_TIMEOUT_MS": "200",
             "CONSTELLIA_NOCTALIA_TIMEOUT_MS": "200",
@@ -313,6 +347,33 @@ class ConstelliaTests(unittest.TestCase):
     def write_theme_state(self, variant):
         self.theme_state().parent.mkdir(parents=True, exist_ok=True)
         self.theme_state().write_text(f"variant={variant}\nupdated=1\n")
+
+    def install_noctalia_ipc(self, source="custom", name="kanagawa-dragon-lotus",
+                             mode="dark"):
+        state = self.root / "noctalia-ipc.txt"
+        state.write_text(f"{source}\n{name}\n{mode}\n")
+        fake = self.binaries / "noctalia"
+        fake.write_text(NOCTALIA_IPC)
+        fake.chmod(0o755)
+        return state
+
+    def write_manifest(self, engine, name, variant, source_hash, targets="kitty"):
+        meta = self.theme_root / "generated" / ".meta" / engine / f"{name}.meta"
+        meta.parent.mkdir(parents=True, exist_ok=True)
+        meta.write_text(
+            f"engine={engine}\npalette={name}\nvariant={variant}\n"
+            f"source_hash={source_hash}\ntargets={targets}\nupdated=1\n"
+        )
+
+    def blueprint_hash(self, variant):
+        src = CONSTELLIA_ROOT.parent / "matugen/core/palette/kanagawa-dragon-lotus/blueprint" / f"{variant}.json"
+        cfg = CONSTELLIA_ROOT.parent / "matugen/core/palette/kanagawa-dragon-lotus/config.toml"
+        cmd = (
+            f"source '{CONSTELLIA_ROOT}/lib/palette_sync.sh'; "
+            f"palette_source_hash '{src}' '{cfg}' '{variant}|'"
+        )
+        return subprocess.run(["bash", "-c", cmd], capture_output=True, text=True,
+                              check=True).stdout.strip()
 
     def assert_route(self, shell, backend, argv, *args, **env):
         self.set_shell(shell)
@@ -1264,6 +1325,212 @@ class ConstelliaTests(unittest.TestCase):
         self.assertFalse((bin_dir / "constellia").exists())
         self.assertFalse((fish_dir / "constellia.fish").exists())
         self.assertTrue((bin_dir / "foreign").is_symlink())
+
+
+    # --- Source-aware theme rendering ---------------------------------------
+
+    def test_theme_palette_lists_render_targets_without_an_engine(self):
+        self.reset()
+        result = self.call("theme", "palette", "--list-targets")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for expected in ("groups:", "terminal", "syntax", "desktop",
+                         "compositor", "tools", "gtk", "kitty", "hermes"):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, result.stdout)
+        self.assertEqual(self.calls(), [])
+
+    def test_theme_palette_expands_target_groups_and_keeps_reloads_separate(self):
+        self.reset()
+        result = self.call("--dry-run", "theme", "palette", "/tmp/wall.png",
+                           "--target", "terminal", "kitty")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "[dry] matugen-ctl palette /tmp/wall.png --target kitty "
+            "--target foot --target alacritty", result.stdout)
+        self.assertIn("[dry] reload palette kitty", result.stdout)
+        self.assertEqual(self.calls(), [])
+
+    def test_theme_palette_rejects_unknown_target(self):
+        self.reset()
+        result = self.call("theme", "palette", "/tmp/wall.png",
+                           "--target", "nonexistent", "-N")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("target tidak dikenal", result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_theme_apply_routes_porter_matugen_and_noctalia_ipc(self):
+        state = self.install_noctalia_ipc("builtin", "Gruvbox", "dark")
+        porter = self.root / "noctalia-palettes"
+        porter.mkdir()
+        (porter / "kanagawa-dragon-lotus.json").write_text("{}")
+        target = self.theme_root / "generated" / "matugen" / "kanagawa-dragon-lotus"
+        target.mkdir(parents=True)
+        blueprint = (CONSTELLIA_ROOT.parent /
+                     "matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json")
+        self.reset()
+        result = self.call("theme", "apply", "kanagawa-dragon-lotus",
+                           "--mode", "dark", "-N",
+                           MOCK_NOCTALIA_STATE=str(state),
+                           NOCTALIA_PALETTES_DIR=str(porter))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            [row["argv"] for row in self.calls("matugen-ctl")],
+            [["porter", "kanagawa-dragon-lotus"],
+             ["palette", str(blueprint)]])
+        ipc = [row["argv"] for row in self.calls("noctalia")
+               if row["argv"][:1] == ["msg"]]
+        self.assertIn(["msg", "color-scheme-set", "custom", "kanagawa-dragon-lotus"], ipc)
+        self.assertIn(["msg", "theme-mode-set", "dark"], ipc)
+        self.assertFalse(self.calls("noctalia-ctl"))
+        self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
+        self.assertIn("variant=dark", self.theme_state().read_text())
+        self.assertEqual(state.read_text(), "custom\nkanagawa-dragon-lotus\ndark\n")
+
+    def test_theme_apply_dry_run_runs_nothing(self):
+        self.reset()
+        result = self.call("--dry-run", "theme", "apply", "kanagawa-dragon-lotus",
+                           "--mode", "light")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[dry] matugen-ctl porter kanagawa-dragon-lotus", result.stdout)
+        self.assertIn("[dry] noctalia msg color-scheme-set custom kanagawa-dragon-lotus",
+                      result.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse((self.theme_root / "current").exists())
+
+    def test_theme_apply_without_noctalia_still_publishes(self):
+        porter = self.root / "noctalia-palettes"
+        porter.mkdir()
+        (porter / "kanagawa-dragon-lotus.json").write_text("{}")
+        target = self.theme_root / "generated" / "matugen" / "kanagawa-dragon-lotus"
+        target.mkdir(parents=True)
+        self.reset()
+        result = self.call("theme", "apply", "kanagawa-dragon-lotus",
+                           "--mode", "dark", "-N",
+                           NOCTALIA_PALETTES_DIR=str(porter),
+                           MOCK_NOCTALIA_MSG_EXIT="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("noctalia tidak berjalan", result.stdout)
+        self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
+        self.assertIn("variant=dark", self.theme_state().read_text())
+
+    def test_theme_apply_failed_render_keeps_the_active_theme(self):
+        state = self.install_noctalia_ipc("builtin", "Gruvbox", "dark")
+        porter = self.root / "noctalia-palettes"
+        porter.mkdir()
+        (porter / "kanagawa-dragon-lotus.json").write_text("{}")
+        self.link_store("matugen", "kanagawa-dragon-lotus")
+        before = (self.theme_root / "current").resolve()
+        self.write_theme_state("dark")
+        self.reset()
+        result = self.call("theme", "apply", "kanagawa-dragon-lotus",
+                           "--mode", "dark", "-N",
+                           MOCK_NOCTALIA_STATE=str(state),
+                           NOCTALIA_PALETTES_DIR=str(porter),
+                           MOCK_MATUGEN_CTL_PALETTE_EXIT="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual((self.theme_root / "current").resolve(), before)
+        self.assertNotIn(["msg", "color-scheme-set", "custom", "kanagawa-dragon-lotus"],
+                         [row["argv"] for row in self.calls("noctalia")])
+
+    def test_sync_noctalia_routes_named_custom_to_matugen(self):
+        state = self.install_noctalia_ipc("custom", "kanagawa-dragon-lotus", "dark")
+        target = self.theme_root / "generated" / "matugen" / "kanagawa-dragon-lotus"
+        target.mkdir(parents=True)
+        blueprint = (CONSTELLIA_ROOT.parent /
+                     "matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json")
+        self.reset()
+        result = self.call("theme", "sync-noctalia", "-N",
+                           MOCK_NOCTALIA_STATE=str(state))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([row["argv"] for row in self.calls("matugen-ctl")],
+                         [["palette", str(blueprint)]])
+        self.assertFalse(self.calls("noctalia-ctl"))
+        self.assertNotIn(["msg", "color-scheme-set", "custom", "kanagawa-dragon-lotus"],
+                         [row["argv"] for row in self.calls("noctalia")])
+        self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
+        self.assertIn("variant=dark", self.theme_state().read_text())
+
+    def test_sync_noctalia_routes_other_sources_to_the_existing_fallback(self):
+        target = self.theme_root / "generated" / "noctalia" / "wallpaper-based"
+        target.mkdir(parents=True)
+        for source, name in (("wallpaper", "m3-content"),
+                             ("community", "Shinonome"),
+                             ("builtin", "Gruvbox"),
+                             ("custom", "my-other-palette")):
+            with self.subTest(source=source, name=name):
+                state = self.install_noctalia_ipc(source, name, "dark")
+                self.reset()
+                result = self.call("theme", "sync-noctalia", "-N",
+                                   MOCK_NOCTALIA_STATE=str(state))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual([row["argv"] for row in self.calls("noctalia-ctl")],
+                                 [["palette", "--from-shell"]])
+                self.assertFalse(self.calls("matugen-ctl"))
+                self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
+                self.assertFalse(self.theme_state().exists())
+
+    def test_sync_noctalia_is_idempotent_when_active_state_matches(self):
+        state = self.install_noctalia_ipc("custom", "kanagawa-dragon-lotus", "dark")
+        self.link_store("matugen", "kanagawa-dragon-lotus")
+        self.write_theme_state("dark")
+        self.write_manifest("matugen", "kanagawa-dragon-lotus", "dark",
+                            self.blueprint_hash("dark"))
+        self.reset()
+        result = self.call("theme", "sync-noctalia", "-N",
+                           MOCK_NOCTALIA_STATE=str(state))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[skip] sinkronisasi", result.stdout)
+        self.assertEqual(self.calls("matugen-ctl"), [])
+        self.assertEqual(self.calls("noctalia-ctl"), [])
+
+    def test_sync_noctalia_skips_while_apply_holds_the_lock(self):
+        state = self.install_noctalia_ipc("custom", "kanagawa-dragon-lotus", "dark")
+        lock = self.state / "constellia" / "theme.lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock, "w") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.reset()
+            result = self.call("theme", "sync-noctalia", "-N",
+                               MOCK_NOCTALIA_STATE=str(state))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("theme apply sedang berjalan", result.stdout)
+            self.assertEqual(self.calls("matugen-ctl"), [])
+            self.assertEqual(self.calls("noctalia-ctl"), [])
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+    def test_sync_noctalia_failed_matugen_render_never_falls_back(self):
+        state = self.install_noctalia_ipc("custom", "kanagawa-dragon-lotus", "dark")
+        self.reset()
+        result = self.call("theme", "sync-noctalia", "-N",
+                           MOCK_NOCTALIA_STATE=str(state),
+                           MOCK_MATUGEN_CTL_PALETTE_EXIT="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(self.calls("noctalia-ctl"))
+        self.assertFalse((self.theme_root / "current").exists())
+
+    def test_sync_noctalia_dry_run_runs_nothing(self):
+        self.reset()
+        result = self.call("--dry-run", "theme", "sync-noctalia")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[dry] noctalia msg color-scheme-get", result.stdout)
+        self.assertEqual(self.calls(), [])
+
+    def test_sync_noctalia_rejects_invalid_custom_name_and_dead_daemon(self):
+        state = self.install_noctalia_ipc("custom", "../escape", "dark")
+        self.reset()
+        result = self.call("theme", "sync-noctalia", "-N",
+                           MOCK_NOCTALIA_STATE=str(state))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("tidak terbaca", result.stderr)
+        self.assertEqual(self.calls("matugen-ctl"), [])
+
+        self.reset()
+        result = self.call("theme", "sync-noctalia", "-N",
+                           MOCK_NOCTALIA_STATE=str(state),
+                           MOCK_NOCTALIA_MSG_EXIT="1")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("tidak terbaca", result.stderr)
+        self.assertEqual(self.calls("noctalia-ctl"), [])
 
 
 if __name__ == "__main__":

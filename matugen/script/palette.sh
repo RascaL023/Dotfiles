@@ -23,6 +23,18 @@ dry_run=0
 scheme=""
 mode=""
 source_path=""
+targets=()
+work=''
+
+# targets_csv <list...> — deduplicated comma-separated list preserving order.
+targets_csv() {
+    local item acc=''
+    for item in "$@"; do
+        [[ ,$acc, == *,"$item",* ]] && continue
+        acc="${acc:+$acc,}$item"
+    done
+    printf '%s' "$acc"
+}
 
 scheme_valid() {
     local candidate
@@ -36,8 +48,9 @@ scheme_valid() {
 
 # render <image|blueprint.json> — one palette, from source to the store.
 render() {
-    local src=$1 name cfg out tmp count suffix=''
+    local src=$1 name cfg out tmp count suffix='' variant hash meta work rel
     local -a cmd
+    local -a selected=("${targets[@]}")
 
     if [[ ! -f $src ]]; then
         fail "sumber tidak ada: $src"
@@ -54,11 +67,19 @@ render() {
             fi
             name=${blueprint_dir%/*}
             name=${name##*/}
+            variant=${src##*/}
+            variant=${variant%.json}
+            case $variant in
+                dark|light) ;;
+                *) fail "varian blueprint tidak sah: $variant (dark|light)"; return 1 ;;
+            esac
+            mode=$variant
             cfg=$root/core/palette/$name/config.toml
             cmd=(matugen json "$src" -c "$cfg")
             ;;
         *.png|*.jpg|*.jpeg|*.webp|*.gif|*.bmp)
             name=wallpaper-based
+            variant=$mode
             # One config per mode: the eleven templates that differ per mode address
             # colors.<role>.<mode> explicitly, so the config picks the mode and
             # the five shared ones follow --mode.
@@ -81,15 +102,61 @@ render() {
         return 1
     fi
 
+    local -a known
+    mapfile -t known < <(config_template_names "$cfg")
+    for rel in "${selected[@]}"; do
+        local found=0 item
+        for item in "${known[@]}"; do
+            [[ $item == "$rel" ]] && { found=1; break; }
+        done
+        if (( ! found )); then
+            fail "target tidak ada di config $name: $rel"
+            return 2
+        fi
+    done
+
     out=$store/$name
     tmp=$store/.$name.tmp
+    meta=$generated/.meta/matugen/$name.meta
     if (( dry_run )); then
+        (( ${#selected[@]} )) && printf '[dry]  targets: %s\n' "$(targets_csv "${selected[@]}")"
         printf '[dry]  render %s: %s -p %s\n' "$name" "${cmd[*]}" "$tmp"
         return 0
     fi
 
-    stage "$tmp"
-    if ! "${cmd[@]}" -p "$tmp"; then
+    mkdir -p -- "$store" || return 1
+    work=''
+    palette_lock_acquire "$generated/.palette.lock" || return 1
+    work=$(mktemp -d "$store/.work-XXXXXX") || return 1
+    trap 'render_exit_cleanup "$work"' EXIT
+    src_abs=$(readlink -f -- "$src") || return 1
+    hash=$(palette_source_hash "$src_abs" "$cfg" "$variant|$scheme") || return 1
+
+    local targets_list rendered_cfg=''
+    if (( ${#selected[@]} )); then
+        check_baseline "$out" "$meta" "$variant" "$hash" || return 1
+        rendered_cfg=$work/config.toml
+        filter_config "$cfg" "$rendered_cfg" "${selected[@]}" || {
+            fail "gagal menyiapkan config bertarget: $cfg"
+            return 1
+        }
+        cmd=("${cmd[@]/"$cfg"/"$rendered_cfg"}")
+    else
+        rendered_cfg=$cfg
+    fi
+
+    stage "$tmp" || return 1
+    if (( ${#selected[@]} )); then
+        cp -a -- "$out/." "$tmp/" || { rm -rf -- "$tmp"; return 1; }
+        while IFS= read -r rel; do
+            [[ -n $rel && $rel != ../* && $rel != */../* ]] || continue
+            rm -f -- "$tmp/$rel"
+        done < <(config_output_paths "$rendered_cfg")
+    fi
+
+    "${cmd[@]}" -p "$tmp"
+    cmd_rc=$?
+    if (( cmd_rc != 0 )); then
         fail "matugen gagal; $out tidak diubah"
         rm -rf -- "$tmp"
         return 1
@@ -99,12 +166,30 @@ render() {
         rm -rf -- "$tmp"
         return 1
     fi
-    if ! publish "$tmp" "$out"; then
+
+    if (( ${#selected[@]} )); then
+        local old_targets='' item
+        old_targets=$(manifest_get "$meta" targets || :)
+        targets_list=''
+        for item in ${old_targets//,/ } "${selected[@]}"; do
+            [[ -n $item ]] || continue
+            case ",$targets_list," in
+                *,"$item",*) ;;
+                *) targets_list="${targets_list:+$targets_list,}$item" ;;
+            esac
+        done
+    else
+        targets_list=$(config_template_names "$cfg" | paste -sd, -)
+    fi
+
+    if ! publish_palette "$tmp" "$out" matugen "$name" "$variant" \
+        "$src_abs" "$cfg" "$targets_list" "$hash"; then
         fail "$out tidak diubah"
         return 1
     fi
     [[ -n $scheme ]] && suffix=" (scheme $scheme)"
     suffix+=" (mode $mode)"
+    (( ${#selected[@]} )) && suffix+=" (targets $(targets_csv "${selected[@]}"))"
     ok "matugen/$name: $count berkas, generated/matugen/$name$suffix"
 }
 
@@ -119,17 +204,22 @@ usage: palette.sh [options] <wallpaper|blueprint.json>
                     (default: skema yang sekarang, scheme-tonal-spot)
   -m, --mode <light|dark>  mode palet untuk sumber gambar; memilih
                     config.<mode>.toml (default: dark)
+  --target <nama>   render hanya template ini (bisa diulang; grup ada di
+                    `constellia theme palette --list-targets`)
   --schemes         cetak nama skema yang sah, satu per baris
   -h, --help        this text
 
 A render goes to ~/.myenv/theme/palette/generated/matugen/<palette>. It never
 flips `current` and never reloads consumers: `constellia theme palette` does
-both. Override the palette store with THEME_ROOT.
+both. Without --target it rebuilds the whole palette; with --target it merges
+selected outputs into an existing complete output of the same source/variant.
+Override the palette store with THEME_ROOT.
 EOF
 }
 
 main() {
-    local arg ext option
+    local arg ext option value
+    local -a parts
     while (( $# )); do
         arg=$1
         shift
@@ -168,6 +258,24 @@ main() {
                     usage >&2
                     return 2
                 fi
+                ;;
+            --target)
+                if (( ! $# )) || [[ -z $1 ]]; then
+                    fail "--target butuh nama template"
+                    return 2
+                fi
+                IFS=, read -ra parts <<< "$1"
+                targets+=("${parts[@]}")
+                shift
+                ;;
+            --target=*)
+                value=${arg#*=}
+                if [[ -z $value ]]; then
+                    fail "--target butuh nama template"
+                    return 2
+                fi
+                IFS=, read -ra parts <<< "$value"
+                targets+=("${parts[@]}")
                 ;;
             --schemes) printf '%s\n' "${schemes[@]}"; return 0 ;;
             -h|--help) usage; return 0 ;;

@@ -92,13 +92,26 @@ Perubahan tema di Settings → Theme ikut masuk ke store yang sama. `sync.toml`
 mendaftarkan user template `palette-dump`: Noctalia merender
 `core/palette/palette-dump.json` (token map dark + light) ke
 `${XDG_CACHE_HOME:-~/.cache}/noctalia/palette.json`, lalu `post_hook`-nya
-menjalankan `constellia theme palette --from-shell --engine noctalia`.
+menjalankan `constellia theme sync-noctalia` (dispatcher source-aware).
+
+Dispatcher membaca source + nama palette aktif lewat `noctalia msg
+color-scheme-get` dan mode lewat `noctalia msg theme-mode-get`, tanpa mengubah
+palette Noctalia itu sendiri:
+
+- `custom <nama>` yang punya `matugen/core/palette/<nama>/blueprint/<mode>.json`
+  → aplikasi eksternal dirender **matugen**; shell Noctalia tetap memakai
+  custom palette hasil `matugen-ctl porter <nama>`.
+- `wallpaper`, `community`, `builtin`, atau `custom` tanpa blueprint yang cocok
+  → fallback `constellia theme palette --from-shell --engine noctalia`, jalur
+  yang sama dengan render manual.
 
 `--from-shell` membaca mode aktif lewat `noctalia msg theme-mode-get`, dengan
 fallback `[theme].mode` di `settings.toml` → `config.toml` → `dark`. Token map
 itu dirender ke `generated/noctalia/wallpaper-based/` dan divalidasi; constellia
-membalik `current` dan me-reload consumer — jalur yang sama dengan render
-manual. Untuk memicu ulang tanpa mengganti tema: `noctalia msg templates-apply`.
+membalik `current` dan me-reload consumer. Lock bersama mencegah hook yang
+terpicu saat `theme apply` meminput state transisi; sinkronisasi berulang
+bersifat idempoten. Untuk memicu ulang tanpa mengganti tema: `noctalia msg
+templates-apply`.
 
 ## Layout
 

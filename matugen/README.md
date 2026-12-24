@@ -31,6 +31,12 @@ constellia feel default
 | `list` | Palet + varian dan profil rasa |
 
 `palette` meneruskan opsi ke `script/palette.sh`, jadi `--dry-run` tetap sah.
+`--target <nama>` (bisa diulang) membatasi render ke template tertentu; grup
+target dan `--list-targets` ada di `constellia theme palette`. Tanpa `--target`,
+seluruh template dirender ulang. Dengan `--target`, output target lain di
+direktori lengkap yang sudah ada dipertahankan dan hasil gabungan divalidasi
+sebelum dipublikasikan; manifest sampingan di
+`generated/.meta/<engine>/<nama>.meta` mencatat identitas sumber/varian.
 `THEME_ROOT` dan `FEEL_ROOT` mengarahkan kedua store ke tempat lain.
 
 `--scheme <nama>` (atau `-s`) hanya berlaku untuk sumber gambar: nilainya
@@ -65,12 +71,25 @@ mengarahkan tujuan). Ia menggabung `blueprint/dark.json` dan
 Template `porter/noctalia-palette.json` membaca key ber-prefix `dark.*` dan
 `light.*`, jadi ia tidak boleh didaftarkan di `config.toml` biasa.
 Hasilnya artefak statis yang bisa dipilih langsung di GUI Noctalia; setelah
-mengubah blueprint, jalankan ulang `porter` untuk memperbarui artefak.
+mengubah blueprint, jalankan ulang `porter` untuk memperbarui artefak. Orkestrasi
+penerapan tema bernama ada di `constellia theme apply <tema> --mode dark`, yang
+menjalankan `porter`, render Matugen, lalu memilih custom palette + mode lewat
+IPC Noctalia.
 
 ```bash
 ~/.config/matugen/matugen-ctl porter kanagawa-dragon-lotus --dry-run
 ~/.config/matugen/matugen-ctl porter kanagawa-dragon-lotus
 ```
+
+### Target warna GTK (tema bernama)
+
+`core/palette/kanagawa-dragon-lotus/template/gtk-colors.css` menghasilkan
+`gtk/colors.css` berisi deklarasi `@define-color` untuk GTK3/libadwaita
+(`theme_*`, `window_*`, `accent_*`, `destructive_*`, status). Target ini
+terpisah dari template feel `core/feel/template/apps/gtk{3,4}.css` yang hanya
+mengatur font. File `gtk.css` milik user tidak ditimpa: import/symlink manual
+diperlukan, dan ini bukan pengganti seluruh ~304 variabel tema Kanagawa GTK
+yang ada di `~/.config/gtk-4.0/source.css`.
 
 ## Registrasi ke PATH
 
@@ -132,7 +151,7 @@ matugen/
 │   ├── palette.sh              # render palet → generated/matugen/<nama>
 │   ├── feel.sh                 # render profil rasa → generated/<profil>
 │   ├── porter.sh               # blueprint → palette custom Noctalia
-│   ├── lib.sh                  # helper bersama: stage, validate, publish
+│   ├── lib.sh                  # helper: stage, validate, target filter, publish + manifest
 │   └── wm.sh                   # deteksi WM (hypr/niri/unknown)
 ├── core/
 │   ├── palette/

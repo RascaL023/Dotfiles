@@ -297,6 +297,120 @@ class MatugenCtlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("unknown command: status", result.stderr)
 
+    def fake_matugen(self, bin_dir, tag):
+        fake = bin_dir / "matugen"
+        fake.write_text(
+            "#!/usr/bin/env bash\n"
+            "set -e\n"
+            "out=''; cfg=''\n"
+            "while (( $# )); do\n"
+            "    case $1 in -p) out=$2; shift 2 ;; -c) cfg=$2; shift 2 ;; *) shift ;; esac\n"
+            "done\n"
+            f"tag={json.dumps(tag)}\n"
+            "while IFS= read -r rel; do\n"
+            "    mkdir -p -- \"$out/$(dirname -- \"$rel\")\"\n"
+            "    printf '%s:%s\\n' \"$tag\" \"$rel\" > \"$out/$rel\"\n"
+            "done < <(awk '\n"
+            "    /^[[:space:]]*output_path[[:space:]]*=/ {\n"
+            "        line=$0; sub(/^[^=]*=/, \"\", line)\n"
+            "        gsub(/^[[:space:]]+|[[:space:]]+$/, \"\", line)\n"
+            "        gsub(/^\\042|\\042$/, \"\", line)\n"
+            "        sub(/^\\//, \"\", line)\n"
+            "        print line\n"
+            "    }' \"$cfg\")\n"
+        )
+        fake.chmod(0o755)
+        return fake
+
+    def test_targeted_render_only_replaces_selected_templates(self):
+        blueprint = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/dark.json"
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        self.fake_matugen(bin_dir, "A")
+        env = {**self.env, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+        result = self.call("palette", str(blueprint), **{"PATH": env["PATH"]})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.theme_store / "generated" / "matugen" / "kanagawa-dragon-lotus"
+        self.assertEqual(len([p for p in out.rglob("*") if p.is_file()]), 17)
+
+        self.fake_matugen(bin_dir, "B")
+        result = self.call("palette", str(blueprint), "--target", "kitty",
+                           "--target", "foot", **{"PATH": env["PATH"]})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len([p for p in out.rglob("*") if p.is_file()]), 17)
+        self.assertEqual((out / "kitty/theme.conf").read_text(), "B:kitty/theme.conf\n")
+        self.assertEqual((out / "foot/theme.ini").read_text(), "B:foot/theme.ini\n")
+        self.assertEqual((out / "nvim/theme.lua").read_text(), "A:nvim/theme.lua\n")
+        meta = self.theme_store / "generated/.meta/matugen/kanagawa-dragon-lotus.meta"
+        self.assertIn("targets=", meta.read_text())
+        self.assertIn("kitty", meta.read_text())
+        self.assertIn("nvim", meta.read_text())
+
+    def test_targeted_render_without_baseline_is_refused(self):
+        blueprint = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/dark.json"
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        self.fake_matugen(bin_dir, "A")
+        result = self.call("palette", str(blueprint), "--target", "kitty",
+                           PATH=f"{bin_dir}:{os.environ['PATH']}")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("render bertarget butuh output lengkap", result.stderr)
+        self.assertFalse((self.theme_store / "current").exists())
+
+    def test_targeted_render_rejects_different_variant_without_changing_output(self):
+        dark = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/dark.json"
+        light = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/light.json"
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        self.fake_matugen(bin_dir, "A")
+        path = f"{bin_dir}:{os.environ['PATH']}"
+        self.assertEqual(self.call("palette", str(dark), PATH=path).returncode, 0)
+        result = self.call("palette", str(light), "--target", "kitty", PATH=path)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("render penuh diperlukan", result.stderr)
+        out = self.theme_store / "generated" / "matugen" / "kanagawa-dragon-lotus"
+        self.assertEqual((out / "kitty/theme.conf").read_text(), "A:kitty/theme.conf\n")
+
+    def test_targeted_render_failure_keeps_the_previous_output(self):
+        blueprint = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/dark.json"
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        self.fake_matugen(bin_dir, "A")
+        path = f"{bin_dir}:{os.environ['PATH']}"
+        self.assertEqual(self.call("palette", str(blueprint), PATH=path).returncode, 0)
+        self.fake_matugen(bin_dir, "B")
+        (bin_dir / "matugen").write_text("#!/usr/bin/env bash\nexit 1\n")
+        (bin_dir / "matugen").chmod(0o755)
+        result = self.call("palette", str(blueprint), "--target", "kitty", PATH=path)
+        self.assertEqual(result.returncode, 1)
+        out = self.theme_store / "generated" / "matugen" / "kanagawa-dragon-lotus"
+        self.assertEqual((out / "kitty/theme.conf").read_text(), "A:kitty/theme.conf\n")
+
+    def test_targeted_render_rejects_an_unknown_template(self):
+        blueprint = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/dark.json"
+        result = self.call("palette", "--dry-run", str(blueprint), "--target", "absent")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("target tidak ada", result.stderr)
+
+    def test_targeted_dry_run_prints_targets_and_writes_nothing(self):
+        blueprint = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/dark.json"
+        result = self.call("palette", "--dry-run", str(blueprint), "--target", "kitty")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[dry]  targets: kitty", result.stdout)
+        self.assertFalse(self.theme_store.exists())
+
+    @unittest.skipUnless(shutil.which("matugen"), "matugen is required")
+    def test_named_gtk_target_renders_colour_declarations_without_placeholders(self):
+        blueprint = MATUGEN_ROOT / "core/palette/kanagawa-dragon-lotus/blueprint/dark.json"
+        result = self.call("palette", str(blueprint))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        css = self.theme_store / "generated/matugen/kanagawa-dragon-lotus/gtk/colors.css"
+        text = css.read_text()
+        self.assertNotIn("{{", text)
+        self.assertIn("@define-color window_bg_color #181616;", text)
+        self.assertIn("@define-color accent_color #8ba4b0;", text)
+        self.assertNotIn("font-family", text)
+
     def test_palette_renders_into_the_store_without_flipping_current(self):
         image = self.root / "wall.png"
         image.write_bytes(b"")

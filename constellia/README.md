@@ -15,8 +15,9 @@ Keybinding decisions and follow-ups: [`KEYBIND_DECISIONS.md`](KEYBIND_DECISIONS.
 ## Status
 
 Implemented: per-WM shell state, `shell use|select|switch|start|stop|status`, the
-capability matrix, `theme palette`/`theme status`/`feel`, `status`, `doctor`,
-`--dry-run`, install and completions.
+capability matrix, `theme palette`/`theme apply`/`theme sync-noctalia`/
+`theme status`/`feel`, source-aware Noctalia routing, targeted rendering,
+`status`, `doctor`, `--dry-run`, install and completions.
 
 Autostart in both WMs now goes through `constellia shell start`
 (`hypr/config/core/autostart.lua`, `niri/conf/core/autostart.kdl`). The #13
@@ -70,6 +71,9 @@ constellia launcher apps
 constellia volume up
 constellia wallpaper next
 constellia theme palette ~/Pictures/Wallpaper/moon.png
+constellia theme palette kanagawa-dragon-lotus/blueprint/dark.json --target terminal
+constellia theme apply kanagawa-dragon-lotus --mode dark
+constellia theme sync-noctalia
 constellia theme status --json
 constellia feel default
 constellia shell switch noctalia
@@ -158,8 +162,8 @@ Timing knobs, mainly for tests: `CONSTELLIA_BUS_TIMEOUT_MS` (3000),
 `constellia theme palette <source>` is the flipper. It renders through the
 engine named by `--engine matugen|noctalia` (default `matugen`), flips
 `theme/palette/current` to `generated/<engine>/<name>`, then reloads the
-consumers. The recorded shell never decides the engine; Noctalia's GUI hook
-passes `--engine noctalia` explicitly.
+consumers. The recorded shell never decides the engine; Noctalia's GUI hook now
+calls `theme sync-noctalia`, which routes each active palette to its owner.
 
 Engines only render: `matugen-ctl palette …` writes
 `generated/matugen/<name>`, `noctalia-ctl palette …` writes
@@ -169,6 +173,8 @@ Engines only render: `matugen-ctl palette …` writes
 |---|---|
 | `--engine matugen\|noctalia` | renderer; default `matugen` |
 | `-l`, `--list` | print reloadable consumers, render nothing |
+| `--list-targets` | print render target groups and template names |
+| `--target <grup\|template>` | render only selected templates (repeatable) |
 | `-N`, `--no-reload` | flip `current` without reloading |
 | `-n`, `--dry-run` | print engine argv, flip and reload plan |
 | `-s`, `--scheme <nama>` | scheme for an image source; the valid names come from the selected engine |
@@ -178,6 +184,59 @@ Engines only render: `matugen-ctl palette …` writes
 | consumer names (`kitty`, `css`, …) | reload only those |
 
 A reload-only call (`theme palette` with no source) does not call an engine.
+
+### Ownership and routing
+
+There are two coexisting workflows; one palette source has one owner:
+
+| Active source | External-app renderer | Noctalia shell |
+|---|---|---|
+| Matugen named theme (custom palette with `matugen/core/palette/<name>/blueprint/<mode>.json`) | Matugen | Noctalia from Porter's custom palette |
+| Wallpaper, community, builtin, or custom palette without a matching blueprint | Noctalia (`--from-shell`) | Noctalia from its resolved palette |
+
+`constellia theme apply <theme> --mode <dark|light>` applies a named Matugen
+theme: it validates the blueprint, runs `matugen-ctl porter <theme>` to publish
+`~/.config/noctalia/palettes/<theme>.json`, renders external apps through
+Matugen, selects that custom palette and mode over supported Noctalia IPC
+(`color-scheme-set custom <theme>`, `theme-mode-set <mode>`), then flips
+`current` and reloads consumers. When Noctalia is not running, Porter and
+Matugen still render and publish; only IPC is skipped.
+
+`constellia theme sync-noctalia` is the `post_hook` of
+`noctalia/sync.toml`. It reads `noctalia msg color-scheme-get` and
+`noctalia msg theme-mode-get`, validates both, and never changes the active
+Noctalia palette. A named custom palette with a matching blueprint for the
+active mode routes to Matugen; every other source invokes the existing
+`constellia theme palette --from-shell --engine noctalia` fallback. A failed
+Matugen render never falls back to Noctalia. A shared non-blocking lock
+(`theme.lock`) prevents concurrent applies and stops a hook fired mid-apply
+from rendering an intermediate state.
+
+### Targeted rendering
+
+`--target` selects which templates are rendered, independent of consumer
+arguments (which select what is reloaded) and `-N` (which skips reload):
+
+```bash
+constellia theme palette <blueprint.json> --target terminal
+constellia theme palette <blueprint.json> --target syntax --target nvim
+constellia theme palette --list-targets
+```
+
+Groups: `terminal` (`kitty`, `foot`, `alacritty`), `syntax` (`nvim`,
+`yazi-tmtheme`), `desktop` (`css`, `scss`, `rasi`), `compositor` (`hypr`,
+`niri`), `tools` (`lazygit`, `herdr`, `cava`, `hermes`, `wal`, `yazi`), plus
+`gtk` (colour-only declarations for named Matugen themes; fonts stay in feel).
+Individual names are also accepted. Omitting `--target` keeps the full-render
+default.
+
+Partial renders merge into a complete published output of the same engine,
+palette, variant and source hash, tracked by a sidecar manifest at
+`generated/.meta/<engine>/<name>.meta`. Unselected outputs stay intact. If no
+complete baseline exists or the source/variant differs, the render is refused
+with an actionable error rather than activating a mixed or half-written theme.
+Publication validates the merged candidate and rolls back on failure; `current`
+only flips after success.
 
 The `hermes` consumer touches `~/.hermes/skins/constellia.yaml` (a one-time
 symlink to `theme/palette/current/hermes/constellia.yml`) when the gateway is

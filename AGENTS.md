@@ -68,7 +68,7 @@ script and the theming pipeline work with any compositor.
 ├── noctalia/
 │   ├── noctalia-ctl              # entry point: `palette …` (render only)
 │   ├── script/palette.sh         # render → generated/noctalia/wallpaper-based
-│   ├── sync.toml                 # user template + hook: Noctalia GUI → same store
+│   ├── sync.toml                 # user template + hook: source-aware dispatcher
 │   ├── core/palette/{palette-dump.json,wallpaper-based/}
 │   └── README.md                 # usage + store layout
 ├── nvim/ kitty/ foot/ …          # one directory per tool, symlinked to ~/.config
@@ -78,8 +78,9 @@ script and the theming pipeline work with any compositor.
 Entry points:
 
 - Config sync: `.synchronizer/.sync.sh`
-- Theming flipper: `constellia theme palette` / `constellia feel` — renders,
-  flips `current`, then reloads consumers
+- Theming flipper: `constellia theme palette` / `constellia theme apply` /
+  `constellia theme sync-noctalia` / `constellia feel` — renders, flips
+  `current`, then reloads consumers
 - Engines (render only): `matugen/matugen-ctl` (`palette`, `feel`, `list`; no
   flip, no reload) and `noctalia/noctalia-ctl palette`; configs in
   `matugen/core/{palette,feel}/`, usage in `noctalia/README.md`
@@ -113,6 +114,9 @@ bash ~/.dotfile/.synchronizer/.sync.sh
 constellia theme palette <wallpaper>
 constellia theme palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
 constellia theme palette --engine noctalia --from-shell
+constellia theme palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json --target terminal
+constellia theme apply kanagawa-dragon-lotus --mode dark
+constellia theme sync-noctalia
 constellia feel default
 
 # Reload consumers without rendering
@@ -211,10 +215,31 @@ Rules:
   `palette/current`. Never add its templates to a matugen config. Each producer
   owns its engine folder (`generated/matugen/`, `generated/noctalia/`), so both
   can ship a `wallpaper-based` palette without colliding, and `current` names the
-  engine that is live. A theme change in Noctalia's GUI re-renders through the
-  same path: `sync.toml` dumps the resolved palette to
-  `~/.cache/noctalia/palette.json`, and its `post_hook` runs
-  `constellia theme palette --from-shell --engine noctalia` (mode read over IPC).
+  engine that is live. A theme change in Noctalia's GUI dumps the resolved
+  palette to `~/.cache/noctalia/palette.json`, then `sync.toml`'s `post_hook`
+  runs `constellia theme sync-noctalia`: a `custom` palette whose name matches a
+  Matugen blueprint for the active mode routes external apps to Matugen; all
+  other sources keep the existing `--from-shell --engine noctalia` fallback.
+  The dispatcher never changes Noctalia's active palette, and a shared
+  non-blocking lock stops a hook fired during `theme apply` from rendering an
+  intermediate state.
+- **Source-aware ownership:** for a Matugen named theme, Matugen owns external
+  apps, Porter translates its blueprint into Noctalia's custom palette,
+  Noctalia colours its own shell, and Constellia orchestrates IPC, publication
+  and reload. `constellia theme apply <theme> --mode dark` runs Porter, Matugen,
+  IPC (`color-scheme-set custom <theme>`, `theme-mode-set <mode>`), then flips
+  `current`. Noctalia being stopped does not block rendering/publication. A
+  failed Matugen render never falls back to Noctalia for a named theme.
+- **`--target` selects rendering, not reload.** Groups (`terminal`, `syntax`,
+  `desktop`, `compositor`, `tools`, `gtk`) and individual template names come
+  from `constellia theme palette --list-targets`; consumer arguments and
+  `-N|--no-reload` remain separate. Without `--target`, full-render behaviour
+  is unchanged. Partial renders merge into a complete output of the same
+  engine/palette/variant/source hash (sidecar manifest
+  `generated/.meta/<engine>/<name>.meta`), preserving unselected files; a
+  missing or mismatched baseline is rejected instead of activating an
+  incomplete or mixed theme. Flow B's `gtk` target emits colour-only
+  `@define-color` declarations separate from the font-only feel GTK templates.
 - **Placeholder names are not shared** between flows — the same tool needs its
   own template per flow. Never assume a value exists; grep the template.
 - `~/.myenv` is the theme store **outside** this repo: this repo only renders

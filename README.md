@@ -304,9 +304,15 @@ constellia theme palette <wallpaper>
 ### Flow B — fixed palette (a named theme)
 
 ```bash
+constellia theme apply kanagawa-dragon-lotus --mode dark
 constellia theme palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json
+constellia theme palette ~/.dotfile/matugen/core/palette/kanagawa-dragon-lotus/blueprint/dark.json --target terminal
 ```
 
+- `theme apply` juga menjalankan `matugen-ctl porter <nama>` dan memilih custom
+  palette + mode di Noctalia lewat IPC; `theme palette` hanya merender/flip/reload.
+- Target render: `constellia theme palette --list-targets`, `--target <grup|nama>`
+  (bisa diulang). Tanpa `--target`, seluruh template dirender.
 - Palette: `matugen/core/palette/kanagawa-dragon-lotus/blueprint/<variant>.json`
   — hand-authored, **one file per variant**, named after the variant only
   (`dark.json`, `light.json`). The theme name comes from the directory and
@@ -341,9 +347,13 @@ noctalia-ctl palette --dry-run <wallpaper>               # engine saja, tanpa fl
 ```
 
 Ganti tema lewat GUI juga mengalir ke store yang sama: `sync.toml` mendaftarkan
-user template yang men-dump palet aktif ke `~/.cache/noctalia/palette.json`, dan
-hook-nya memanggil
-`constellia theme palette --from-shell --engine noctalia`.
+user template yang men-dump palet aktif ke `~/.cache/noctalia/palette.json`, lalu
+hook-nya memanggil `constellia theme sync-noctalia`. Bila palet aktif adalah
+`custom <nama>` dengan blueprint Matugen untuk mode aktif, aplikasi eksternal
+dirender oleh Matugen; untuk wallpaper/community/builtin/custom lain, dispatcher
+memanggil fallback `constellia theme palette --from-shell --engine noctalia`.
+Penerapan tema bernama dilakukan lewat
+`constellia theme apply <nama> --mode dark` (Porter + Matugen + IPC Noctalia).
 
 Layout store dan validasi dijelaskan di
 [`noctalia/README.md`](noctalia/README.md); flip dan reload di
