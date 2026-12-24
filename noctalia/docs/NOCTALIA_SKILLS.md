@@ -221,10 +221,14 @@ scheme and `pure_black_dark` are read from `[theme]` in
 An explicit `--mode light|dark` skips that lookup and picks
 `config.<mode>.toml` plus `--default-mode`.
 
-GUI changes take the same path: `sync.toml` renders `palette-dump.json` to
-`~/.cache/noctalia/palette.json` and its `post_hook` runs
-`constellia theme palette --from-shell --engine noctalia`, which reads the
-active mode from IPC, re-renders the store, flips `current`, and reloads.
+GUI changes hit the same store through `sync.toml`: it renders
+`palette-dump.json` to `~/.cache/noctalia/palette.json`, then its `post_hook`
+runs `constellia theme sync-noctalia` (source-aware dispatcher). If the active
+Noctalia palette is a `custom` name with a matching Matugen blueprint for the
+active mode, external apps are rendered by Matugen instead; otherwise the
+dispatcher invokes `constellia theme palette --from-shell --engine noctalia`,
+which reads the active mode from IPC, re-renders the store, flips `current`,
+and reloads. The dispatcher never changes Noctalia's active palette.
 
 Generated output is never edited by hand: change the template, then re-render.
 

@@ -15,6 +15,9 @@ Usage: matugen-ctl <command> [args...]
   feel <profile> [--wm auto|hypr|niri] [options]
                      Render the profile part owned by the active WM
                      auto (default) detects the session; --wm overrides it
+  porter <theme> [--dry-run]
+                     Render the theme's Noctalia custom palette JSON from its
+                     blueprint (dark + light merged, one matugen run)
   list               Show palettes and feel profiles
   help               This text
 
@@ -28,6 +31,8 @@ and `constellia feel` do that.
 (scheme-tonal-spot); tanpa --mode, matugen memakai dark. Blueprint menolak
 keduanya karena warnanya (dan modenya) sudah tertulis di berkas.
 `feel` passes its options through to script/feel.sh (-n/--dry-run).
+`porter` passes its options through to script/porter.sh (-n/--dry-run); it
+writes <NOCTALIA_PALETTES_DIR>/<theme>.json (default ~/.config/noctalia/palettes).
 THEME_ROOT overrides the palette store (~/.myenv/theme/palette) and FEEL_ROOT
 the feel store (~/.myenv/theme/feel).
 Exit: 0 ok, 1 render failed, 2 usage, 127 matugen is missing.
@@ -43,6 +48,7 @@ fail() {
 dir=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd -P) || exit 1
 palette=$dir/script/palette.sh
 feel=$dir/script/feel.sh
+porter=$dir/script/porter.sh
 
 # shellcheck source=script/wm.sh
 source "$dir/script/wm.sh"
@@ -60,7 +66,7 @@ case $command_name in
 esac
 
 # A copied script finds no config; fail here instead of inside matugen.
-[[ -x $palette && -x $feel ]] || fail "no script/palette.sh and script/feel.sh in $dir (install a symlink, not a copy)"
+[[ -x $palette && -x $feel && -x $porter ]] || fail "no script/palette.sh, script/feel.sh and script/porter.sh in $dir (install a symlink, not a copy)"
 
 list_palettes() {
     local cfg name variants bp
@@ -133,6 +139,10 @@ case $command_name in
             exec "$feel" "$profile" --wm "$wm" "${feel_args[@]}"
         fi
         exec "$feel" "$profile" --wm "$wm"
+        ;;
+    porter)
+        (( $# )) || fail 'porter needs a theme (see list)'
+        exec "$porter" "$@"
         ;;
     list)
         printf 'palettes:\n'

@@ -44,6 +44,9 @@ Repo rules (from `AGENTS.md`):
 - Command: `constellia theme palette <theme>/blueprint/<variant>.json` (engine: `matugen json <blueprint.json> -c <theme-config.toml> -p <store>` underneath). The JSON is exposed **at the template root**, so templates read root-level keys (`{{ accent.primary }}`, `{{ syntax.keyword }}`) — never `colors.*`, and there is no `dark.*`/`light.*` wrapper: the variant you pass is the variant you get.
 - Config: use a **separate config per theme** (`core/palette/kanagawa-dragon-lotus/config.toml`). Do NOT add fixed-theme templates to `matugen/core/palette/wallpaper-based/config.<mode>.toml`, otherwise every `matugen image` run fails because `accent.*` / `syntax.*` only exist in `json` mode.
 - Outputs: `~/.myenv/theme/palette/generated/matugen/<theme>/<tool>/…` (here: `generated/matugen/kanagawa-dragon-lotus/nvim/`).
+- Noctalia custom palette: `matugen-ctl porter <theme>` merges `blueprint/dark.json` and `blueprint/light.json` into `{dark, light}`, then runs one `matugen json` with `core/palette/<theme>/porter/config.toml` (template `porter/noctalia-palette.json`, keys `dark.*`/`light.*`) and writes `~/.config/noctalia/palettes/<theme>.json`. Do not add that template to the normal `config.toml` (root-level keys only).
+- Ownership: for a named Matugen theme, Matugen renders external apps; Noctalia only colours its own shell from Porter's custom palette. `constellia theme apply <theme> --mode dark` orchestrates Porter + Matugen + Noctalia IPC, and `constellia theme sync-noctalia` routes an active Noctalia `custom <theme>` with a matching blueprint back to Matugen (all other sources use the existing Noctalia `--from-shell` renderer).
+- Targeted rendering: `--target <name>` (repeatable) filters `[templates.*]` sections to selected templates; `constellia theme palette --list-targets` lists groups (`terminal`, `syntax`, `desktop`, `compositor`, `tools`, `gtk`) and individual template names. Partial renders merge into an existing complete output of the same source/variant (tracked in `generated/.meta/<engine>/<name>.meta`), preserving unselected files; a missing or mismatched baseline is rejected instead of activating a half-written theme.
 
 ### Engine facts verified on this machine (matugen 4.2.0)
 - `matugen json <file> -c <cfg>` needs no source color. `-m dark|light` is irrelevant here: the variant comes from which blueprint file you pass.
@@ -622,6 +625,16 @@ Template `gtk-colors.css` (libadwaita named colors):
 @define-color sidebar_bg_color {{ colors.surface_container_low.default.hex }};
 @define-color sidebar_fg_color {{ colors.on_surface.default.hex }};
 ```
+
+**In this repo (Flow B):** `kanagawa-dragon-lotus/template/gtk-colors.css`
+outputs `gtk/colors.css` with root blueprint keys (e.g. `{{ background }}`,
+`{{ accent.primary }}`) and is selectable via `--target gtk` /
+`constellia theme palette --list-targets`. `core/feel/template/apps/gtk3.css`
+and `gtk4.css` only declare font families — they are **not** colour templates.
+GTK3/4 user stylesheets (`~/.config/gtk-3.0/gtk.css`,
+`~/.config/gtk-4.0/gtk.css`) remain user-owned; wire the generated file in by
+import or symlink if desired. This target does not replace the full ~304-variable
+Kanagawa GTK theme, and libadwaita can still override some named colours.
 
 ### 6.6 rofi
 

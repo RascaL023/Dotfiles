@@ -2,6 +2,10 @@
 
 set -u
 
+script_dir=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd -P)
+# shellcheck source=lib.sh
+source "$script_dir/lib.sh"
+
 ipc_timeout_s=${NOCTALIA_IPC_TIMEOUT:-5}
 root=${HOME}/.dotfile/noctalia
 engine=noctalia
@@ -25,6 +29,17 @@ scheme=""
 mode=""
 pure_black=""
 source_path=""
+targets=()
+work=''
+
+targets_csv() {
+    local item acc=''
+    for item in "$@"; do
+        [[ ,$acc, == *,"$item",* ]] && continue
+        acc="${acc:+$acc,}$item"
+    done
+    printf '%s' "$acc"
+}
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
@@ -75,9 +90,11 @@ pure_black_enabled() {
 usage() {
     printf 'usage: noctalia-ctl palette <wallpaper|palette.json> [options]\n\n'
     printf 'options: -n/--dry-run, -s/--scheme <name>, -m/--mode <light|dark>,\n'
-    printf '         -b/--pure-black, --schemes, --from-shell, -h/--help\n'
+    printf '         -b/--pure-black, --target <nama>, --schemes, --from-shell, -h/--help\n'
     printf 'Renders into generated/noctalia/wallpaper-based and stops;\n'
-    printf '`constellia theme palette --engine noctalia` flips current and reloads.\n\n'
+    printf '`constellia theme palette --engine noctalia` flips current and reloads.\n'
+    printf 'Without --target it rebuilds the whole palette; with --target it merges\n'
+    printf 'selected outputs into an existing complete output of the same source/mode.\n\n'
     printf 'See %s/README.md for palette sources and the store layout.\n' "$root"
 }
 
@@ -127,8 +144,9 @@ render_palette() {
 # the config is copied into the staging directory, and the folder is moved into
 # place only after it validates.
 render() {
-    local src=$1 palette_json out tmp palette_mode
+    local src=$1 palette_json out tmp palette_mode hash meta work rel item
     local -a cmd
+    local -a selected=("${targets[@]}")
     if [[ ! -f $src ]]; then
         if (( from_shell )) && [[ $src == "$dump" ]]; then
             fail "palet GUI belum ada: $dump"
@@ -158,9 +176,24 @@ render() {
         return 1
     fi
 
+    local -a known
+    mapfile -t known < <(config_template_names "$render_cfg")
+    for rel in "${selected[@]}"; do
+        local found=0
+        for item in "${known[@]}"; do
+            [[ $item == "$rel" ]] && { found=1; break; }
+        done
+        if (( ! found )); then
+            fail "target tidak ada di config $palette_mode: $rel"
+            return 2
+        fi
+    done
+
     out=$generated/$engine/$palette
     tmp=$generated/$engine/.$palette.tmp
+    meta=$generated/.meta/$engine/$palette.meta
     if (( dry_run )); then
+        (( ${#selected[@]} )) && printf '[dry]  targets: %s\n' "$(targets_csv "${selected[@]}")"
         if [[ $src == *.json ]]; then
             printf '[dry]  render %s/%s: noctalia theme --theme-json %s -c %s (cwd %s, mode %s)\n' \
                 "$engine" "$palette" "$src" "$render_cfg" "$tmp" "$palette_mode"
@@ -172,38 +205,83 @@ render() {
         return 0
     fi
 
-    rm -rf "$tmp"
-    mkdir -p "$tmp"
-    cp "$render_cfg" "$tmp/config.toml"
+    mkdir -p -- "$generated/$engine" || return 1
+    palette_lock_acquire "$generated/.palette.lock" || return 1
+    work=''
+    trap 'render_exit_cleanup "$work"' EXIT
+    work=$(mktemp -d "$generated/$engine/.$palette.work-XXXXXX") || return 1
+    hash=$(palette_source_hash "$src" "$render_cfg" "$palette_mode|$scheme|${pure_black:-}") || return 1
+
+    if (( ${#selected[@]} )); then
+        check_baseline "$out" "$meta" "$palette_mode" "$hash" || return 1
+    fi
+
+    stage "$tmp" || return 1
+    if (( ${#selected[@]} )); then
+        cp -a -- "$out/." "$tmp/" || { rm -rf -- "$tmp"; return 1; }
+    fi
+
+    if (( ${#selected[@]} )); then
+        filter_config "$render_cfg" "$tmp/config.toml" "${selected[@]}" || {
+            fail "gagal menyiapkan config bertarget: $render_cfg"
+            rm -rf -- "$tmp"
+            return 1
+        }
+        while IFS= read -r rel; do
+            [[ -n $rel && $rel != ../* && $rel != */../* ]] || continue
+            rm -f -- "$tmp/$rel"
+        done < <(config_output_paths "$tmp/config.toml")
+    else
+        cp "$render_cfg" "$tmp/config.toml" || { rm -rf -- "$tmp"; return 1; }
+    fi
 
     if [[ $src == *.json ]]; then
         palette_json=$src
     else
-        palette_json=$tmp/palette.json
-        render_palette "$src" "$palette_json" || { rm -rf "$tmp"; return 1; }
+        palette_json=$work/palette.json
+        render_palette "$src" "$palette_json" || { rm -rf -- "$tmp"; return 1; }
     fi
 
     cmd=(noctalia theme --theme-json "$palette_json" -c ./config.toml --default-mode "$palette_mode")
     if ! ( cd "$tmp" && "${cmd[@]}" ); then
         fail "noctalia gagal merender; $out tidak diubah"
-        rm -rf "$tmp"
+        rm -rf -- "$tmp"
         return 1
     fi
     rm -f "$tmp/config.toml"
 
     if ! validate "$tmp"; then
         fail "$out tidak diubah"
-        rm -rf "$tmp"
+        rm -rf -- "$tmp"
         return 1
     fi
 
-    rm -rf "$out"
-    mv "$tmp" "$out"
+    local targets_list='' old_targets=''
+    if (( ${#selected[@]} )); then
+        old_targets=$(manifest_get "$meta" targets || :)
+        for item in ${old_targets//,/ } "${selected[@]}"; do
+            [[ -n $item ]] || continue
+            case ",$targets_list," in
+                *,"$item",*) ;;
+                *) targets_list="${targets_list:+$targets_list,}$item" ;;
+            esac
+        done
+    else
+        targets_list=$(config_template_names "$render_cfg" | paste -sd, -)
+    fi
+
+    if ! publish_palette "$tmp" "$out" "$engine" "$palette" "$palette_mode" \
+        "$src" "$render_cfg" "$targets_list" "$hash"; then
+        fail "$out tidak diubah"
+        return 1
+    fi
+    (( ${#selected[@]} )) && palette_mode="$palette_mode (targets $(targets_csv "${selected[@]}"))"
     ok "$engine/$palette: $(find "$out" -type f | wc -l) berkas (mode $palette_mode), generated/$engine/$palette"
 }
 
 main() {
-    local arg
+    local arg value
+    local -a parts
     while (( $# )); do
         arg=$1
         shift
@@ -241,6 +319,24 @@ main() {
                 ;;
             --schemes) printf '%s\n' "${schemes[@]}"; return 0 ;;
             -b|--pure-black) pure_black=true ;;
+            --target)
+                if (( ! $# )) || [[ -z $1 ]]; then
+                    fail "--target butuh nama template"
+                    return 2
+                fi
+                IFS=, read -ra parts <<< "$1"
+                targets+=("${parts[@]}")
+                shift
+                ;;
+            --target=*)
+                value=${arg#*=}
+                if [[ -z $value ]]; then
+                    fail "--target butuh nama template"
+                    return 2
+                fi
+                IFS=, read -ra parts <<< "$value"
+                targets+=("${parts[@]}")
+                ;;
             --from-shell) from_shell=1 ;;
             -h|--help) usage; return 0 ;;
             -*)

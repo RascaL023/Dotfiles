@@ -1,0 +1,94 @@
+{
+  "dark": {
+    "mPrimary": "{{ dark.accent.primary }}",
+    "mOnPrimary": "{{ dark.accent.on_primary }}",
+    "mSecondary": "{{ dark.accent.secondary }}",
+    "mOnSecondary": "{{ dark.accent.on_secondary }}",
+    "mTertiary": "{{ dark.accent.tertiary }}",
+    "mOnTertiary": "{{ dark.accent.on_tertiary }}",
+    "mError": "{{ dark.status.error }}",
+    "mOnError": "{{ dark.accent.on_primary }}",
+    "mSurface": "{{ dark.background }}",
+    "mOnSurface": "{{ dark.foreground }}",
+    "mSurfaceVariant": "{{ dark.surface.medium }}",
+    "mOnSurfaceVariant": "{{ dark.text.muted }}",
+    "mOutline": "{{ dark.border.medium }}",
+    "mShadow": "{{ dark.effect.shadow }}",
+    "mHover": "{{ dark.accent.tertiary }}",
+    "mOnHover": "{{ dark.accent.on_tertiary }}",
+    "terminal": {
+      "normal": {
+        "black": "{{ dark.color0 }}",
+        "red": "{{ dark.color1 }}",
+        "green": "{{ dark.color2 }}",
+        "yellow": "{{ dark.color3 }}",
+        "blue": "{{ dark.color4 }}",
+        "magenta": "{{ dark.color5 }}",
+        "cyan": "{{ dark.color6 }}",
+        "white": "{{ dark.color7 }}"
+      },
+      "bright": {
+        "black": "{{ dark.color8 }}",
+        "red": "{{ dark.color9 }}",
+        "green": "{{ dark.color10 }}",
+        "yellow": "{{ dark.color11 }}",
+        "blue": "{{ dark.color12 }}",
+        "magenta": "{{ dark.color13 }}",
+        "cyan": "{{ dark.color14 }}",
+        "white": "{{ dark.color15 }}"
+      },
+      "foreground": "{{ dark.foreground }}",
+      "background": "{{ dark.background }}",
+      "cursor": "{{ dark.cursor }}",
+      "cursorText": "{{ dark.background }}",
+      "selectionFg": "{{ dark.accent.on_primary_container }}",
+      "selectionBg": "{{ dark.accent.primary_container }}"
+    }
+  },
+  "light": {
+    "mPrimary": "{{ light.accent.primary }}",
+    "mOnPrimary": "{{ light.accent.on_primary }}",
+    "mSecondary": "{{ light.accent.secondary }}",
+    "mOnSecondary": "{{ light.accent.on_secondary }}",
+    "mTertiary": "{{ light.accent.tertiary }}",
+    "mOnTertiary": "{{ light.accent.on_tertiary }}",
+    "mError": "{{ light.status.error }}",
+    "mOnError": "{{ light.accent.on_primary }}",
+    "mSurface": "{{ light.background }}",
+    "mOnSurface": "{{ light.foreground }}",
+    "mSurfaceVariant": "{{ light.surface.medium }}",
+    "mOnSurfaceVariant": "{{ light.text.muted }}",
+    "mOutline": "{{ light.border.medium }}",
+    "mShadow": "{{ light.effect.shadow }}",
+    "mHover": "{{ light.accent.tertiary }}",
+    "mOnHover": "{{ light.accent.on_tertiary }}",
+    "terminal": {
+      "normal": {
+        "black": "{{ light.color0 }}",
+        "red": "{{ light.color1 }}",
+        "green": "{{ light.color2 }}",
+        "yellow": "{{ light.color3 }}",
+        "blue": "{{ light.color4 }}",
+        "magenta": "{{ light.color5 }}",
+        "cyan": "{{ light.color6 }}",
+        "white": "{{ light.color7 }}"
+      },
+      "bright": {
+        "black": "{{ light.color8 }}",
+        "red": "{{ light.color9 }}",
+        "green": "{{ light.color10 }}",
+        "yellow": "{{ light.color11 }}",
+        "blue": "{{ light.color12 }}",
+        "magenta": "{{ light.color13 }}",
+        "cyan": "{{ light.color14 }}",
+        "white": "{{ light.color15 }}"
+      },
+      "foreground": "{{ light.foreground }}",
+      "background": "{{ light.background }}",
+      "cursor": "{{ light.cursor }}",
+      "cursorText": "{{ light.background }}",
+      "selectionFg": "{{ light.accent.on_primary_container }}",
+      "selectionBg": "{{ light.accent.primary_container }}"
+    }
+  }
+}

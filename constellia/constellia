@@ -37,6 +37,11 @@ Usage: constellia <capability> <verb> [args...]
   osd volume|mic|brightness        Report the value only (brightness: atlanta only)
   theme palette [source] [options] Render, flip current, reload consumers
                      --engine matugen|noctalia  renderer (default: matugen)
+                     --target <grup|template>   render only selected templates
+                     --list-targets             list render target groups
+  theme apply <theme> --mode dark|light
+                                   Apply a named Matugen theme: Porter, IPC, flip
+  theme sync-noctalia              Route active Noctalia palette to its renderer
   theme status [--json]            Engine, palette, variant and feel
   feel <profile>                   matugen feel profile on both shells
 
