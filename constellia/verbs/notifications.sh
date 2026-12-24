@@ -36,6 +36,8 @@ case $verb in
     *) fail "unknown notifications verb: $verb (toggle, dnd, clear)" ;;
 esac
 
+no_shell_guard "$shell" "$capability $verb"
+
 if [[ $shell == atlanta ]]; then
     case $verb in
         toggle) run_backend swaync-client -t ;;

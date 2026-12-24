@@ -35,6 +35,8 @@ case $verb in
     *) fail "unknown osd verb: $verb (volume, mic, brightness)" ;;
 esac
 
+no_shell_guard "$shell" "$capability $verb"
+
 case $shell in
     atlanta) run_backend atlanta osd "$verb" ;;
     noctalia)

@@ -42,6 +42,8 @@ case $verb in
     lock|dpms) require_wm "session $verb" ;;
 esac
 
+no_shell_guard "$shell" "$capability $verb"
+
 if [[ $shell == atlanta ]]; then
     run_backend atlanta session "$verb" "$@"
 fi

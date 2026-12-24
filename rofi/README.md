@@ -24,7 +24,7 @@ untuk launcher aplikasi dan perintah. Opsi Rofi tambahan diletakkan setelahnya.
 | `run [apps\|orbit]` | Launcher perintah, mode `run` | Rofi menjalankan perintah |
 | `window` | Layout aplikasi, mode bawaan `window` | Rofi memilih jendela |
 | `toggle [apps\|orbit]` | Launcher dengan style yang dipilih | Buka/tutup launcher tersebut |
-| `shell` | Dua kartu: Noctalia / Atlanta | Nama pilihan ke stdout |
+| `shell` | Tiga kartu: Noctalia / Atlanta / Bare | Nama pilihan ke stdout |
 | `menu` | Daftar teks dari stdin, satu kolom | Pilihan atau input bebas ke stdout |
 | `wallpaper [-d DIR]` | Galeri fullscreen; baris dari stdin atau gambar di DIR | Nama pilihan, atau path absolut dengan `-d` |
 | `password` | Prompt input, stdin dikosongkan | Teks yang diketik ke stdout |
@@ -83,7 +83,7 @@ rofi/
 │   ├── list.rasi             # menu teks satu kolom
 │   ├── prompt.rasi           # input password tanpa daftar pilihan
 │   ├── orbit.rasi            # launcher dengan panel samping
-│   ├── shell-select.rasi     # pemilih dua shell di tengah layar
+│   ├── shell-select.rasi     # pemilih tiga shell di tengah layar
 │   ├── wallpaper.rasi        # galeri fullscreen
 │   └── theme.rasi            # alias kompatibilitas untuk list.rasi
 └── tests/test_rofi_ctl.py    # kontrak argumen, stdin/stdout, status, dan toggle
@@ -107,11 +107,11 @@ ditutup oleh toggle launcher.
 
 ## Data dan backend
 
-`rofi-ctl shell` menyediakan pilihan Noctalia / Atlanta, lalu mencetak hasil.
-Skrip ini tetap murni presentasi: tidak ada backend pergantian shell dan tidak
-ada indikator shell aktif di dalamnya. Aksi dan sorotan kartu aktif dimiliki
+`rofi-ctl shell` menyediakan pilihan Noctalia / Atlanta / Bare, lalu mencetak
+hasil. Skrip ini tetap murni presentasi: tidak ada backend pergantian shell dan
+tidak ada indikator shell aktif di dalamnya. Aksi dan sorotan kartu aktif dimiliki
 pemanggil — `constellia shell select` menjalankan `rofi-ctl shell
--selected-row <0|1>` lalu memetakan hasilnya ke `constellia shell switch`.
+-selected-row <0|1|2>` lalu memetakan hasilnya ke `constellia shell switch`.
 Karena `rofi-ctl` meneruskan opsi Rofi tambahan, `-selected-row` bekerja tanpa
 perubahan di wrapper ini.
 

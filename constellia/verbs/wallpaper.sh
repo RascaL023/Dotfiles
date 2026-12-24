@@ -30,6 +30,8 @@ case $verb in
     *) fail "unknown wallpaper verb: $verb (set, next, prev, random, pick, status)" ;;
 esac
 
+no_shell_guard "$shell" "$capability $verb"
+
 if [[ $shell == atlanta ]]; then
     run_backend atlanta wallpaper "$verb" "$@"
 fi

@@ -36,6 +36,8 @@ case $verb in
     *) fail "unknown screenshot verb: $verb (region, screen, window, annotate)" ;;
 esac
 
+no_shell_guard "$shell" "$capability $verb"
+
 if [[ $shell == atlanta ]]; then
     [[ $verb == annotate ]] && unsupported
     if [[ -n ${CONSTELLIA_SCREENSHOT_DIR:-} ]]; then

@@ -2,7 +2,9 @@
 # Nothing else is copied (wallpaper and bar belong to atlanta).
 #
 # A missing shell file is atlanta: without constellia, this repo starts the
-# atlanta stack. An unknown value is also atlanta, and report.sh flags it.
+# atlanta stack. `none` is the bare-WM choice: no stack starts, and every
+# shell capability exits 3. An unknown value is also atlanta, and report.sh
+# flags it.
 
 constellia_state=${CONSTELLIA_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/constellia}
 constellia_shell_dir=$constellia_state/shell
@@ -13,7 +15,7 @@ feel_store=${FEEL_ROOT:-$HOME/.myenv/theme/feel}
 
 shell_valid() {
     case $1 in
-        atlanta|noctalia) return 0 ;;
+        atlanta|noctalia|none) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -38,6 +40,15 @@ shell_effective() {
 
 shell_get() {
     shell_effective "${CONSTELLIA_WM:-unknown}"
+}
+
+# Exit 3 when the WM records `none`: no shell owns the surface.
+# Usage: no_shell_guard <shell> <label>
+no_shell_guard() {
+    local shell=$1 label=$2
+    [[ $shell == none ]] || return 0
+    printf 'constellia: %s is not supported on the none shell\n' "$label" >&2
+    exit 3
 }
 
 # Prints a warning only when the file exists and holds an unknown value.

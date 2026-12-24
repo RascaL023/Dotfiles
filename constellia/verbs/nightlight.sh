@@ -38,6 +38,7 @@ case $verb in
 esac
 
 require_wm "nightlight $verb"
+no_shell_guard "$shell" "$capability $verb"
 [[ $shell == atlanta ]] && run_backend atlanta nightlight "$verb" "$@"
 [[ $verb == status ]] && unsupported
 run_backend noctalia msg nightlight-force-toggle

@@ -410,6 +410,14 @@ class ConstelliaTests(unittest.TestCase):
             with self.subTest(args=args):
                 self.assert_unsupported("atlanta", *args)
 
+    def test_every_shell_capability_is_unsupported_on_none(self):
+        cases = {args for args, _ in A_ROUTES + N_ROUTES}
+        cases |= set(UNSUPPORTED_ON_ATLANTA) | set(UNSUPPORTED_ON_NOCTALIA)
+        cases.add(("color", "pick"))
+        for args in sorted(cases):
+            with self.subTest(args=args):
+                self.assert_unsupported("none", *args)
+
     def test_noctalia_idle_toggle_enables_every_behavior(self):
         self.set_shell("noctalia")
         self.reset()
@@ -514,6 +522,14 @@ class ConstelliaTests(unittest.TestCase):
         self.assertEqual(self.shell_state("niri").read_text().strip(), "noctalia")
         self.assertEqual(self.shell_state("hypr").read_text().strip(), "atlanta")
 
+    def test_shell_use_none_writes_only_the_current_wm(self):
+        result = self.call("shell", "use", "none")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shell_state().read_text().strip(), "none")
+        self.assertFalse(self.shell_state("niri").exists())
+        self.assertIn("shell hypr: none", result.stdout)
+        self.assertEqual(self.calls(), [])
+
     def test_shell_use_rejects_an_unknown_shell(self):
         result = self.call("shell", "use", "sway")
         self.assertEqual(result.returncode, 2)
@@ -552,6 +568,30 @@ class ConstelliaTests(unittest.TestCase):
         result = self.call("status")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("drift: hypr says atlanta, live is noctalia", result.stdout)
+
+    def test_status_none_with_no_live_shell_has_no_drift(self):
+        self.set_shell("none")
+        result = self.call("status")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("hypr=none", result.stdout)
+        self.assertNotIn("drift:", result.stdout)
+
+    def test_status_reports_drift_when_none_is_recorded_but_a_stack_is_alive(self):
+        self.set_shell("none")
+        self.live("eww")
+        result = self.call("status")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("drift: hypr says none, live is atlanta", result.stdout)
+
+    def test_status_json_accepts_none(self):
+        self.set_shell("none")
+        result = self.call("status", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["shell"], "none")
+        self.assertEqual(payload["live"], "none")
+        self.assertFalse(payload["drift"])
+        self.assertEqual(payload["invalid"], {"hypr": None, "niri": None})
 
     def test_status_json_is_valid(self):
         self.set_shell("noctalia")
@@ -721,6 +761,54 @@ class ConstelliaTests(unittest.TestCase):
                          [["-d"], ["msg", "status"]])
         self.assertEqual(self.shell_state().read_text().strip(), "noctalia")
 
+    def test_switch_to_none_stops_both_stacks_and_records_none(self):
+        self.set_shell("atlanta")
+        self.live("noctalia")
+        self.reset()
+        result = self.call("shell", "switch", "none")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shell_state().read_text().strip(), "none")
+        sequence = [row["name"] for row in self.calls() if row["name"] != "pgrep"]
+        self.assertEqual(sequence, ["atlanta", "pkill"])
+        self.assertEqual(self.calls("atlanta")[0]["argv"], ["stop"])
+        self.assertEqual(self.calls("pkill")[0]["argv"],
+                         ["-TERM", "-f", "(^|/)noctalia$"])
+
+    def test_switch_to_none_without_noctalia_stops_atlanta_only(self):
+        self.set_shell("atlanta")
+        self.reset()
+        result = self.call("shell", "switch", "none")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shell_state().read_text().strip(), "none")
+        self.assertEqual([row["argv"] for row in self.calls("atlanta")],
+                         [["stop"]])
+        self.assertFalse(self.calls("pkill"))
+
+    def test_switch_to_none_keeps_state_when_atlanta_stop_fails(self):
+        self.set_shell("atlanta")
+        self.reset()
+        result = self.call("shell", "switch", "none",
+                           MOCK_ATLANTA_STOP_EXIT="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("nothing else was changed", result.stderr)
+        self.assertEqual([row["argv"] for row in self.calls("atlanta")],
+                         [["stop"]])
+        self.assertFalse(self.calls("pkill"))
+        self.assertEqual(self.shell_state().read_text().strip(), "atlanta")
+
+    def test_switch_to_none_rolls_back_when_noctalia_will_not_stop(self):
+        self.set_shell("atlanta")
+        self.live("noctalia")
+        self.reset()
+        result = self.call("shell", "switch", "none",
+                           MOCK_PKILL_IGNORE_TERM="1",
+                           MOCK_PKILL_IGNORE_KILL="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("state not written", result.stderr)
+        self.assertEqual(self.shell_state().read_text().strip(), "atlanta")
+        self.assertEqual([row["argv"] for row in self.calls("atlanta")],
+                         [["stop"], ["start"]])
+
     def test_switch_does_not_touch_the_other_wm(self):
         self.set_shell("atlanta", "hypr")
         self.set_shell("atlanta", "niri")
@@ -766,6 +854,33 @@ class ConstelliaTests(unittest.TestCase):
                            MOCK_ROFI_CTL_SHELL_OUT="Atlanta")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.shell_state().read_text().strip(), "atlanta")
+
+    def test_shell_select_switches_to_the_bare_card(self):
+        self.set_shell("atlanta")
+        self.reset()
+        result = self.call("shell", "select",
+                           MOCK_ROFI_CTL_SHELL_OUT="Bare")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shell_state().read_text().strip(), "none")
+        self.assertEqual([row["argv"] for row in self.calls("rofi-ctl")],
+                         [["shell", "-selected-row", "1"]])
+        self.assertEqual([row["argv"] for row in self.calls("atlanta")],
+                         [["stop"]])
+
+    def test_shell_select_accepts_the_none_label(self):
+        self.set_shell("atlanta")
+        self.reset()
+        result = self.call("shell", "select",
+                           MOCK_ROFI_CTL_SHELL_OUT="None")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shell_state().read_text().strip(), "none")
+
+    def test_shell_select_highlights_the_bare_row_when_none_is_recorded(self):
+        self.set_shell("none")
+        self.reset()
+        result = self.call("--dry-run", "shell", "select")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[dry] rofi-ctl shell -selected-row 2", result.stdout)
 
     def test_shell_select_cancel_changes_nothing(self):
         self.set_shell("atlanta")
@@ -870,6 +985,23 @@ class ConstelliaTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.shell_state().exists())
 
+    def test_shell_start_on_none_starts_nothing(self):
+        self.set_shell("none")
+        self.reset()
+        result = self.call("shell", "start")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no shell started", result.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.shell_state().read_text().strip(), "none")
+
+    def test_shell_stop_on_none_stops_nothing(self):
+        self.set_shell("none")
+        self.reset()
+        result = self.call("shell", "stop")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no shell stopped", result.stdout)
+        self.assertEqual(self.calls(), [])
+
     def test_shell_stop_stops_noctalia_without_writing_state(self):
         self.set_shell("noctalia")
         self.live("noctalia")
@@ -926,6 +1058,17 @@ class ConstelliaTests(unittest.TestCase):
         self.assertEqual(self.calls(), [])
         self.assertEqual(self.shell_state().read_text().strip(), "atlanta")
 
+    def test_dry_run_switch_to_none_prints_the_plan_and_keeps_state(self):
+        self.set_shell("atlanta")
+        self.reset()
+        result = self.call("--dry-run", "shell", "switch", "none")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[dry] atlanta stop", result.stdout)
+        self.assertIn("[dry] pkill -TERM -f (^|/)noctalia$", result.stdout)
+        self.assertIn("=none", result.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.shell_state().read_text().strip(), "atlanta")
+
     # --- Doctor and resolution ---------------------------------------------
 
     def test_doctor_lists_the_resolved_backends_and_session(self):
@@ -951,6 +1094,15 @@ class ConstelliaTests(unittest.TestCase):
                          str(self.binaries / "noctalia-ctl"))
         self.assertEqual(payload["backends"]["matugen-ctl"],
                          str(self.binaries / "matugen-ctl"))
+
+    def test_doctor_reports_none(self):
+        self.set_shell("none")
+        result = self.call("doctor", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["shell"], "none")
+        text = self.call("doctor")
+        self.assertEqual(text.returncode, 0, text.stderr)
+        self.assertRegex(text.stdout, r"shell\s+none")
 
     # --- Theme and feel -----------------------------------------------------
 
@@ -1183,6 +1335,25 @@ class ConstelliaTests(unittest.TestCase):
         self.assertIn("[dry] flip generated/matugen/wallpaper-based", result.stdout)
         self.assertEqual(self.calls(), [])
         self.assertFalse(self.theme_state().exists())
+
+    def test_theme_and_feel_keep_working_under_none(self):
+        self.set_shell("none")
+        target = self.theme_root / "generated" / "matugen" / "wallpaper-based"
+        target.mkdir(parents=True)
+        self.reset()
+        result = self.call("theme", "palette", "/tmp/wall.png", "-N")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([row["argv"] for row in self.calls("matugen-ctl")],
+                         [["palette", "/tmp/wall.png"]])
+        self.assertEqual((self.theme_root / "current").resolve(), target.resolve())
+        feel = self.feel_root / "generated" / "default"
+        feel.mkdir(parents=True)
+        self.reset()
+        result = self.call("feel", "default", "-N")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([row["argv"] for row in self.calls("matugen-ctl")],
+                         [["feel", "default", "--wm", "hypr"]])
+        self.assertEqual((self.feel_root / "current").resolve(), feel.resolve())
 
     def test_feel_is_rendered_by_matugen_then_flipped_by_constellia(self):
         for shell in ("atlanta", "noctalia"):

@@ -110,4 +110,4 @@ complete -c constellia -n '__fish_seen_subcommand_from feel' \
     -s n -l dry-run -d 'Print the plan, change nothing'
 complete -c constellia -n '__fish_seen_subcommand_from shell' -a 'use select switch start stop status'
 complete -c constellia -n '__fish_seen_subcommand_from shell; and __fish_seen_subcommand_from use switch' \
-    -a 'noctalia atlanta'
+    -a 'noctalia atlanta none'

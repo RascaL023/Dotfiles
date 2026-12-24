@@ -40,9 +40,10 @@ Usage: constellia <capability> <verb> [args...]
   theme status [--json]            Engine, palette, variant and feel
   feel <profile>                   matugen feel profile on both shells
 
-  shell use <noctalia|atlanta>     Choose the shell for this WM, next session
+  shell use <noctalia|atlanta|none>  Choose the shell for this WM, next session
+  shell use none                   Pure WM: record no shell, start nothing
   shell select                     Pick a shell with rofi, then switch to it
-  shell switch <noctalia|atlanta>  Stop the other stack, start this one, save it
+  shell switch <noctalia|atlanta|none>  Stop the other stack, start this one, save it
   shell start|stop                 Act on the shell already recorded
   shell status                     Shell per WM
   status                           Shell per WM, with drift

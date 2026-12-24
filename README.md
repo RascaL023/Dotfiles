@@ -117,26 +117,28 @@ symlink saat reload; gateway me-repaint bila skin aktifnya `constellia`.
 
 ## Shell selection (constellia)
 
-[`constellia/`](constellia) answers one question per compositor — atlanta or
-Noctalia — then routes launcher, notifications, bar, screenshot, session, idle,
-nightlight, wallpaper, volume, mic, brightness, OSD, theme and feel to that
-shell. It is a router too: no daemon, and no state beyond which shell is
-recorded for each WM.
+[`constellia/`](constellia) answers one question per compositor — atlanta,
+Noctalia, or `none` for a bare WM — then routes launcher, notifications, bar,
+screenshot, session, idle, nightlight, wallpaper, volume, mic, brightness, OSD,
+theme and feel to that shell. It is a router too: no daemon, and no state beyond
+which shell is recorded for each WM.
 
 ```bash
 constellia shell status              # recorded shell for hypr and niri
 constellia shell select              # rofi card, then switch to the choice
 constellia shell switch noctalia     # stop atlanta, start noctalia, record it
+constellia shell switch none         # stop both, record none (bare WM)
 constellia shell start|stop          # act on the recorded shell
 constellia notifications toggle      # routed to the recorded shell
 constellia doctor                    # backend paths and the session
 ```
 
-State lives in `~/.local/state/constellia/shell/<wm>`: one line, `atlanta` or
-`noctalia`, and a missing file means atlanta. `switch` checks and hands over
-`org.freedesktop.Notifications` before writing state, and a failed switch
-restores the shell it started from. `shell start` refuses to start a second
-stack while the other shell is alive.
+State lives in `~/.local/state/constellia/shell/<wm>`: one line, `atlanta`,
+`noctalia` or `none`, and a missing file means atlanta. `switch` checks and
+hands over `org.freedesktop.Notifications` before writing state, and a failed
+switch restores the shell it started from. `shell start` refuses to start a
+second stack while the other shell is alive. With `none`, `shell start` starts
+nothing and every shell capability exits `3`; `theme` and `feel` keep working.
 
 Autostart in both compositors calls `constellia shell start`
 (`hypr/config/core/autostart.lua`, `niri/conf/core/autostart.kdl`), so a new

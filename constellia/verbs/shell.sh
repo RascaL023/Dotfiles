@@ -38,8 +38,8 @@ esac
 
 shell_use() {
     local target=${1:-}
-    (( $# == 1 )) || fail 'shell use needs exactly one shell (noctalia, atlanta)'
-    shell_valid "$target" || fail "unknown shell: $target (noctalia, atlanta)"
+    (( $# == 1 )) || fail 'shell use needs exactly one shell (noctalia, atlanta, none)'
+    shell_valid "$target" || fail "unknown shell: $target (noctalia, atlanta, none)"
     require_wm 'shell use'
     shell_save "$target" || runtime_fail "cannot write state in $constellia_shell_dir"
     printf 'shell %s: %s\n' "$CONSTELLIA_WM" "$target"
@@ -56,6 +56,10 @@ plan_switch() {
         atlanta)
             dry_print pkill -TERM -f "$noctalia_pattern"
             dry_print atlanta start
+            ;;
+        none)
+            dry_print atlanta stop
+            dry_print pkill -TERM -f "$noctalia_pattern"
             ;;
     esac
     dry_print write "$constellia_shell_dir/${CONSTELLIA_WM}=$1"
@@ -144,6 +148,22 @@ switch_to_atlanta() {
     fi
 }
 
+# `none` leaves the session with no shell stack. Stop both so a hybrid session
+# is cleaned up too, and keep state unchanged unless both are gone.
+switch_to_none() {
+    local previous=$1
+    stop_atlanta
+    if ! stop_noctalia; then
+        printf 'constellia: noctalia did not stop; state not written\n' >&2
+        if [[ $previous == noctalia ]]; then
+            restore_noctalia
+        else
+            restore_atlanta
+        fi
+        exit 1
+    fi
+}
+
 # Shared by `switch` and `select`: prove the target, then write state last.
 shell_switch() {
     local target=$1 current
@@ -159,6 +179,7 @@ shell_switch() {
     case $target in
         noctalia) switch_to_noctalia ;;
         atlanta) switch_to_atlanta ;;
+        none) switch_to_none "$current" ;;
     esac
     shell_save "$target" || runtime_fail "cannot write state in $constellia_shell_dir"
     printf 'shell %s: %s\n' "$CONSTELLIA_WM" "$target"
@@ -170,7 +191,10 @@ shell_select() {
     local choice target row=0 rofi status
     (( $# == 0 )) || fail 'shell select takes no arguments'
     require_wm 'shell select'
-    [[ $(shell_get) == atlanta ]] && row=1
+    case $(shell_get) in
+        atlanta) row=1 ;;
+        none) row=2 ;;
+    esac
     if (( CONSTELLIA_DRY_RUN )); then
         dry_print rofi-ctl shell -selected-row "$row"
         return 0
@@ -186,8 +210,9 @@ shell_select() {
         # `Native` is accepted so an older card label keeps working.
         Noctalia|noctalia)      target=noctalia ;;
         Native|Atlanta|atlanta) target=atlanta ;;
+        Bare|None|none)         target=none ;;
         '')                     exit 0 ;;
-        *)                      fail "unknown shell choice: $choice (Noctalia, Atlanta)" ;;
+        *)                      fail "unknown shell choice: $choice (Noctalia, Atlanta, Bare)" ;;
     esac
     shell_switch "$target"
 }
@@ -221,6 +246,9 @@ shell_start() {
                 exit 1
             fi
             ;;
+        none)
+            printf 'shell %s is none; no shell started\n' "$CONSTELLIA_WM"
+            ;;
     esac
 }
 
@@ -231,6 +259,7 @@ shell_stop() {
     case $current in
         atlanta) invoke atlanta stop ;;
         noctalia) stop_noctalia ;;
+        none) printf 'shell %s is none; no shell stopped\n' "$CONSTELLIA_WM" ;;
     esac
 }
 
@@ -246,8 +275,8 @@ case $verb in
         ;;
     switch)
         target=${1:-}
-        (( $# == 1 )) || fail 'shell switch needs exactly one shell (noctalia, atlanta)'
-        shell_valid "$target" || fail "unknown shell: $target (noctalia, atlanta)"
+        (( $# == 1 )) || fail 'shell switch needs exactly one shell (noctalia, atlanta, none)'
+        shell_valid "$target" || fail "unknown shell: $target (noctalia, atlanta, none)"
         require_wm 'shell switch'
         shell_switch "$target"
         ;;

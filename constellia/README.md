@@ -7,8 +7,9 @@ daemon, a bar, or a replacement for `atlanta`, `rofi-ctl`, `eww-ctl`,
 
 A **shell** is the set of desktop surfaces that must not be doubled: bar,
 notification daemon, OSD, lock screen, wallpaper engine. `atlanta` and
-`noctalia` are the two shells. The choice is **per WM**: Hyprland can run
-noctalia while niri runs atlanta on the same machine.
+`noctalia` are the two shells. `none` is the bare-WM choice: neither stack
+starts and every shell capability exits `3`. The choice is **per WM**:
+Hyprland can run noctalia while niri runs atlanta or none on the same machine.
 
 Keybinding decisions and follow-ups: [`KEYBIND_DECISIONS.md`](KEYBIND_DECISIONS.md).
 
@@ -62,6 +63,10 @@ constellia status | doctor | help
 | `theme` | `palette [source] [--engine matugen\|noctalia] [options]`, `status [--json]` | both engines | both engines |
 | `feel` | `<profile>` | `matugen-ctl feel --wm` | same: feel always belongs to matugen |
 
+With `none` recorded, every capability in the table except `theme` and `feel`
+exits `3` (`not supported on the none shell`) without calling a backend.
+`theme` and `feel` are not shell surfaces and keep working under `none`.
+
 Examples:
 
 ```bash
@@ -73,6 +78,7 @@ constellia theme palette ~/Pictures/Wallpaper/moon.png
 constellia theme status --json
 constellia feel default
 constellia shell switch noctalia
+constellia shell switch none        # bare WM: stop both stacks, record none
 constellia --dry-run screenshot region
 constellia status --json
 ```
@@ -96,7 +102,7 @@ verb (`constellia bar status --provider eww`).
 | `0` | ok |
 | `1` | failed, or the shell is not running |
 | `2` | usage |
-| `3` | unsupported on the active shell, or WM `unknown` |
+| `3` | unsupported on the active shell (including `none`), or WM `unknown` |
 | `4` | `shell switch` refused before starting anything (notification bus still owned) |
 | `127` | a backend is missing |
 
@@ -105,25 +111,28 @@ verb (`constellia bar status --provider eww`).
 ```text
 ${XDG_STATE_HOME:-$HOME/.local/state}/constellia/
 ├── shell/
-│   ├── hypr      # "noctalia" or "atlanta"
+│   ├── hypr      # "noctalia", "atlanta" or "none"
 │   └── niri      # independent
 └── theme         # variant=dark, updated=<epoch>
 ```
 
 One word plus newline, written atomically with one rename. A missing file means
-`atlanta` (the stack this repo starts without constellia); an unknown value is
-also `atlanta`, flagged `state-invalid` by `status` and `doctor`. Nothing is
-copied from atlanta: its wallpaper index and bar provider stay its own.
+`atlanta` (the stack this repo starts without constellia); `none` means the
+bare WM, with no stack; an unknown value is also `atlanta`, flagged
+`state-invalid` by `status` and `doctor`. Nothing is copied from atlanta: its
+wallpaper index and bar provider stay its own.
 
 `shell use <shell>` changes the preference for this WM only. `shell switch`
 stops the other stack, starts the target, proves it answers, and only then
 writes state. `shell start`/`stop` act on the recorded shell, never switch
-silently, and never write state.
+silently, and never write state. With `none`, `shell start` starts nothing and
+`shell stop` stops nothing; both exit `0`, so autostart stays a no-op.
 
-`shell select` is the interactive front end: it opens `rofi-ctl shell` (the two
-Noctalia / Native cards) with the active shell highlighted, waits for rofi to
-exit, maps `Noctalia`→`noctalia` and `Atlanta`→`atlanta` (the older `Native`
-label is still accepted), then runs the same
+`shell select` is the interactive front end: it opens `rofi-ctl shell` (the
+three Noctalia / Atlanta / Bare cards) with the active shell highlighted, waits
+for rofi to exit, maps `Noctalia`→`noctalia`, `Atlanta`→`atlanta` (the older
+`Native` label is still accepted) and `Bare`→`none` (the `None` label is also
+accepted), then runs the same
 `shell switch` path. Cancelling (`Esc`, rofi exit 1) is a success that changes
 nothing; selecting the recorded shell prints `already` and does nothing. Rofi
 handles presentation only — `rofi-ctl` never learns about shells.
@@ -148,7 +157,10 @@ suggests `constellia shell switch <running shell>` instead.
 wrapper's `comm` is `.noctalia-wrapp`, and it accepts both `noctalia` (session
 start) and an absolute path (`noctalia -d` daemonizes that way). Liveness and
 drift use the same pattern; the atlanta stack is matched by argv0 too, since
-its `comm` is `.eww-wrapped`.
+its `comm` is `.eww-wrapped`. `switch` to `none` stops both stacks
+(`atlanta stop`, then noctalia's TERM/poll/KILL) so a hybrid session is cleaned
+up too, and writes state only after both are gone. If a stop fails, state is
+unchanged, the previous shell is restored, and it exits `1`.
 
 Timing knobs, mainly for tests: `CONSTELLIA_BUS_TIMEOUT_MS` (3000),
 `CONSTELLIA_NOCTALIA_TIMEOUT_MS` (10000), `CONSTELLIA_STOP_TIMEOUT_MS` (5000).
@@ -256,5 +268,6 @@ python3 -m unittest discover -s constellia/tests -p 'test_*.py'
 Every backend is a fake in a temporary directory, so no compositor, Noctalia,
 atlanta, or D-Bus is required. The suite covers the capability matrix, state
 per WM, switch ordering and failure paths, `shell select` (choice, cancel,
-unknown label, active shell), idempotency, dry-run, JSON output, theme
-derivation and palette routing, and the installer.
+unknown label, active shell), the `none` bare-WM state and its unsupported
+capabilities, idempotency, dry-run, JSON output, theme derivation and palette
+routing, and the installer.

@@ -44,6 +44,8 @@ case $capability in
         ;;
 esac
 
+no_shell_guard "$shell" "$capability $verb"
+
 if [[ $shell == atlanta ]]; then
     run_backend atlanta "$capability" "$verb" "$@"
 fi

@@ -1,4 +1,4 @@
-/* Shell Select — a two-choice desktop shell picker. */
+/* Shell Select — a three-choice desktop shell picker. */
 @import "shared/theme.rasi"
 
 configuration {
@@ -96,7 +96,7 @@ listview {
     expand: true;
     layout: vertical;
     flow: horizontal;
-    columns: 2;
+    columns: 3;
     lines: 1;
     fixed-columns: true;
     fixed-height: true;

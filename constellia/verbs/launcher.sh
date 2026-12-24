@@ -30,6 +30,8 @@ case $verb in
     *) fail "unknown launcher verb: $verb (apps, run, window, toggle)" ;;
 esac
 
+no_shell_guard "$shell" "$capability $verb"
+
 if [[ $shell == atlanta ]]; then
     run_backend rofi-ctl "$verb" "$@"
 fi

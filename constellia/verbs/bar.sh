@@ -43,6 +43,8 @@ case $verb in
     *) fail "unknown bar verb: $verb (show, hide, toggle, status, use, switch)" ;;
 esac
 
+no_shell_guard "$shell" "$capability $verb"
+
 if [[ $shell == atlanta ]]; then
     run_backend atlanta bar "$verb" "$@"
 fi

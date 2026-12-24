@@ -183,10 +183,11 @@ class LaunchTests(unittest.TestCase):
         self.call("menu", "-no-custom")
         self.assertIn("-no-custom", self.recorded()["argv"])
 
-    def test_shell_provides_exactly_two_choices_and_only_returns_text(self):
+    def test_shell_provides_exactly_three_choices_and_only_returns_text(self):
         result = self.call("shell", data=b"ignored\n", MOCK_STDOUT="Atlanta\n")
         self.assertEqual(result.stdout, b"Atlanta\n")
-        self.assertEqual(bytes.fromhex(self.recorded()["stdin"]), b"Noctalia\nAtlanta\n")
+        self.assertEqual(bytes.fromhex(self.recorded()["stdin"]),
+                         b"Noctalia\nAtlanta\nBare\n")
         self.assertIn("-no-custom", self.recorded()["argv"])
         self.assertEqual(Path(self.option("-theme")).stem, "shell-select")
 
